@@ -7,8 +7,10 @@
  * composition, browser profiles, and the cookie jar, plus the
  * `@browsercore/contracts` types an edge consumer needs to assemble their own
  * {@link Platform}. It deliberately contains NO Node.js platform adapters —
- * zero Node built-in imports (the release gate greps the built entry for
- * the Node built-in module prefix and requires zero hits), no lazy
+ * zero Node built-in imports (enforced by tests/core-entry.test.ts, not by
+ * any release gate: a source-graph walk over this entry's import graph runs
+ * in every test pass, and the built `dist/core.js` artifact is re-checked
+ * whenever it exists), no lazy
  * `platform` singleton, no `crawl()` helper (the crawler resolves platform
  * bundles, so it lives in the main entry only).
  *

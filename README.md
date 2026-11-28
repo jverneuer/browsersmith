@@ -284,9 +284,10 @@ import { fetch, createClient, PROFILES } from "browsersmith/core";
 The `./core` subpath exports ONLY the platform-neutral surface: the `fetch()`
 composition, browser profiles, the cookie jar, and the `@browsercore/contracts`
 types (`Platform`, `Net`, `UdpSocketFactory`, `Clock`, …) an edge consumer
-composes against. Zero Node built-in imports (the release gate greps the built
-entry and requires zero hits), no platform adapters, no `crawl()`. Node
-consumers should use the main entry. `./core` exists for runtimes composing
+composes against. Zero Node built-in imports (enforced by the core-entry test
+suite, not by a release gate: a source-graph walk runs on every test pass,
+and the built `dist/core.js` is re-checked whenever it exists), no platform
+adapters, no `crawl()`. Node consumers should use the main entry. `./core` exists for runtimes composing
 their own Platform. The `fetch()`/`createClient()` re-exported here are
 `@browsercore/fetch`'s own functions, so they require a platform (or, at
 minimum, an `events` provider) — the main entry's default-platform injection

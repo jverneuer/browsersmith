@@ -75,24 +75,96 @@ describe("browsersmith/core entry", () => {
     });
 });
 
+/**
+ * Blank out every `//` line comment and every block comment, preserving
+ * newlines (the extraction anchors are line/`;`-based) and leaving every
+ * non-comment byte — string-literal contents included — untouched.
+ * String-aware: a comment marker inside a quoted string or template literal
+ * is text, not a comment, so real specifiers are never damaged; template
+ * interpolations re-enter code, so comments there are stripped too.
+ */
+function stripComments(source: string): string {
+    let out = "";
+    // Open frames: the quote character of a string/template frame, "{" for a
+    // code brace, "I" for a template interpolation's code part. A `/` marker
+    // starts a comment only when the top frame is code (empty stack or "I").
+    const stack: string[] = [];
+    for (let i = 0; i < source.length; i++) {
+        const ch = source.charAt(i);
+        const next = source.charAt(i + 1);
+        const top = stack.length > 0 ? stack[stack.length - 1] : "";
+        const inString = top !== "" && top !== "{" && top !== "I";
+        if (inString) {
+            out += ch;
+            if (ch === "\\") {
+                out += next;
+                i += 1;
+            } else if (ch === top) {
+                stack.pop();
+            } else if (top === "`" && ch === "$" && next === "{") {
+                out += next;
+                i += 1;
+                stack.push("I");
+            }
+            continue;
+        }
+        if (ch === "/" && next === "/") {
+            const lineEnd = source.indexOf("\n", i);
+            const stop = lineEnd === -1 ? source.length : lineEnd;
+            out += " ".repeat(stop - i);
+            i = stop - 1; // the loop's i++ re-lands on the newline (or the end)
+            continue;
+        }
+        if (ch === "/" && next === "*") {
+            const blockEnd = source.indexOf("*/", i + 2);
+            const stop = blockEnd === -1 ? source.length : blockEnd + 2;
+            for (let j = i; j < stop; j++) {
+                out += source.charAt(j) === "\n" ? "\n" : " ";
+            }
+            i = stop - 1;
+            continue;
+        }
+        out += ch;
+        if (ch === "'" || ch === '"' || ch === "`") {
+            stack.push(ch);
+        } else if (ch === "{") {
+            stack.push("{");
+        } else if (ch === "}") {
+            if (top === "I" || top === "{") {
+                stack.pop();
+            }
+        }
+    }
+    return out;
+}
+
 /** Import/export specifiers of one TS source, extracted statement-precisely. */
-function importedSpecifiers(source: string): readonly string[] {
+function importedSpecifiers(rawSource: string): readonly string[] {
     const specifiers: string[] = [];
-    // `import ... from "x"` / `export ... from "x"` — the statement anchor
-    // keeps prose mentions of node: in comments out of the match, and the
-    // clause between keyword and `from` may span MULTIPLE lines (`import {\n
-    // …\n} from "x"`, `export { … } from "x"`, `export * from "x"`). The gap
-    // therefore runs to the statement's terminating `;` — guarded so it can
-    // never swallow a following statement (a start-of-line import/export
-    // keyword inside the gap means the previous statement never had a from
-    // clause; the anchor then re-sits on that next statement).
+    // Comments are stripped FIRST: the brace gap of a multi-line statement
+    // may hold a comment whose text contains import-shaped prose
+    // (`// from "node:fs" is legacy`), and a comment is not an import. The
+    // scan stays a conservative static scan with exactly one documented
+    // direction of imprecision: import-shaped TEXT inside a template literal
+    // is not distinguished from code and may be OVER-reported as a
+    // specifier; a real static import is never under-reported (pinned by a
+    // dedicated test below).
+    const source = stripComments(rawSource);
+    // `import ... from "x"` / `export ... from "x"` — the clause between
+    // keyword and `from` may span MULTIPLE lines (`import {\n …\n} from
+    // "x"`, `export { … } from "x"`, `export * from "x"`). The gap runs to
+    // the statement's terminating `;` — guarded so it can never swallow a
+    // following statement (a start-of-line import/export keyword inside the
+    // gap means the previous statement never had a from clause; the anchor
+    // then re-sits on that next statement). An anchor may also sit directly
+    // after a `;`, so two statements sharing one line are both extracted.
     for (const match of source.matchAll(
-        /(?:^|\n)\s*(?:import|export)\s(?:(?!(?:^|\n)\s*(?:import|export)\b)[^;])*?from\s*["']([^"']+)["']/gu,
+        /(?:^|[;\n])\s*(?:import|export)\s(?:(?!(?:^|\n)\s*(?:import|export)\b)[^;])*?from\s*["']([^"']+)["']/gu,
     )) {
         specifiers.push(match[1]!);
     }
-    // Bare side-effect imports: `import "x";`
-    for (const match of source.matchAll(/(?:^|\n)\s*import\s*["']([^"']+)["']/gu)) {
+    // Bare side-effect imports: `import "x";` — the same `;` anchor applies.
+    for (const match of source.matchAll(/(?:^|[;\n])\s*import\s*["']([^"']+)["']/gu)) {
         specifiers.push(match[1]!);
     }
     return specifiers;
@@ -150,6 +222,41 @@ describe("browsersmith/core runtime independence (the node: leak proof)", () => 
             "node:path",
             "./format.js",
         ]);
+    });
+
+    it("a // comment inside a multi-line import's gap is NOT a specifier", () => {
+        // Comments are stripped before extraction: the brace gap of a
+        // multi-line import may hold a comment whose text contains
+        // import-shaped prose, and a comment is not an import.
+        const source = [
+            "import {",
+            '    // from "node:fs" is legacy',
+            "    a",
+            '} from "./x.js";',
+        ].join("\n");
+        expect(importedSpecifiers(source)).toEqual(["./x.js"]);
+    });
+
+    it("two import statements sharing one line are BOTH extracted", () => {
+        // The `;` statement anchor: without it the second import is missed
+        // and a real node: import could hide behind the first statement.
+        expect(importedSpecifiers('import a from "node:fs"; import b from "./x.js";')).toEqual([
+            "node:fs",
+            "./x.js",
+        ]);
+        expect(importedSpecifiers('import "node:fs"; import "./x.js";')).toEqual([
+            "node:fs",
+            "./x.js",
+        ]);
+    });
+
+    it("import-shaped text inside a template literal IS over-reported (pinned)", () => {
+        // The documented direction of the scan's conservatism: template
+        // literal contents are not distinguished from code, so import-looking
+        // TEXT may add a phantom specifier (a false alarm that fails loud,
+        // never a silent miss of a real import).
+        const source = ["const banner = `", 'import x from "node:evil"', "`;"].join("\n");
+        expect(importedSpecifiers(source)).toEqual(["node:evil"]);
     });
 
     it("no module reachable from the core entry imports a node: built-in", () => {
