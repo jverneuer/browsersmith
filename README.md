@@ -7,8 +7,16 @@
 
 A TypeScript networking stack that impersonates real browsers at the wire level.
 Composes independently published `@browsercore/*` packages into a single `fetch()`
-whose TLS ClientHello (JA3/JA4), HTTP/2 SETTINGS, and header ordering match
-Chrome or Firefox byte-for-byte, defeating bot-detection services.
+whose TLS ClientHello (JA3/JA4), HTTP/2 SETTINGS, and header ordering are driven
+by browser profiles. Fingerprints are pinned at hash level against values
+captured from a real Chrome 146 (`t13d1516h2_8daaf6152771_d8a2da3f94cd` —
+tests/fingerprint-computation.test.ts), and byte-for-byte outside the
+randomised fields (`client_random`, ephemeral keys, GREASE codepoints) against
+captures produced with curl-impersonate's browser profiles; HTTP/2 SETTINGS
+byte-compare exactly against the real chrome-140 SETTINGS capture shipped in
+the published `@browsercore/testing` package. The
+emitted extension order is Chrome's canonical pre-permutation order; Chrome
+itself shuffles its extension order on every handshake.
 
 browsersmith is the **composition root**. It's the only package allowed `node:*`
 imports. It assembles a single `Platform` object (lazily, on first use) that
@@ -53,7 +61,7 @@ const plain = createClient({ profile: "none" });
 ## Use with Crawlee
 
 Drop browsersmith into any Crawlee crawler and every request carries a
-browser-identical TLS/HTTP2 fingerprint plus per-request proxy rotation, with
+browser-profile-driven TLS/HTTP2 fingerprint plus per-request proxy rotation, with
 zero native dependencies, and it drops in next to `FetchHttpClient`:
 
 ```ts
@@ -79,7 +87,10 @@ bot detector inspects is reproduced from a browser profile:
 - **TLS fingerprinting**: Chrome, Firefox, Safari, Edge profiles with correct
   cipher-suite ordering, extension ordering, GREASE (RFC 8701), post-quantum key
   shares (X25519MLKEM768), and signature algorithms. The ClientHello JA3/JA4
-  matches the target browser byte-for-byte.
+  matches the target profile's capture parity: byte-for-byte outside the
+  randomised fields against captures produced with curl-impersonate's browser
+  profiles, in Chrome's canonical pre-permutation extension order (Chrome
+  itself shuffles extension order on every handshake).
 - **HTTP/2 fingerprinting**: Browser-specific SETTINGS values, window sizes,
   and priority semantics. The Akamai HTTP/2 fingerprint (SETTINGS order +
   WINDOW_UPDATE + PRIORITY frames) matches the target browser.
@@ -98,7 +109,7 @@ bot detector inspects is reproduced from a browser profile:
 ```typescript
 import { fetch, createClient, platform, PROFILES } from "browsersmith";
 
-// One-shot fetch with a real Chrome 140 fingerprint:
+// One-shot fetch with the chrome-140 profile applied:
 const response = await fetch("https://example.com", {
     profile: PROFILES["chrome-140"],
 }, platform);
@@ -345,12 +356,12 @@ the bundle entirely.
 ### Layer 1 (protocol primitives)
 | Package | Depends on | Purpose |
 |---------|------------|---------|
-| **@browsercore/tls** [![npm version](https://img.shields.io/npm/v/@browsercore/tls)](https://www.npmjs.com/package/@browsercore/tls) [![CI](https://img.shields.io/github/actions/workflow/status/jverneuer/browsercore-tls/ci.yml?label=ci)](https://github.com/jverneuer/browsercore-tls/actions/workflows/ci.yml) | transport, contracts | TLS 1.3 (with 1.2 fallback), JA3/JA4 |
+| **@browsercore/tls** [![npm version](https://img.shields.io/npm/v/@browsercore/tls)](https://www.npmjs.com/package/@browsercore/tls) [![CI](https://img.shields.io/github/actions/workflow/status/jverneuer/browsercore-tls/ci.yml?label=ci)](https://github.com/jverneuer/browsercore-tls/actions/workflows/ci.yml) | transport, contracts | TLS 1.3 client — TLS 1.2 is advertised in `supported_versions` but not implemented (a server negotiating TLS 1.2 is rejected); JA3/JA4 |
 | **@browsercore/http1** [![npm version](https://img.shields.io/npm/v/@browsercore/http1)](https://www.npmjs.com/package/@browsercore/http1) [![CI](https://img.shields.io/github/actions/workflow/status/jverneuer/browsercore-http1/ci.yml?label=ci)](https://github.com/jverneuer/browsercore-http1/actions/workflows/ci.yml) | transport, contracts | HTTP/1.1 client |
 | **@browsercore/http2** [![npm version](https://img.shields.io/npm/v/@browsercore/http2)](https://www.npmjs.com/package/@browsercore/http2) [![CI](https://img.shields.io/github/actions/workflow/status/jverneuer/browsercore-http2/ci.yml?label=ci)](https://github.com/jverneuer/browsercore-http2/actions/workflows/ci.yml) | transport, contracts | HTTP/2 framing, HPACK, stream multiplexing |
 | **@browsercore/proxy** [![npm version](https://img.shields.io/npm/v/@browsercore/proxy)](https://www.npmjs.com/package/@browsercore/proxy) [![CI](https://img.shields.io/github/actions/workflow/status/jverneuer/browsercore-proxy/ci.yml?label=ci)](https://github.com/jverneuer/browsercore-proxy/actions/workflows/ci.yml) | contracts | HTTP CONNECT + SOCKS5/5h proxy tunnels |
 | **@browsercore/profiles** [![npm version](https://img.shields.io/npm/v/@browsercore/profiles)](https://www.npmjs.com/package/@browsercore/profiles) [![CI](https://img.shields.io/github/actions/workflow/status/jverneuer/browsercore-profiles/ci.yml?label=ci)](https://github.com/jverneuer/browsercore-profiles/actions/workflows/ci.yml) | contracts | Browser fingerprint definitions |
-| **@browsercore/platform-workers** [![npm version](https://img.shields.io/npm/v/@browsercore/platform-workers)](https://www.npmjs.com/package/@browsercore/platform-workers) [![CI](https://img.shields.io/github/actions/workflow/status/jverneuer/browsercore-platform-workers/ci.yml?label=ci)](https://github.com/jverneuer/browsercore-platform-workers/actions/workflows/ci.yml) | contracts | Cloudflare Workers platform adapter: browser-identical TLS on Workers (pure-noble crypto, cloudflare:sockets shim) |
+| **@browsercore/platform-workers** [![npm version](https://img.shields.io/npm/v/@browsercore/platform-workers)](https://www.npmjs.com/package/@browsercore/platform-workers) [![CI](https://img.shields.io/github/actions/workflow/status/jverneuer/browsercore-platform-workers/ci.yml?label=ci)](https://github.com/jverneuer/browsercore-platform-workers/actions/workflows/ci.yml) | contracts | Cloudflare Workers platform adapter: browser-profile-driven TLS on Workers (pure-noble crypto, cloudflare:sockets shim) |
 
 ### Layer 2 (composed protocols)
 | Package | Depends on | Purpose |

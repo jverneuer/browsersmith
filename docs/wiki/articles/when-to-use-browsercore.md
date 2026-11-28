@@ -17,7 +17,7 @@ about limitations is more useful than overselling.
 **The scenario:** Scraping product listings, news archives, pricing pages, or
 search results where the data is present in the HTML the server sends.
 
-**Why browsercore fits:** The request carries a browser-identical TLS +
+**Why browsercore fits:** The request carries a browser-profile-driven TLS +
 HTTP fingerprint, so bot detectors (Cloudflare, Datadome, Akamai, PerimeterX,
 fingerprint.com) accept it. No JavaScript engine is needed because the HTML
 already contains the data. `crawl()` gives concurrency control, cookie
@@ -35,9 +35,10 @@ contains the data you need.
 SETTINGS, or header order — rather than JavaScript challenges.
 
 **Why browsercore fits:** This is the exact problem browsercore was built to
-solve. Its TLS ClientHello, ALPN, HTTP/2 SETTINGS, and header ordering match
-Chrome / Firefox byte-for-byte (verified against golden captures in
-`testing/captures/`). The e2e suite in `tests/e2e-detection.test.ts` proves it
+solve. Its TLS ClientHello, ALPN, HTTP/2 SETTINGS, and header ordering mirror the
+Chrome / Firefox profile, verified byte-for-byte outside the randomised fields
+against curl-impersonate-profile captures (the in-repo `testing/captures/`
+files are synthetic fixtures, not browser recordings). The e2e suite in `tests/e2e-detection.test.ts` proves it
 passes a simulated bot detector.
 
 **Why a full browser is overkill:** A real browser passes these checks too,
@@ -97,7 +98,7 @@ fingerprint gets you the same HTML in a fraction of the time and memory.
 ## 6. Lightweight integration and smoke tests in CI
 
 **The scenario:** In CI pipelines, verifying that endpoints return expected
-status codes, headers, and content — with browser-identical requests so the
+status codes, headers, and content — with browser-profile-driven requests so the
 test exercises the same code path a real user would hit.
 
 **Why browsercore fits:** Pure Node, no browser binary to install, no

@@ -81,7 +81,7 @@ await fetch(url, { profile: getProfile("chrome-140-android" as ProfileId) }, pla
 
 The `TlsProfile` / `Http1Profile` / `Http2Profile` types are exported from browsersmith, so you get full type-checking on a custom profile. Load-bearing fields: for `TlsProfile`, the `extensionOrder` array and the `grease` boolean (see [architecture.md](./architecture.md#where-the-fingerprint-lives)); for `Http2Profile`, the `SETTINGS` values plus `pseudoHeaderOrder`; for `Http1Profile`, the header order.
 
-Capture the real browser's ClientHello first — Wireshark, `tls.peet.ws`, or `@browsercore/testing`'s golden captures. Inventing values produces a fingerprint that matches nothing.
+Capture the real browser's ClientHello first — Wireshark or a fingerprint oracle like `tls.peet.ws`. (`@browsercore/testing`'s golden captures are stored reference fixtures — synthetic stubs in this repo — not a capture tool.) Inventing values produces a fingerprint that matches nothing.
 
 ## What's NOT yet profiled
 

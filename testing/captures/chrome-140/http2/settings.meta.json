@@ -1,9 +1,9 @@
 {
-    "source": "curl-impersonate",
+    "source": "synthetic-fixture",
     "profile": "chrome-140",
     "protocol": "http2",
     "record": "settings",
-    "description": "First HTTP/2 SETTINGS frame sent by curl-impersonate --chrome-140. HTTP/2 SETTINGS are not randomized, so the ignore-list is empty.",
+    "description": "Hand-authored synthetic fixture, NOT a recording: a 21-byte HTTP/2 SETTINGS frame (9-byte frame header + 12-byte payload) carrying two settings — MAX_CONCURRENT_STREAMS (id 3) = 100 and INITIAL_WINDOW_SIZE (id 4) = 65536. Real Chrome 140 sends four settings — HEADER_TABLE_SIZE (1) = 65536, ENABLE_PUSH (2) = 0, INITIAL_WINDOW_SIZE (4) = 6291456, MAX_HEADER_LIST_SIZE (6) = 262144 (Akamai fingerprint 1:65536;2:0;4:6291456;6:262144) — so this stub does not match the real frame. HTTP/2 SETTINGS are not randomized, so the ignore-list is empty.",
     "randomizedFields": [],
     "createdAt": "2026-08-02T00:00:00Z"
 }

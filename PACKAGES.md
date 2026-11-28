@@ -1,7 +1,8 @@
 # browsercore packages
 
 A modular, extensible TypeScript networking stack that implements protocol layers
-in user space with browser-identical TLS + HTTP fingerprints. The packages are
+in user space with TLS + HTTP fingerprints driven by browser profiles (verified
+byte-for-byte outside randomised fields against curl-impersonate-profile captures). The packages are
 published independently under the `@browsercore/*` scope and composed by the
 **`browsersmith`** entry package into a single `fetch()`.
 
@@ -17,7 +18,7 @@ published independently under the `@browsercore/*` scope and composed by the
 
 | package | role |
 | --- | --- |
-| [`@browsercore/tls`](https://github.com/jverneuer/browsercore-tls) | TLS 1.3 (with 1.2 fallback) client in pure TypeScript; browser-identical fingerprints. |
+| [`@browsercore/tls`](https://github.com/jverneuer/browsercore-tls) | TLS 1.3 client in pure TypeScript (TLS 1.2 is advertised in `supported_versions` but not implemented — a server negotiating TLS 1.2 is rejected); browser-profile-driven fingerprints. |
 | [`@browsercore/proxy`](https://github.com/jverneuer/browsercore-proxy) | HTTP CONNECT + SOCKS5/5h tunnels over any byte stream — what fetch()'s `proxy` option drives. |
 | [`@browsercore/quic`](https://github.com/jverneuer/browsercore-quic) | QUIC transport (RFC 9000): packet framing, streams, congestion — HTTP/3's base. |
 | [`@browsercore/http1`](https://github.com/jverneuer/browsercore-http1) | HTTP/1.1 client over any byte stream. |
@@ -36,20 +37,20 @@ published independently under the `@browsercore/*` scope and composed by the
 | --- | --- |
 | [`@browsercore/cookies`](https://github.com/jverneuer/browsercore-cookies) | RFC 6265 cookie jar with SameSite enforcement. |
 | [`@browsercore/profiles`](https://github.com/jverneuer/browsercore-profiles) | Browser fingerprint definitions (JA3/JA4, TLS/HTTP2 settings) for impersonation. |
-| [`@browsercore/testing`](https://github.com/jverneuer/browsercore-testing) | Protocol-verification harness + golden browser captures. |
+| [`@browsercore/testing`](https://github.com/jverneuer/browsercore-testing) | Protocol-verification harness + golden capture fixtures (the in-repo captures are synthetic stubs, not browser recordings). |
 | [`@browsercore/devtools`](https://github.com/jverneuer/browsercore-devtools) | Packet inspector / TLS-HTTP visualizer tooling. |
 
 ## Entry point
 
 | package | role |
 | --- | --- |
-| **`browsersmith`** ([repo](https://github.com/jverneuer/browsersmith)) | *Batteries-included* one-install package that wires the stack above into a single browser-identical `fetch()`. It holds no protocol logic of its own — just `src/index.ts` (a configured `fetch` + the Node `Platform` composition root), `src/core.ts` (the `browsersmith/core` runtime-free entry for edge consumers), `src/profiles.ts` (preset fingerprints), and `src/crawl.ts` (a higher-level crawl helper) — and depends on every `@browsercore/*` package above. The default `Platform` is assembled lazily on first use (no module-load side effects), the TLS handshake engine is injected explicitly at every `connectQuic` call site, and UDP is a per-connection `UdpSocketFactory`. |
+| **`browsersmith`** ([repo](https://github.com/jverneuer/browsersmith)) | *Batteries-included* one-install package that wires the stack above into a single browser-profile-driven `fetch()`. It holds no protocol logic of its own — just `src/index.ts` (a configured `fetch` + the Node `Platform` composition root), `src/core.ts` (the `browsersmith/core` runtime-free entry for edge consumers), `src/profiles.ts` (preset fingerprints), and `src/crawl.ts` (a higher-level crawl helper) — and depends on every `@browsercore/*` package above. The default `Platform` is assembled lazily on first use (no module-load side effects), the TLS handshake engine is injected explicitly at every `connectQuic` call site, and UDP is a per-connection `UdpSocketFactory`. |
 
 ## Edge composition
 
 | package | role |
 | --- | --- |
-| [`@browsercore/platform-workers`](https://github.com/jverneuer/browsercore-platform-workers) | Cloudflare Workers `Platform` adapter (pure-noble crypto, `cloudflare:sockets` shim). Compose it with `@browsercore/fetch` — or take `browsersmith/core` for the runtime-free re-export surface — to run the same browser-identical stack on Workers without the Node adapters. |
+| [`@browsercore/platform-workers`](https://github.com/jverneuer/browsercore-platform-workers) | Cloudflare Workers `Platform` adapter (pure-noble crypto, `cloudflare:sockets` shim). Compose it with `@browsercore/fetch` — or take `browsersmith/core` for the runtime-free re-export surface — to run the same browser-profile-driven stack on Workers without the Node adapters. |
 
 ## Dependency direction
 

@@ -1,6 +1,6 @@
 # browsercore — LLM Usage Guide
 
-browsercore (npm: `browsersmith`) is a TypeScript HTTP client that impersonates real browsers at the wire level. It produces byte-identical TLS ClientHello, HTTP/2 SETTINGS, and HTTP/1.1 header ordering to Chrome or Firefox. It does NOT execute JavaScript, render DOM, or run a browser engine — it is a `fetch()` replacement for bot-detection evasion and browser-accurate HTTP.
+browsercore (npm: `browsersmith`) is a TypeScript HTTP client that impersonates real browsers at the wire level. Its TLS ClientHello, HTTP/2 SETTINGS, and HTTP/1.1 header ordering are driven by browser profiles. Fingerprints are pinned at hash level against values captured from a real Chrome 146 (JA4 t13d1516h2_8daaf6152771_d8a2da3f94cd), and verified byte-for-byte outside the randomised fields (client_random, ephemeral keys, GREASE codepoints) against captures produced with curl-impersonate's browser profiles; HTTP/2 SETTINGS byte-compare exactly against the real chrome-140 SETTINGS capture shipped in the @browsercore/testing package. The emitted extension order is Chrome's canonical pre-permutation order; Chrome itself shuffles extension order on every handshake. It does NOT execute JavaScript, render DOM, or run a browser engine — it is a `fetch()` replacement for bot-detection evasion and browser-accurate HTTP.
 
 ## When to use this library
 

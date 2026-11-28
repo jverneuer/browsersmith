@@ -184,7 +184,7 @@ cloudflare/boring supports **ECH** (Encrypted Client Hello, formerly ESNI), a TL
 
 ## What browsercore Can Learn
 
-- **The BoringSSL insight is foundational** — the reason cloudflare/boring can produce byte-identical ClientHellos to Chrome is that it IS Chrome's TLS library. browsercore's pure-TypeScript TLS implementation is the equivalent approach: building TLS from scratch to match BoringSSL's exact behavior. cloudflare/boring validates this architectural choice.
+- **The BoringSSL insight is foundational** — the reason cloudflare/boring can produce ClientHellos matching Chrome's canonical shape (byte-for-byte outside the randomised fields) is that it IS Chrome's TLS library; per-connection extension permutation still separates it from any single real Chrome handshake. browsercore's pure-TypeScript TLS implementation is the equivalent approach: building TLS from scratch to match BoringSSL's exact behavior. cloudflare/boring validates this architectural choice.
 - **Post-quantum key exchange (ML-KEM)** — Chrome 131+ includes `X25519Kyber768Draft00` in its supported groups. browsercore's profiles for Chrome 131+ must include this. cloudflare/boring's support for ML-KEM shows that post-quantum cryptography is a new fingerprint signal to track.
 - **Extension ordering control** — the `permute_extensions` flag in cloudflare/boring (which mirrors BoringSSL's `SSL_set_permute_extensions`) is a reference for browsercore's extension ordering logic. Chrome 110+ permutes its TLS extensions, and browsercore should replicate this.
 - **GREASE is handled internally** — BoringSSL handles GREASE automatically, while utls and browsercore must generate GREASE values manually. This is a significant complexity difference between the C/Go and Rust approaches.

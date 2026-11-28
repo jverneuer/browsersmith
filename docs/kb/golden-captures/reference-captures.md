@@ -2,9 +2,20 @@
 
 What golden captures we have, what's missing, and the actual wire bytes for reference.
 
+**Location note:** the chrome-131, firefox-133 and safari-17 captures described
+below are NOT in this repository's `testing/captures/` — they were produced in
+the archived `@browsercore/testing` repository as curl_cffi captures (an
+approximation of a browser, not browser recordings) — but they DO still ship:
+the published `@browsercore/testing` npm package carries them under its own
+`captures/` directory (chrome-131 TLS 1753 B + SETTINGS 33 B, firefox-133
+1797 B + 33 B, safari-17 517 B + 27 B, and a REAL 33-byte chrome-140
+SETTINGS frame with ids 1:65536;2:0;4:6291456;6:262144), alongside the same
+96-byte chrome-140/firefox-128 client_hello stubs. In this repo's
+`testing/captures/` only the synthetic stubs exist.
+
 ## Existing Captures
 
-### Chrome 131 (REAL)
+### Chrome 131 (REAL — archived repo, not in this checkout)
 **Source:** curl_cffi 0.13.0 capture
 **Files:** `testing/captures/chrome-131/tls/client_hello.bin` (1753 bytes), `testing/captures/chrome-131/http2/settings.bin` (33 bytes)
 
@@ -19,7 +30,7 @@ What golden captures we have, what's missing, and the actual wire bytes for refe
 ```
 Order: `2, 4, 3`
 
-### Firefox 133 (REAL)
+### Firefox 133 (REAL — archived repo, not in this checkout)
 **Source:** curl_cffi 0.13.0 capture
 **Files:** `testing/captures/firefox-133/tls/client_hello.bin` (1797 bytes), `testing/captures/firefox-133/http2/settings.bin` (33 bytes)
 
@@ -33,7 +44,7 @@ Order: `2, 4, 3`
 ```
 Order: `3, 4`
 
-### Safari 17 (REAL)
+### Safari 17 (REAL — archived repo, not in this checkout)
 **Source:** curl_cffi 0.13.0 capture
 **Files:** `testing/captures/safari-17/tls/client_hello.bin` (517 bytes), `testing/captures/safari-17/http2/settings.bin` (27 bytes)
 

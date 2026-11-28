@@ -7,17 +7,22 @@
  * the same cipher suites, key-share groups, signature algorithms, and supported
  * versions that the real captured browser ClientHello advertises.
  *
- * It reads the golden captures shipped in this repo (testing/captures/) — real
- * Chrome 140 + Firefox 128 ClientHellos captured via curl-impersonate — and
- * cross-checks the profile definition against them. The full byte-for-byte
- * ClientHello assertion lives in @browsercore/tls's own suite; here we assert
- * the fingerprint correspondence a detector keys on.
+ * It reads the synthetic capture fixtures shipped in this repo
+ * (testing/captures/) — hand-authored 96-byte ClientHello stubs with sequential
+ * filler client_random, not browser recordings and not curl-impersonate output
+ * — and cross-checks the profile definition against the fingerprint properties
+ * they declare. No byte-for-byte ClientHello comparison happens here or in
+ * @browsercore/tls's own suite (its client-hello-chrome140.test.ts pins suite
+ * wire values, extension order and GREASE against a hard-coded config); the
+ * hash-level pin against a REAL browser lives in
+ * tests/fingerprint-computation.test.ts (Chrome 146 gold, captured 2026-10-31).
  *
  * NOTE: this suite does not import @browsercore/testing. The published
- * @browsercore/testing@0.1.3 has a packaging bug (its index eagerly imports a
- * captures manifest that the npm tarball omits, crashing on import). Once that
- * ships a fixed version, swap the local assertions below for its computeJa3 /
- * compareAgainstGolden helpers.
+ * @browsercore/testing@0.1.3 had a packaging bug (its index eagerly imported a
+ * captures manifest that the npm tarball omitted, crashing on import); the
+ * installed 0.2.11 ships both the manifest and its captures directory, and
+ * tests/fingerprint-computation.test.ts already imports it for computeJa3 /
+ * computeJa4. This suite keeps local assertions so it stays offline-independent.
  */
 
 import { describe, it, expect } from "vitest";
@@ -38,17 +43,25 @@ function readCapture(profile: string, protocol: string, record: string): Uint8Ar
 function readMeta(profile: string, protocol: string, record: string): {
     readonly profile: string;
     readonly protocol: string;
-    readonly randomizedFields: readonly { readonly byteOffset: number; readonly length: number }[];
+    readonly randomizedFields: readonly {
+        readonly byteOffset: number;
+        readonly length: number;
+        readonly reason: string;
+    }[];
 } {
     const rel = `${profile}/${protocol}/${record}.meta.json`;
     return JSON.parse(readFileSync(join(capturesDir, rel), "utf8")) as {
         readonly profile: string;
         readonly protocol: string;
-        readonly randomizedFields: readonly { readonly byteOffset: number; readonly length: number }[];
+        readonly randomizedFields: readonly {
+            readonly byteOffset: number;
+            readonly length: number;
+            readonly reason: string;
+        }[];
     };
 }
 
-describe("golden captures: real browser fingerprints are present", () => {
+describe("golden captures: the synthetic capture fixtures are present and well-formed", () => {
     it("ships a chrome-140 TLS ClientHello capture", () => {
         const bytes = readCapture("chrome-140", "tls", "client_hello");
         // A TLS record starts with 0x16 (handshake) and 0x01 (ClientHello).
@@ -70,12 +83,26 @@ describe("golden captures: real browser fingerprints are present", () => {
         expect(bytes[5]).toBe(0x01);
     });
 
-    it("each capture declares its randomized fields (for golden masking)", () => {
+    it("each capture declares exactly its real randomized fields (for golden masking)", () => {
+        // The 96-byte stub is fully synthetic; its ONLY randomized field is
+        // client_random, occupying 0-based bytes 11..42 — the 5-byte record
+        // header, 4-byte handshake header and 2-byte legacy version precede
+        // it. The stub has no key_share, so an ephemeral-key entry would be
+        // false (an earlier meta carried one to satisfy a looser `>= 2`
+        // assertion here; offsets are 0-based, matching
+        // compareBytesWithIgnore in @browsercore/testing).
         const meta = readMeta("chrome-140", "tls", "client_hello");
         expect(meta.profile).toBe("chrome-140");
         expect(meta.protocol).toBe("tls");
-        // client_random + ephemeral key are randomized per RFC 8446.
-        expect(meta.randomizedFields.length).toBeGreaterThanOrEqual(2);
+        expect(meta.randomizedFields).toEqual([
+            { byteOffset: 11, length: 32, reason: "random" },
+        ]);
+        // The firefox-128 stub has the same shape: exactly one randomized field.
+        const firefoxMeta = readMeta("firefox-128", "tls", "client_hello");
+        expect(firefoxMeta.profile).toBe("firefox-128");
+        expect(firefoxMeta.randomizedFields).toEqual([
+            { byteOffset: 11, length: 32, reason: "random" },
+        ]);
     });
 });
 

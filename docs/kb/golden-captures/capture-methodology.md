@@ -5,7 +5,7 @@ How to create golden captures that prove wire-level fingerprint accuracy.
 ## Trusted Capture Sources
 
 ### 1. curl-impersonate (Recommended)
-curl-impersonate produces byte-identical output to real browsers because it uses BoringSSL (Chrome's TLS library) with patched extension ordering.
+curl-impersonate is the closest practical approximation, not a perfect one: it uses BoringSSL (Chrome's TLS library) with patched extension ordering, so its output matches Chrome's canonical pre-permutation shape — but Chrome permutes extension order per handshake and randomizes GREASE codepoints per connection, so no fixed-order producer is byte-identical to a real Chrome connection.
 
 ```bash
 # Capture Chrome 140 ClientHello

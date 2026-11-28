@@ -135,8 +135,10 @@ Save the example as `demo.mjs` (or `demo.ts` if you use `tsx`):
 npx tsx demo.ts
 ```
 
-You should see a 200 status and the page body. The request just made was, at
-the TLS and HTTP layer, byte-identical to one Chrome 140 would have produced.
+You should see a 200 status and the page body. At the TLS and HTTP layer, the
+request just made mirrored the Chrome 140 profile — byte-for-byte outside the
+randomised fields (`client_random`, ephemeral keys, GREASE codepoints), which
+differ on every connection by design.
 
 ## Next steps
 

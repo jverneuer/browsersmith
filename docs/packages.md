@@ -20,7 +20,7 @@ Eight protocol-level building blocks. None depend on `fetch` or `browsersmith`; 
 
 ### `@browsercore/tls` [![npm](https://img.shields.io/npm/v/@browsercore/tls)](https://www.npmjs.com/package/@browsercore/tls)
 
-**Responsibility:** Pure-TypeScript TLS 1.3 client — handshake, record layer, RFC 8446 §7.1 key schedule, X.509 validation. Key shares: X25519, secp256r1, secp384r1. No `node:crypto`, no native bindings. **Drift:** the README's "Not implemented" list says "additional key-share groups beyond X25519" — stale; all three are supported. TLS 1.2, NewSessionTicket, PSK / 0-RTT, mTLS, cert compression, HelloRetryRequest genuinely aren't.
+**Responsibility:** Pure-TypeScript TLS 1.3 client — handshake, record layer, RFC 8446 §7.1 key schedule, X.509 validation. Key shares: X25519, secp256r1, secp384r1. No `node:crypto`, no native bindings. **Drift:** the README's "Not implemented" list says "additional key-share groups beyond X25519" — stale; all three are supported. Genuinely not implemented (verified against the `@browsercore/tls` source): TLS 1.2 — it is advertised in `supported_versions`, but a server that negotiates a TLS 1.2 cipher suite is rejected — PSK / 0-RTT offering, and mTLS. NewSessionTicket is half-implemented: received tickets ARE parsed, the resumption PSK is derived and tickets are cached per server name (`TlsConnection.getResumptionTicket()`), but the client never OFFERS a PSK — no `pre_shared_key` extension in the ClientHello and no `early_data`. HelloRetryRequest and cert compression (`compress_certificate`, RFC 8879, brotli) ARE implemented.
 
 **Depends on:** `crypto`, `transport`.
 
@@ -160,13 +160,13 @@ Three packages that don't ship protocol logic but support the ecosystem — dev 
 
 ### `@browsercore/testing` [![npm](https://img.shields.io/npm/v/@browsercore/testing)](https://www.npmjs.com/package/@browsercore/testing)
 
-**Responsibility:** Golden packet captures of real Chrome 140 + Firefox 128 TLS ClientHellos and HTTP/2 `SETTINGS` frames. Used by `@browsercore/tls`'s `client-hello-chrome140.test.ts` regression test for byte-for-byte fingerprint correspondence.
+**Responsibility:** Golden packet capture fixtures plus the load/compare helpers around them. The captures checked into this repo for chrome-140/firefox-128 are **synthetic stubs** (96-byte ClientHello fixtures with sequential filler `client_random`, 2 cipher suites, no GREASE/key share; a 21-byte SETTINGS stub — 9-byte frame header + 12-byte payload) — not recordings of a browser and not curl-impersonate output. The archived `@browsercore/testing` repository additionally held real curl_cffi captures (chrome-131, firefox-133, safari-17) that are not present here. `@browsercore/tls`'s `client-hello-chrome140.test.ts` does not compare capture bytes at all: it pins the chrome-140 profile's cipher-suite wire values, extension order and GREASE generation against a hard-coded config.
 
 **Depends on:** none — captures are static data.
 
-**Public API highlights:** golden ClientHello bytes for `chrome-140` + `firefox-128`, golden HTTP/2 `SETTINGS` frames, version-tagged capture metadata.
+**Public API highlights:** ClientHello + HTTP/2 `SETTINGS` capture fixtures (synthetic in this repo) for `chrome-140` + `firefox-128`, version-tagged capture metadata, `loadGolden` / `compareAgainstGolden` / `computeJa3` / `computeJa4` helpers.
 
-**Install standalone when:** you're writing fingerprint regression tests against `@browsercore/tls` or `@browsercore/http2` and want the canonical reference captures.
+**Install standalone when:** you're writing fingerprint regression tests against `@browsercore/tls` or `@browsercore/http2` and want reference capture fixtures.
 
 **Repo:** [github.com/jverneuer/browsercore-testing](https://github.com/jverneuer/browsercore-testing)
 

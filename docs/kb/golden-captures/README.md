@@ -4,7 +4,7 @@ How to create, verify, and maintain golden packet captures that serve as ground 
 
 ## What Is a Golden Capture?
 
-A golden capture is a **record of the actual bytes** that a real browser (or a perfect impersonator like curl-impersonate) sends on the wire. It serves as the reference that browsercore's output is compared against.
+Ideally a golden capture is a **record of the actual bytes** that a real browser sends on the wire. In practice the references in this repo are more modest, and it matters which is which: the chrome-131 / firefox-133 / safari-17 captures were produced with curl_cffi (itself an approximation of a browser), and the chrome-140 / firefox-128 files currently in `testing/captures/` are hand-authored synthetic stubs — no capture in this repository was recorded from a real browser. A golden capture serves as the reference that browsercore's output is compared against, always outside the randomised fields (`client_random`, ephemeral keys, GREASE codepoints). Note that curl-impersonate/curl_cffi output is not byte-identical to a real browser connection even outside those fields: Chrome permutes its extension order on every handshake and randomizes GREASE codepoints per connection, while the curl tools emit a fixed canonical order and static GREASE.
 
 ## Current Capture Status
 
@@ -16,7 +16,7 @@ A golden capture is a **record of the actual bytes** that a real browser (or a p
 | firefox-133 | 1797 bytes | 33 bytes | **REAL** — from curl_cffi |
 | safari-17 | 517 bytes | 27 bytes | **REAL** — from curl_cffi |
 
-**Critical gap:** The real captures exist on disk but are NOT registered in `testing/src/captures/manifest.ts`. Only the synthetic stubs are registered.
+**Critical gap:** None of the real captures exists in this repository — the table's REAL rows refer to captures from the archived `@browsercore/testing` repository (curl_cffi captures, not browser recordings), and only the three synthetic stubs are checked in under `testing/captures/` here.
 
 ## Index
 
@@ -27,7 +27,7 @@ A golden capture is a **record of the actual bytes** that a real browser (or a p
 
 ## Capture Rules
 
-1. **Capture from a trusted source** — real browser via Wireshark, or curl-impersonate (verified byte-identical)
+1. **Capture from a trusted source** — a real browser via Wireshark, or curl-impersonate/curl_cffi (an approximation: fixed extension order and static GREASE where Chrome randomizes both)
 2. **Capture the full TLS record** — including the 5-byte record header
 3. **Normalize random fields** — client_random, ephemeral keys, GREASE, nonces must be masked before comparison
 4. **Store binary + metadata** — `.bin` for the bytes, `.meta.json` for capture context (browser, version, date, tool)

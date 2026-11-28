@@ -2,7 +2,7 @@
  * browsercore — customer-facing entrypoint.
  *
  * One install composes the entire browsercore networking and impersonation
- * stack: browser-identical TLS + HTTP/2 fingerprints, cookie jar, redirect
+ * stack: browser-profile-driven TLS + HTTP/2 fingerprints, cookie jar, redirect
  * handling, and content negotiation behind a single `fetch()` call.
  *
  * Most consumers only need {@link fetch} and {@link createClient}. Every

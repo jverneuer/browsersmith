@@ -7,7 +7,7 @@
 
 ## Overview
 
-curl-impersonate is a **patched fork of libcurl** that produces TLS ClientHellos and HTTP/2 SETTINGS frames **byte-identical** to real browsers. It achieves this by:
+curl-impersonate is a **patched fork of libcurl** that produces TLS ClientHellos and HTTP/2 SETTINGS frames shaped like a real browser's. "Shaped" is the honest word: byte-for-byte outside the randomised fields (client_random, ephemeral keys), but with a fixed extension order and static GREASE where Chrome permutes extension order per handshake and randomizes GREASE codepoints per connection. It achieves this by:
 
 1. **Compiling curl with BoringSSL** (Google's TLS library, same as Chrome) instead of OpenSSL
 2. **Patches TLS extension ordering, cipher suites, supported curves, GREASE behavior** to match each browser
@@ -25,7 +25,7 @@ curl_easy_impersonate() — sets all TLS/HTTP options for a target browser
   ↓
 Patched libcurl — modified TLS extension ordering, cipher list, SSL options
   ↓
-BoringSSL (Chrome targets) / NSS (Firefox targets) — patched for byte-identical ClientHello
+BoringSSL (Chrome targets) / NSS (Firefox targets) — patched to emit the browser's canonical ClientHello shape
   ↓
 OS TCP/IP stack
 ```
@@ -145,7 +145,7 @@ CURLOPT_HTTP3_PSEUDO_HEADERS_ORDER
 
 2. **Static GREASE values** — unlike real Chrome which randomizes GREASE codepoints per-connection, curl-impersonate uses static GREASE. browsercore shares this limitation.
 
-3. **BoringSSL dependency** — the Chrome build uses BoringSSL (not OpenSSL), which is what Chrome actually uses. This is what makes byte-identical ClientHellos possible at the C level.
+3. **BoringSSL dependency** — the Chrome build uses BoringSSL (not OpenSSL), which is what Chrome actually uses. This is what makes a structurally faithful ClientHello possible at the C level — though per-connection randomization (extension permutation, GREASE codepoints) still separates any fixed output from one specific Chrome connection.
 
 ## What browsercore Can Learn
 
