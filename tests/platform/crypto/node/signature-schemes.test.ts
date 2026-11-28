@@ -7,7 +7,8 @@
  * scheme gets three checks (genuine signature verifies; one flipped signature
  * bit rejects; altered data rejects) and a cross-scheme block pins down that
  * the provider never accepts a signature produced under a different scheme
- * (wrong padding, wrong salt length, wrong digest, wrong curve, wrong data).
+ * (wrong padding, wrong salt length, wrong digest — node verifies ECDSA
+ * generically, so the curve itself is not a rejection dimension — wrong data).
  */
 
 import { constants, generateKeyPairSync, sign, type KeyObject } from "node:crypto";
