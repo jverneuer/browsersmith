@@ -9,7 +9,7 @@ npm install @browsercore/crawlee
 npm install crawlee        # peer: @crawlee/http-client >= 4.0.0-rc.0
 ```
 
-`@browsercore/crawlee` depends on browsersmith ^0.0.17 — the fixed stack whose fidelity fixes this integration is built on: native multi-`Set-Cookie` fidelity (`getSetCookie()` from both protocol layers), pooled HEAD/204/304 that no longer closes keep-alive connections, and wire-correct Safari 17/18 profiles.
+`@browsercore/crawlee` depends on browsersmith ^0.0.21 (the current floor at the time of writing) — the fixed stack whose fidelity fixes this integration is built on: native multi-`Set-Cookie` fidelity (`getSetCookie()` from both protocol layers), pooled HEAD/204/304 that no longer closes keep-alive connections, and wire-correct Safari 17/18 profiles.
 
 ## Quick start — CheerioCrawler
 
