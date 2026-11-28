@@ -55,14 +55,15 @@ await client.close();
 
 ## Cookies across requests
 
-Pass a `CookieJar` to `createClient({ cookieJar })` and cookies flow between requests automatically. Persist across process restarts with `saveJar()` / `loadJar()`.
+Pass a `CookieJar` to `createClient({ cookieJar })` and cookies flow between requests automatically. Persist across process restarts with `serializeJar()` / `deserializeJar()` — both are I/O-free, so you read and write the file yourself (e.g. with `node:fs`).
 
 ```typescript
+import { readFileSync, writeFileSync } from "node:fs";
 import {
   createClient,
   createCookieJar,
-  saveJar,
-  loadJar,
+  serializeJar,
+  deserializeJar,
   platform,
   PROFILES,
 } from "browsersmith";
@@ -85,10 +86,10 @@ console.log(res.status, (await res.text()).slice(0, 80));
 await client.close();
 
 // Persist the session across process restarts.
-await saveJar(jar, "./session.json");
+writeFileSync("./session.json", serializeJar(jar), "utf8");
 
 // Later: restore it.
-const restored = await loadJar("./session.json");
+const restored = deserializeJar(readFileSync("./session.json", "utf8"));
 const resumed = createClient({
   profile: PROFILES["chrome-140"],
   cookieJar: restored,
@@ -96,7 +97,7 @@ const resumed = createClient({
 });
 ```
 
-The option is `cookieJar` (not `cookies`). `saveJar(jar, path)` and `loadJar(path)` are standalone async helpers — not methods on the jar.
+The option is `cookieJar` (not `cookies`). `serializeJar(jar)` and `deserializeJar(json)` are standalone helpers — not methods on the jar — and perform no I/O themselves.
 
 ## Walking a sitemap with `crawl()`
 
@@ -138,15 +139,15 @@ A failed URL becomes `{ ok: false, error }` in the result array — it does NOT 
 
 ## HTTP/3 (experimental)
 
-HTTP/3 over QUIC is opt-in and not wired into the default ALPN dispatch. The `http3` option on `crawl()` takes a factory `(host, port) => Promise<DatagramTransport> | DatagramTransport` — you supply the UDP transport (e.g. a `node:dgram` adapter; browsersmith ships no default).
+HTTP/3 over QUIC is opt-in and not wired into the default ALPN dispatch. The `http3` option on `crawl()` takes a factory `(host, port) => Promise<DatagramTransport> | DatagramTransport` — you supply the UDP transport factory (the option ships with no default; browsersmith's `nodeUdp` adapter wraps `node:dgram` for the Platform's `udp` bundle if you want a base to build on).
 
 ```typescript
 import { crawl, PROFILES } from "browsersmith";
 import type { DatagramTransport } from "browsersmith";
 import dgram from "node:dgram";
 
-// browsersmith ships no default UDP adapter — implement DatagramTransport
-// (id / send / recv / close) over node:dgram yourself.
+// No default factory is wired into crawl()'s http3 option — implement
+// DatagramTransport (id / send / recv / close) over node:dgram yourself.
 function makeDatagramTransport(host: string, port: number): DatagramTransport {
   const socket = dgram.createSocket("udp4");
   socket.connect(port, host);
@@ -191,7 +192,7 @@ import {
 } from "browsersmith";
 
 const safari18: BrowserProfile = {
-  id: "safari-18" as ProfileId,
+  id: "acme-safari-18" as ProfileId,
   name: "safari",
   version: "18.0",
   tls: {
@@ -223,7 +224,7 @@ const safari18: BrowserProfile = {
 
 registerProfile(safari18);
 
-const res = await fetch("https://example.com", { profile: "safari-18" }, platform);
+const res = await fetch("https://example.com", { profile: "acme-safari-18" }, platform);
 console.log(res.status, (await res.text()).slice(0, 80));
 ```
 
@@ -349,9 +350,9 @@ Order matters: `FetchError` is the base class, so put narrower subclasses first.
 
 - `examples/basic-fetch.ts`, `examples/crawl-sitemap.ts`, `examples/http1-vs-http2.ts` — canonical recipe sources lifted and adapted.
 - `examples/simple-crawler.ts` — BFS static-site crawler (walks same-origin links, extracts titles, polite delay). Run: `npm run example examples/simple-crawler.ts <startUrl> [maxDepth] [delayMs]`.
-- `src/index.ts` — public API surface (re-export barrel): `fetch`, `createClient`, `crawl`, `PROFILES`, `createCookieJar` / `saveJar` / `loadJar`, `registerProfile`, `connectQuic` / `connectHttp3`, error classes.
+- `src/index.ts` — public API surface (re-export barrel): `fetch`, `createClient`, `crawl`, `PROFILES`, `createCookieJar` / `serializeJar` / `deserializeJar`, `registerProfile`, `connectQuic` / `connectHttp3`, error classes.
 - `src/crawl.ts` — `CrawlOptions` (profile, cookieJar, fetchOptions, delayMs, concurrency, timeoutMs, transportFactory, http3) + `CrawlResult` ({ url, ok, status?, response?, http3Response?, error? }). Returns `Promise<CrawlResult[]>`.
 - `@browsercore/fetch` — `FetchResponse` (`body(): Promise<Uint8Array>`, `text()`, `json()`, `clone()`), `FetchClient` (`fetch()`, `close()`), `createClient()` (synchronous), `FetchError` / `FetchTimeoutError` / `RedirectError` / `ProtocolError`.
-- `@browsercore/cookies` — `createCookieJar()`, `saveJar(jar, path)`, `loadJar(path)`.
+- `@browsercore/cookies` — `createCookieJar()`, `serializeJar(jar)`, `deserializeJar(json)` (I/O-free — the caller reads/writes the file).
 - `@browsercore/profiles` — `registerProfile(profile: BrowserProfile)`, `BrowserProfile` shape (`id`, `name`, `version`, `tls`, `http2`, `http1`).
 - `@browsercore/quic` — `connectQuic`, `DatagramTransport` interface (`id`, `send`, `recv`, `close`).

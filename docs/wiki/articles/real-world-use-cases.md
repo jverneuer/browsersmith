@@ -21,7 +21,7 @@ rendering needed.
 **How:**
 
 ```ts
-import { fetch } from "browsercore";
+import { fetch } from "browsersmith";
 
 const res = await fetch("https://example.com/products", {
   profile: "chrome-140",
@@ -44,9 +44,9 @@ the TLS ClientHello and blocks any hash not on its allowlist. Standard Node
 **Why browsercore fits:** browsercore's TLS layer emits the exact ClientHello
 a specific browser version emits — cipher order, extensions, GREASE, supported
 versions, key-share groups, signature algorithms, all in the right order. The
-JA3/JA4 hash matches the real browser's hash. The golden-capture tests in
-`tests/golden-fingerprint.test.ts` assert this against real browser captures in
-`testing/captures/`.
+JA3/JA4 hash matches the real browser's hash. `tests/fingerprint-computation.test.ts`
+pins the emitted JA4 against the real Chrome 146 gold; `tests/golden-fingerprint.test.ts`
+cross-checks the profile data against the capture fixtures in `testing/captures/`.
 
 **How:** Pick the profile that matches the WAF's allowlist (e.g.
 `"firefox-128"` if Firefox is allowed) and make the request. The fingerprint is
@@ -69,7 +69,7 @@ the test hits the same WAF / bot-detection code path as production traffic.
 **How:**
 
 ```ts
-import { createClient, createCookieJar } from "browsercore";
+import { createClient, createCookieJar } from "browsersmith";
 
 const jar = createCookieJar();
 const client = createClient({ profile: "chrome-140", cookieJar: jar });
@@ -103,7 +103,7 @@ and a single failed URL does not abort the crawl — it is recorded as
 **How:**
 
 ```ts
-import { crawl, createCookieJar } from "browsercore";
+import { crawl, createCookieJar } from "browsersmith";
 
 const jar = createCookieJar();
 const results = await crawl(archiveUrls, {
@@ -115,8 +115,8 @@ const results = await crawl(archiveUrls, {
 });
 ```
 
-After the crawl, `saveJar(jar, "session.json")` persists the session for later
-resumption with `loadJar("session.json")`.
+After the crawl, `serializeJar(jar)` gives you the session as JSON — write it
+to a file and `deserializeJar(json)` restores it later.
 
 ---
 
@@ -177,7 +177,7 @@ A practical workflow that plays to each tool's strengths:
 1. **Authenticate once** with Playwright (or BrowserKit, or a manual browser
    session). Export the resulting cookies.
 2. **Load the cookies** into browsercore via `createCookieJar` + `setCookie`,
-   or `loadJar` from a serialized snapshot.
+   or `deserializeJar` from a serialized snapshot.
 3. **Scale the work** with browsercore — `crawl()` for batch scraping,
    `createClient()` for high-concurrency API calls, all carrying the
    authenticated state and a browser-profile-driven fingerprint.

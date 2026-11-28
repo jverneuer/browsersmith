@@ -9,8 +9,8 @@ fingerprints. They are built for different audiences solving different problems.
 ## One sentence each
 
 - **browsercore** makes HTTP requests whose TLS ClientHello, HTTP/2 SETTINGS,
-  and header order mirror a specific browser profile — byte-for-byte outside
-  the randomised fields against curl-impersonate-profile captures (Chrome
+  and header order mirror a specific browser profile — hash-pinned against
+  goldens recorded from a real Chrome 146 (Chrome
   itself shuffles extension order per handshake).
 - **BrowserKit** lets AI agents (Cursor, Claude Desktop, custom clients)
   interact with your already-logged-in browser sessions through structured MCP
@@ -24,8 +24,8 @@ fingerprints. They are built for different audiences solving different problems.
 | **Core value** | Pass bot detection via TLS / HTTP fingerprinting | Reuse your real logged-in sessions for AI agents |
 | **JavaScript** | None | Full (real browser underneath) |
 | **DOM / rendering** | None | Full |
-| **Auth model** | Programmatic cookie jar (`createCookieJar`, `saveJar`/`loadJar`) | Your real browser sessions — headless Patchright by default, real Chrome via "extension mode" (Playwriter) |
-| **Protocol signals** | Match to the chosen profile's canonical form (chrome-140, firefox-128, …) — byte-for-byte outside randomised fields; Chrome itself permutes extension order per connection | Whatever the real browser emits (because it *is* a real browser) |
+| **Auth model** | Programmatic cookie jar (`createCookieJar`, `serializeJar`/`deserializeJar`) | Your real browser sessions — headless Patchright by default, real Chrome via "extension mode" (Playwriter) |
+| **Protocol signals** | Match to the chosen profile's canonical form (chrome-140, firefox-128, …) — JA4 hash-pinned against real-Chrome goldens; Chrome itself permutes extension order per connection | Whatever the real browser emits (because it *is* a real browser) |
 | **Memory footprint** | One Node process, no browser | Full Chromium/Chrome instance per adapter |
 | **Startup time** | Milliseconds | Seconds per browser boot |
 | **Throughput** | High — pooled connections, hundreds of concurrent requests | Low — one browser per adapter, requests serialized |
@@ -60,9 +60,9 @@ built for throughput.
 
 browsercore also gives you **deterministic protocol control**. You pick a
 profile (`"chrome-140"`, `"firefox-128"`) and the TLS ClientHello, ALPN,
-HTTP/2 SETTINGS, and header ordering mirror that profile, verified
-byte-for-byte outside the randomised fields against curl-impersonate-profile
-captures (the in-repo `testing/captures/` files are synthetic fixtures, not
+HTTP/2 SETTINGS, and header ordering mirror that profile — hash-pinned
+against goldens recorded from a real Chrome 146 (the in-repo
+`testing/captures/` files are synthetic structural fixtures, not
 browser recordings). BrowserKit delegates all of that
 to whatever browser binary it drives — you get real signals, but not
 version-pinned, testable ones.
@@ -92,7 +92,7 @@ They can, in sequence. A practical pattern:
 1. Use BrowserKit (or a manual login in a real browser) to authenticate and
    obtain session cookies.
 2. Export those cookies into browsercore's jar (`createCookieJar`, then
-   `setCookie` for each, or `loadJar` from a serialized snapshot).
+   `setCookie` for each, or `deserializeJar` from a serialized snapshot).
 3. Use browsercore to run high-volume, browser-profile-driven requests against the
    same site — the cookie jar carries the authenticated state, and the network
    fingerprint carries the browser identity.

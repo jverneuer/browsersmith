@@ -10,11 +10,10 @@ Composes independently published `@browsercore/*` packages into a single `fetch(
 whose TLS ClientHello (JA3/JA4), HTTP/2 SETTINGS, and header ordering are driven
 by browser profiles. Fingerprints are pinned at hash level against values
 captured from a real Chrome 146 (`t13d1516h2_8daaf6152771_d8a2da3f94cd` —
-tests/fingerprint-computation.test.ts), and byte-for-byte outside the
-randomised fields (`client_random`, ephemeral keys, GREASE codepoints) against
-captures produced with curl-impersonate's browser profiles; HTTP/2 SETTINGS
-byte-compare exactly against the real chrome-140 SETTINGS capture shipped in
-the published `@browsercore/testing` package. The
+tests/fingerprint-computation.test.ts pins the JA4, the JA3 normalized extension
+set, and the Akamai HTTP/2 fingerprint), and HTTP/2 SETTINGS byte-compare
+exactly against the real chrome-140 SETTINGS capture shipped in the published
+`@browsercore/testing` package (SETTINGS have no randomised fields). The
 emitted extension order is Chrome's canonical pre-permutation order; Chrome
 itself shuffles its extension order on every handshake.
 
@@ -87,10 +86,9 @@ bot detector inspects is reproduced from a browser profile:
 - **TLS fingerprinting**: Chrome, Firefox, Safari, Edge profiles with correct
   cipher-suite ordering, extension ordering, GREASE (RFC 8701), post-quantum key
   shares (X25519MLKEM768), and signature algorithms. The ClientHello JA3/JA4
-  matches the target profile's capture parity: byte-for-byte outside the
-  randomised fields against captures produced with curl-impersonate's browser
-  profiles, in Chrome's canonical pre-permutation extension order (Chrome
-  itself shuffles extension order on every handshake).
+  matches the pinned goldens (real Chrome 146 capture), in Chrome's canonical
+  pre-permutation extension order (Chrome itself shuffles extension order on
+  every handshake).
 - **HTTP/2 fingerprinting**: Browser-specific SETTINGS values, window sizes,
   and priority semantics. The Akamai HTTP/2 fingerprint (SETTINGS order +
   WINDOW_UPDATE + PRIORITY frames) matches the target browser.
@@ -219,8 +217,9 @@ TLS always terminates at the origin) has its chain built to one of the
 anchors and validated according to the @browsercore/tls rules; see the
 certificate-validation notes in that package's README for the exact checks
 and limitations. The one stable limitation: no revocation checking. An
-unusable anchor entry (not a byte view, or empty) raises `FetchConfigError`
-at `createClient`; a chain that cannot be anchored — or an expired,
+unusable anchor entry (not a byte view, or empty) raises a `FetchConfigError`
+at `createClient` (match via `err.kind === "FetchConfigError"` — the class
+itself is not re-exported here); a chain that cannot be anchored — or an expired,
 host-mismatched, or rejected-algorithm certificate — fails the handshake with
 the typed certificate error reachable through `FetchError.cause`.
 

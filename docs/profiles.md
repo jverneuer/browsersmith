@@ -39,9 +39,12 @@ await fetch(url, { profile: getProfile("chrome-128" as ProfileId) }, platform);
 // 3. A literal BrowserProfile object you construct yourself.
 import { fetch, platform, type BrowserProfile } from "browsersmith";
 const custom: BrowserProfile = {
-  tls:   { /* ciphers, extensionOrder, grease, keyShareGroups, signatureAlgorithms, alpn */ },
-  http1: { /* headerOrder */ },
-  http2: { /* settings, pseudoHeaderOrder, windowUpdate */ },
+  id: "my-profile" as ProfileId,
+  name: "chrome",
+  version: "140",
+  tls:   { /* cipherSuites, extensionOrder, supportedVersions, keyShareGroups, signatureAlgorithms, grease */ },
+  http1: { /* defaultHeaders, headerOrder, connection, acceptEncoding */ },
+  http2: { /* settings, initialWindowSize, maxFrameSize, headerTableSize, weight, pseudoHeaderOrder, connectionWindowUpdate */ },
 };
 await fetch(url, { profile: custom }, platform);
 ```
@@ -70,9 +73,9 @@ const chromeAndroid: BrowserProfile = {
   id: "chrome-140-android" as ProfileId,
   name: "chrome",
   version: "140",
-  tls:   { ciphers: [...], extensionOrder: [...], grease: true, keyShareGroups: [...], signatureAlgorithms: [...], alpn: ["h2", "http/1.1"] },
-  http1: { headerOrder: ["host", "user-agent", "accept", "accept-encoding", "accept-language", ...] },
-  http2: { settings: { HEADER_TABLE_SIZE: 65536, ENABLE_PUSH: 0, INITIAL_WINDOW_SIZE: 6291456, MAX_HEADER_LIST_SIZE: 262144 }, pseudoHeaderOrder: [":method", ":authority", ":scheme", ":path"], windowUpdate: 15663105 },
+  tls:   { cipherSuites: [...], extensionOrder: [...], supportedVersions: ["TLS 1.3", "TLS 1.2"], grease: true, keyShareGroups: [...], signatureAlgorithms: [...] },
+  http1: { defaultHeaders: {...}, headerOrder: ["host", "user-agent", "accept", "accept-encoding", "accept-language", ...], connection: "keep-alive", acceptEncoding: "gzip, deflate, br" },
+  http2: { settings: { headerTableSize: 65536, enablePush: false, initialWindowSize: 6291456, maxHeaderListSize: 262144 }, pseudoHeaderOrder: ["method", "authority", "scheme", "path"], connectionWindowUpdate: 15663105, initialWindowSize: 6291456, maxFrameSize: 16384, headerTableSize: 65536, weight: 256 },
 };
 
 registerProfile(chromeAndroid);
@@ -81,11 +84,11 @@ await fetch(url, { profile: getProfile("chrome-140-android" as ProfileId) }, pla
 
 The `TlsProfile` / `Http1Profile` / `Http2Profile` types are exported from browsersmith, so you get full type-checking on a custom profile. Load-bearing fields: for `TlsProfile`, the `extensionOrder` array and the `grease` boolean (see [architecture.md](./architecture.md#where-the-fingerprint-lives)); for `Http2Profile`, the `SETTINGS` values plus `pseudoHeaderOrder`; for `Http1Profile`, the header order.
 
-Capture the real browser's ClientHello first — Wireshark or a fingerprint oracle like `tls.peet.ws`. (`@browsercore/testing`'s golden captures are stored reference fixtures — synthetic stubs in this repo — not a capture tool.) Inventing values produces a fingerprint that matches nothing.
+Capture the real browser's ClientHello first — Wireshark or a fingerprint oracle like `tls.peet.ws`. (`@browsercore/testing`'s golden captures are stored reference fixtures, not a capture tool.) Inventing values produces a fingerprint that matches nothing.
 
-## What's NOT yet profiled
+## What is not profiled
 
-A few honest gaps. (a) HTTP/3 — QUIC transport parameters, HTTP/3 `SETTINGS`, and QPACK are *derived* from the same `BrowserProfile` bundle; there is no separate `Http3Profile` registry yet, so a custom `chrome-140-android` profile will use derived/default HTTP/3 settings rather than real Android Chrome HTTP/3 settings. (b) Mobile browsers — no iOS Safari, Android Chrome, or mobile Firefox profiles ship in the registry; bring your own via `registerProfile()`. (c) Less common desktop versions — only `chrome-140` and `firefox-128` are pinned in `PROFILES`; the other eight in `@browsercore/profiles` cover older Chrome/Firefox plus Safari and Edge, but the catalog is not exhaustive. (d) JA3 permutation / extension randomization (the `ja3_permutation` feature in `curl_cffi`) is not supported — extension order is fixed per profile.
+A few honest gaps. (a) HTTP/3 — QUIC transport parameters, HTTP/3 `SETTINGS`, and QPACK are *derived* from the same `BrowserProfile` bundle; there is no separate `Http3Profile` registry, so a custom `chrome-140-android` profile will use derived/default HTTP/3 settings rather than real Android Chrome HTTP/3 settings. (b) Mobile browsers — no iOS Safari, Android Chrome, or mobile Firefox profiles ship in the registry; bring your own via `registerProfile()`. (c) Less common desktop versions — only `chrome-140` and `firefox-128` are pinned in `PROFILES`; the other eight in `@browsercore/profiles` cover older Chrome/Firefox plus Safari and Edge, but the catalog is not exhaustive. (d) JA3 permutation / extension randomization (the `ja3_permutation` feature in `curl_cffi`) is not supported — extension order is fixed per profile.
 
 ## Stability note
 
@@ -93,7 +96,4 @@ Profile IDs (`"chrome-140"`, `"firefox-128"`) are pinned and will not be silentl
 
 ## Sources
 
-- Worklog Task `1-repo-browsersmith` — `src/profiles.ts` defines `CHROME_140` and `FIREFOX_128` as `ProfileId` branded strings (`"chrome-140"`, `"firefox-128"`), the `PROFILES` const keyed by those kebab-case strings, and the `StarterProfile` type.
-- Worklog Task `1-repo-browsersmith` Stage Summary — public API surface includes the profile registry (`getProfile`, `listProfiles`, `registerProfile`) plus the `PROFILES` constant and the `BrowserProfile` / `ProfileId` / `ProfileName` / `TlsProfile` / `Http1Profile` / `Http2Profile` types, all re-exported from browsersmith.
-- Worklog Task `1-repo-browsersmith` — doc-vs-code drift: `llm.txt` shows `PROFILES.CHROME_140` dotted syntax, which is a syntax error because the key is a kebab-case string requiring bracketed access.
 - Package: `@browsercore/profiles` — owns the runtime profile registry and the `ProfileId` branded type.

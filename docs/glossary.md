@@ -48,7 +48,7 @@ HTTP/2's header compression format (RFC 7541): a static table of 61 common heade
 
 ### HTTP/2 fingerprint (Akamai format)
 
-A string like `1:65536;2:0;4:131072;5:16384|12517377|0|m,a,s,p` encoding the client's SETTINGS, initial WINDOW_UPDATE, priority frame, and pseudo-header order. Named after Akamai, the first major detector to use it; the second fingerprinting layer after TLS. See [bot-detection.md](./bot-detection.md).
+A string like `1:65536;2:0;4:6291456;6:262144|15663105|0|m,a,s,p` (chrome-140's) encoding the client's SETTINGS, initial WINDOW_UPDATE, priority frame, and pseudo-header order. Named after Akamai, the first major detector to use it; the second fingerprinting layer after TLS. See [bot-detection.md](./bot-detection.md).
 
 ### Pseudo-headers
 

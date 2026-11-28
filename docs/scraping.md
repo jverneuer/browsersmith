@@ -72,10 +72,13 @@ for (const r of results) {
 Two patterns. First, persist cookies across runs — for logins that issue long-lived session cookies you'd rather not re-acquire every crawl:
 
 ```ts
-import { createCookieJar, saveJar, loadJar, crawl, PROFILES } from "browsersmith";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { createCookieJar, serializeJar, deserializeJar, crawl, PROFILES } from "browsersmith";
 
 // Resume from a previous run if it exists; otherwise start fresh.
-const jar = await loadJar("./session.json").catch(() => createCookieJar());
+const jar = existsSync("./session.json")
+  ? deserializeJar(readFileSync("./session.json", "utf8"))
+  : createCookieJar();
 
 await crawl(urls, {
   profile: PROFILES["chrome-140"],
@@ -85,7 +88,7 @@ await crawl(urls, {
 });
 
 // Persist for the next run.
-await saveJar(jar, "./session.json");
+writeFileSync("./session.json", serializeJar(jar), "utf8");
 ```
 
 Second, use one jar per target domain when crawling multiple sites in one process. Cookies leaking across domains is both a privacy bug and a fingerprint leak. When in doubt, one jar per origin.

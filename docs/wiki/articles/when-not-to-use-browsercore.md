@@ -65,7 +65,7 @@ cannot get them.
 
 **What to use instead:** Use Playwright / Puppeteer (or BrowserKit) to log in
 once, export the cookies into browsercore's jar via `createCookieJar` /
-`setCookie` / `loadJar`, then hand off to browsercore for the high-volume work.
+`setCookie` / `deserializeJar`, then hand off to browsercore for the high-volume work.
 
 ## WebGL / Canvas / WebAudio fingerprinting
 
@@ -113,7 +113,7 @@ built-in flow for "log in via this form and capture the resulting session."
 You must obtain cookies elsewhere and load them in.
 
 **Workaround:** Log in with a real browser, export the cookies, and load them
-with `loadJar`. browsercore then replays them faithfully.
+with `deserializeJar` (or `setCookie` per cookie). browsercore then replays them faithfully.
 
 ## TLS 1.2-only targets
 

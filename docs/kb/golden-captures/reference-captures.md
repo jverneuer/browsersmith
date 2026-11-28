@@ -106,7 +106,7 @@ Order: `2, 4, 3`
 
 ## Probe Output Archive
 
-`testing/captures/_probe/output/` contains historical oracle JSON for 24 profiles:
+The `@browsercore/testing` npm package's `captures/_probe/output/` contains historical oracle JSON for 24 profiles:
 - chrome99-chrome136, edge99/101, safari155/170/180/184/180_ios/260, firefox133/135
 - Each has `oracle_capture.reference.json` with full tls.peet.ws response
 

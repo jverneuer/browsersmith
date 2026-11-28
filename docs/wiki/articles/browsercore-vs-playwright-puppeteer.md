@@ -16,7 +16,7 @@ what the target site requires.
 | **DOM / rendering** | None | Full layout, paint, compositor |
 | **Screenshots** | No | Yes |
 | **User interaction** | No | Click, type, scroll, drag, focus |
-| **TLS fingerprint (JA3/JA4)** | Matches the chosen profile's canonical form — byte-for-byte outside randomised fields (Chrome itself permutes extension order per connection) | Whatever the bundled browser emits (real, but tied to that browser binary) |
+| **TLS fingerprint (JA3/JA4)** | Matches the chosen profile's canonical form — JA4 hash-pinned against real-Chrome goldens (Chrome itself permutes extension order per connection) | Whatever the bundled browser emits (real, but tied to that browser binary) |
 | **HTTP/2 SETTINGS** | Profile-seeded, version-specific | Real browser defaults |
 | **Header ordering** | Profile-enforced | Real browser defaults |
 | **Memory per instance** | Negligible (one Node process) | ~50–200 MB per browser |

@@ -8,7 +8,7 @@ underlying `@browsercore/*` packages.
 
 ```ts
 /** One-shot convenience fetch — creates a default client, issues the request, closes. */
-function fetch(input: string, options?: FetchOptions): Promise<FetchResponse>;
+function fetch(input: string, options?: FetchOptions, platform?: Platform): Promise<FetchResponse>;
 
 /** Build a reusable FetchClient with connection pooling + defaults. */
 function createClient(options?: FetchClientOptions): FetchClient;
@@ -30,8 +30,13 @@ interface FetchClientOptions {
     readonly cookieJar?: CookieJar;
     readonly profile?: ProfileId;           // e.g. "chrome-140"
     readonly redirectPolicy?: RedirectPolicy;
+    readonly proxy?: ProxyConfig;           // HTTP CONNECT or SOCKS5/5h
     readonly timeoutMs?: number;            // default 30_000
     readonly idleTimeoutMs?: number;        // default 30_000
+    readonly retryOnStaleConnection?: boolean; // default true — resend on a dead reused connection
+    readonly trustAnchors?: readonly Uint8Array[];  // opt-in certificate chain verification
+    readonly platform?: Platform;           // default: the lazy wiring view
+    readonly events?: EventProvider;        // required (directly or via platform)
     readonly transportFactory?: (host: string, port: number) => Promise<Transport> | Transport;  // test seam
 }
 ```
@@ -48,8 +53,9 @@ interface FetchOptions {
     readonly maxRedirects?: number;                   // default 20
     readonly timeoutMs?: number;                      // default 30_000
     readonly cookieJar?: CookieJar;
+    readonly proxy?: ProxyConfig;                     // replaces the client default for this request
     readonly signal?: AbortSignal;
-    readonly priority?: number;                       // HTTP/2 stream priority hint
+    readonly retryOnStaleConnection?: boolean;        // request value wins over the client default
 }
 ```
 
@@ -66,6 +72,8 @@ interface FetchResponse {
     json(): Promise<unknown>;
     text(): Promise<string>;
     clone(): FetchResponse;        // clone so body can be consumed independently
+    getHeaderValues(name: string): readonly string[];  // every value, wire order
+    getSetCookie(): readonly string[];                 // every Set-Cookie, verbatim
 }
 ```
 
@@ -82,19 +90,22 @@ type RedirectPolicy =
 
 ```ts
 interface CrawlOptions {
-    readonly profile?: ProfileId;          // default chrome-140
+    readonly profile?: ProfileId | "none"; // default chrome-140
     readonly cookieJar?: CookieJar;
     readonly fetchOptions?: FetchOptions;
     readonly delayMs?: number;             // default 0
     readonly concurrency?: number;         // default 1 (serial)
     readonly timeoutMs?: number;           // default 30_000
+    readonly transportFactory?: FetchClientOptions["transportFactory"];  // test seam
+    readonly http3?: (host: string, port: number) => Promise<DatagramTransport> | DatagramTransport;  // experimental opt-in
 }
 
 interface CrawlResult {
     readonly url: string;
     readonly ok: boolean;
     readonly status?: number;
-    readonly response?: FetchResponse;
+    readonly response?: FetchResponse;      // set on the default TCP+TLS path
+    readonly http3Response?: Http3Response; // set on the experimental HTTP/3 path
     readonly error?: string;
 }
 ```
@@ -127,10 +138,11 @@ interface BrowserProfile {
 
 ```ts
 function createCookieJar(options?: CookieJarOptions): CookieJar;
-function saveJar(jar: CookieJar, path: string): Promise<void>;
-function loadJar(path: string): Promise<CookieJar>;
+function serializeJar(jar: CookieJar): string;      // JSON string; the caller writes the file
+function deserializeJar(json: string): CookieJar;   // the caller reads the file
 
 interface CookieJar {
+    readonly id: CookieJarId;
     getCookies(url: CookieUrl, context?: SameSiteContext): Cookie[];
     setCookie(raw: string, url: CookieUrl): void;
     removeCookie(name: string, domain: string, path: string): void;
@@ -184,7 +196,7 @@ For direct access to lower-level layers:
 
 ```ts
 // TLS
-import { connectTls, resolveProfile, TlsHandshakeError } from "@browsercore/tls";
+import { connectTls, TlsHandshakeError } from "@browsercore/tls";
 
 // HTTP/2
 import { connectHttp2, GoawayReceivedError } from "@browsercore/http2";
@@ -196,10 +208,12 @@ import { connectHttp1, RedirectLimitError } from "@browsercore/http1";
 import { connect, TcpTransport } from "@browsercore/transport";
 
 // Crypto
-import { crypto, NodeCryptoProvider, CryptoProvider } from "@browsercore/crypto";
+import { CryptoProvider } from "@browsercore/crypto";
+import { nodeCryptoProvider } from "browsersmith";          // node:crypto-backed CryptoProvider
 
 // Compression
-import { compression, NodeZlibCompressionProvider, CompressionProvider } from "@browsercore/compression";
+import { CompressionProvider } from "@browsercore/compression";
+import { nodeCompression } from "browsersmith";             // node:zlib-backed CompressionProvider
 
 // Testing
 import { compareAgainstGolden, computeJa3, computeJa4 } from "@browsercore/testing";

@@ -1,6 +1,6 @@
 # Contributing to BrowserCore
 
-Thank you for wanting to contribute — this project is MIT-licensed and every kind of contribution is welcome: **bug reports, fingerprint reproductions, docs, golden captures, and code**. This guide is written to keep the entry bar low on purpose. You don't need to understand the whole 18-repo architecture to fix one typo, one bug, or file one great report.
+Thank you for wanting to contribute — this project is MIT-licensed and every kind of contribution is welcome: **bug reports, fingerprint reproductions, docs, golden captures, and code**. This guide is written to keep the entry bar low on purpose. You don't need to understand the whole 19-repo architecture to fix one typo, one bug, or file one great report.
 
 > **TL;DR**
 > - **Found something broken?** [Open an issue](#filing-issues) — a template guides you, and most fields are optional.
@@ -57,7 +57,7 @@ Then:
 2. Run the loop above until green.
 3. Push and open a PR. CI runs the same checks plus a coverage gate.
 
-## The project at a glance (18 repos, 6 layers)
+## The project at a glance (19 repos, 6 layers)
 
 BrowserCore is a family of small, focused packages with a strict dependency DAG — a package may only import from layers **below** its own. `browsersmith` (this repo) wires everything into one browser-impersonated HTTP client.
 
@@ -70,6 +70,7 @@ BrowserCore is a family of small, focused packages with a strict dependency DAG 
 | 0 | [browsercore-profiles](https://github.com/jverneuer/browsercore-profiles) | `@browsercore/profiles` | Impersonation profiles (the fingerprint data) |
 | 0 | [browsercore-dev](https://github.com/jverneuer/browsercore-dev) | `@browsercore/dev` | Shared tooling & CI presets (internal) |
 | 1 | [browsercore-proxy](https://github.com/jverneuer/browsercore-proxy) | `@browsercore/proxy` | SOCKS5/HTTP proxy support |
+| 1 | [browsercore-platform-workers](https://github.com/jverneuer/browsercore-platform-workers) | `@browsercore/platform-workers` | Cloudflare Workers platform adapter |
 | 1 | [browsercore-transport](https://github.com/jverneuer/browsercore-transport) | `@browsercore/transport` | Low-level socket transport |
 | 2 | [browsercore-tls](https://github.com/jverneuer/browsercore-tls) | `@browsercore/tls` | Browser-identical TLS (ClientHello, JA3/JA4) |
 | 2 | [browsercore-http1](https://github.com/jverneuer/browsercore-http1) | `@browsercore/http1` | HTTP/1.1 with browser header ordering |

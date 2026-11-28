@@ -9,7 +9,7 @@ npm install @browsercore/crawlee
 npm install crawlee        # peer: @crawlee/http-client >= 4.0.0-rc.0
 ```
 
-`@browsercore/crawlee` depends on browsersmith ^0.0.21 (the current floor at the time of writing) — the fixed stack whose fidelity fixes this integration is built on: native multi-`Set-Cookie` fidelity (`getSetCookie()` from both protocol layers), pooled HEAD/204/304 that keep connections alive, and wire-correct Safari 17/18 profiles.
+`@browsercore/crawlee` depends on browsersmith ^0.0.25 — the stack this integration is built on: native multi-`Set-Cookie` fidelity (`getSetCookie()` from both protocol layers), pooled HEAD/204/304 that keep connections alive, and wire-correct Safari 17/18 profiles.
 
 ## Quick start — CheerioCrawler
 
@@ -72,7 +72,7 @@ Any profile id in the browsersmith registry is accepted (`safari-18`, `edge-128`
 
 ## How the cookie path works
 
-Crawlee's `BaseHttpClient` applies the session jar to the request's `cookie` header before the request reaches the client, and the header is forwarded verbatim. On the response side, browsersmith's `getSetCookie()` exposes every wire `Set-Cookie` value — multiple cookies are never collapsed (the 0.0.17 stack fix) — so `BaseHttpClient` harvests all of them into the session jar with full fidelity. The client-level jar handed to browsersmith internally is an `InertCookieJar`: browsersmith's own cookie engine stays out of the cookie path so it cannot overwrite the header Crawlee's session applied.
+Crawlee's `BaseHttpClient` applies the session jar to the request's `cookie` header before the request reaches the client, and the header is forwarded verbatim. On the response side, browsersmith's `getSetCookie()` exposes every wire `Set-Cookie` value — multiple cookies are never collapsed — so `BaseHttpClient` harvests all of them into the session jar with full fidelity. The client-level jar handed to browsersmith internally is an `InertCookieJar`: browsersmith's own cookie engine stays out of the cookie path so it cannot overwrite the header Crawlee's session applied.
 
 `ignoreTlsErrors` is rejected with a typed `IgnoreTlsErrorsUnsupportedError` rather than silently downgrading security. What the TLS layer actually validates: the leaf certificate is always checked against the requested hostname (RFC 6125 SAN/CN matching) and the signature-algorithm policy is enforced in every mode; chain-of-trust, signature and expiry verification run only when trust anchors are supplied — opt in per client via `trustAnchors` (`createClient({ trustAnchors: systemTrustAnchors() })`; see the browsersmith README) — so hostname match is the floor, not full WebPKI validation. Even that hostname check is a wire-fidelity guard, not a security boundary: a request that skips it would not produce a fingerprint worth impersonating. The full option-mapping table lives in the [@browsercore/crawlee README](https://github.com/jverneuer/browsercore-crawlee#readme).
 

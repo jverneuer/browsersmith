@@ -6,7 +6,7 @@ browsersmith is a TypeScript-native, pure-JavaScript HTTP client that pins TLS, 
 
 | Project | Language / Runtime | TLS JA3/JA4 | HTTP/2 (SETTINGS, HEADERS-order) | HTTP/3 + QUIC | Cookies | Serverless / Lambda | Native modules | JS runtime stealth | Active maintenance |
 |---|---|---|---|---|---|---|---|---|---|
-| **browsersmith** | TypeScript, Node ≥26 | ✅ (chrome-140, firefox-128, safari-17/18 + 6 more) | ✅<sup>1</sup> | ⚠️<sup>2</sup> | ✅ (CookieJar, `saveJar`/`loadJar`, multi `Set-Cookie` fidelity) | ✅ (pure TS, ESM) | None | ❌ | ✅ |
+| **browsersmith** | TypeScript, Node ≥26 | ✅ (chrome-140, firefox-128, safari-17/18 + 6 more) | ✅<sup>1</sup> | ⚠️<sup>2</sup> | ✅ (CookieJar, `serializeJar`/`deserializeJar`, multi `Set-Cookie` fidelity) | ✅ (pure TS, ESM) | None | ❌ | ✅ |
 | **curl-impersonate** | C/C++ binary + wrappers | ✅ (21 presets, golden YAMLs) | ✅ (`CURLOPT_HTTP2_PSEUDO_HEADERS_ORDER` + SETTINGS) | ❌ | ✅ (libcurl cookie engine) | ❌ (native binary + BoringSSL/NSS) | Yes (BoringSSL, NSS, libnghttp2) | ❌ | ⚠️<sup>3</sup> |
 | **curl_cffi** | Python 3.10+ (cffi FFI) | ✅ (JA3 / JA4R + 51+ presets) | ✅ (`akamai=`, `extra_fp` dict) | ✅<sup>4</sup> | ✅ (Session + CookieJar) | ⚠️ (10–20 MB wheel + C load) | Yes (bundled libcurl-impersonate) | ❌ | ✅ |
 | **got-scraping** | TypeScript, Node ≥16 | ❌ | ❌ | ❌ | ❌ (delegated to got) | ✅ (pure JS) | None | ❌ | ❌ (EOL) |
@@ -17,7 +17,7 @@ browsersmith is a TypeScript-native, pure-JavaScript HTTP client that pins TLS, 
 
 Notes:
 
-1. browsersmith's `@browsercore/http2` layer controls SETTINGS, WINDOW_UPDATE, and pseudo-header order; Akamai-format fingerprint strings are not yet a top-level API.
+1. browsersmith's `@browsercore/http2` layer controls SETTINGS, WINDOW_UPDATE, and pseudo-header order; Akamai-format fingerprint strings are not a top-level API.
 2. HTTP/3 + QUIC is experimental — see [architecture § HTTP/3 path](./architecture.md#the-http3-path).
 3. The upstream `lwthiker` fork is slow-moving; the `lexiforest` fork (curl_cffi) ships new browser targets faster.
 4. HTTP/3 fingerprints are GA in curl_cffi since v0.15.0; some targets are commercial-tier.
@@ -28,8 +28,8 @@ Notes:
 
 - You're in a TypeScript / Node.js / Next.js / Lambda@Edge stack and want zero native modules in the deploy artifact.
 - Your target is AWS Lambda or another serverless runtime where a Go subprocess or BoringSSL build won't fit.
-- You need HTTP/3 + QUIC with fingerprints, not just HTTP/2.
-- You want a real fetch-shaped async API with `AsyncIterable` streaming, typed errors, redirects, and timeouts — not a CLI you shell out to.
+- You need HTTP/3 + QUIC with fingerprints (experimental opt-in), not just HTTP/2.
+- You want a real fetch-shaped async API with typed errors, redirects, and timeouts — not a CLI you shell out to.
 - You'd rather pick from a curated profile registry than paste raw JA3 strings from Wireshark.
 - You're documenting the boundary between network-layer and in-page-runtime stealth for a team — see [bot-detection](./bot-detection.md).
 
@@ -103,11 +103,3 @@ The canonical combination is **browsersmith (network layer) + `puppeteer-extra-p
 | **browsersmith + Cheerio** | You've fingerprinted past the bot wall and now need to parse the returned HTML. Cheerio handles selectors; browsersmith handles the bytes. |
 
 browsersmith's `INTEGRATIONS.md` lists further known compositions — Firecrawl, Stagehand, MCP Fetch Server, Browser Use, n8n, Uptime Kuma, browserless, Playwright, Bright Data — pick the one that matches your orchestration layer.
-
-## Sources
-
-- Worklog task `1-R2` — per-project report (7 fields each) for curl-impersonate, curl_cffi, got-scraping, CycleTLS, puppeteer-extra-plugin-stealth, undici, node-fetch.
-- Worklog task `1-R2` — side-by-side comparison matrix (8 projects × 9 attributes, with `✅` / `❌` / `⚠️` cells).
-- Worklog task `1-R2` Snippet 2 — curl_cffi feature-comparison table style (emoji + superscript footnotes).
-- Worklog task `1-R2` Snippet 3 — undici "When to Use Each" parallel-bullet-list pattern.
-- Worklog task `1-repo-browsersmith` — `INTEGRATIONS.md` enumerates Crawlee, Firecrawl, Cheerio, MCP Fetch Server, Stagehand, Browser Use, n8n, Uptime Kuma, browserless, Playwright, Bright Data.

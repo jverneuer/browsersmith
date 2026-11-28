@@ -72,7 +72,7 @@ export const PROFILES = { "chrome-140": CHROME_140, "firefox-128": FIREFOX_128 }
 ## Using profiles
 
 ```ts
-import { fetch, createClient, PROFILES, getProfile, listProfiles, registerProfile } from "browsercore";
+import { fetch, createClient, PROFILES, getProfile, listProfiles, registerProfile } from "browsersmith";
 
 // One-shot with a profile id:
 await fetch("https://example.com", { profile: PROFILES["chrome-140"] });

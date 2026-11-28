@@ -7,7 +7,7 @@ beyond the install is required.
 ## 1. Install
 
 ```sh
-npm install browsercore
+npm install browsersmith
 ```
 
 The package is **ESM only** and requires **Node >= 26**. If you are on an
@@ -22,7 +22,7 @@ issues the request, and closes the client when it finishes. Pass a `profile`
 to pick which browser to impersonate.
 
 ```ts
-import { fetch } from "browsercore";
+import { fetch } from "browsersmith";
 
 const res = await fetch("https://example.com", {
     profile: "chrome-140",
@@ -43,8 +43,9 @@ browser's wire bytes.
 
 `FetchResponse` mirrors the standard `Response` shape:
 
-| Method | Returns | Notes |
+| Member | Returns | Notes |
 | --- | --- | --- |
+| `res.url` | `string` | Final URL after redirects |
 | `res.status` | `number` | HTTP status code |
 | `res.statusText` | `string` | HTTP reason phrase |
 | `res.headers` | `Record<string, string>` | Lowercased header map |
@@ -53,7 +54,7 @@ browser's wire bytes.
 | `res.body()` | `Promise<Uint8Array>` | Raw bytes |
 | `res.clone()` | `FetchResponse` | Read the body more than once |
 
-The body is **streaming and single-use**: once you call `text()`, `json()`, or
+The body is **fully buffered and single-use**: once you call `text()`, `json()`, or
 `body()`, it is consumed. Call `clone()` first if you need to read it twice:
 
 ```ts
@@ -72,7 +73,7 @@ requests to the same origin, build a `FetchClient` once and reuse it: the
 client pools connections per origin and keeps a cookie jar across calls.
 
 ```ts
-import { createClient, createCookieJar } from "browsercore";
+import { createClient, createCookieJar } from "browsersmith";
 
 const jar = createCookieJar();
 const client = createClient({
@@ -91,7 +92,7 @@ Every request sent through the same `client` carries the same browser
 fingerprint and shares the cookie jar, so session cookies set by one request
 are automatically attached to the next. `createClient` accepts
 `FetchClientOptions`: `profile`, `cookieJar`, `redirectPolicy`, `timeoutMs`,
-`idleTimeoutMs`, and (in tests) a `transportFactory`.
+`idleTimeoutMs`, `proxy`, `trustAnchors`, `platform`, and (in tests) a `transportFactory`.
 
 ## 5. Handle errors
 
@@ -105,7 +106,7 @@ import {
     FetchTimeoutError,
     RedirectError,
     ProtocolError,
-} from "browsercore";
+} from "browsersmith";
 
 try {
     await fetch("https://example.com", { profile: "chrome-140" });
@@ -136,15 +137,15 @@ npx tsx demo.ts
 ```
 
 You should see a 200 status and the page body. At the TLS and HTTP layer, the
-request just made mirrored the Chrome 140 profile — byte-for-byte outside the
-randomised fields (`client_random`, ephemeral keys, GREASE codepoints), which
-differ on every connection by design.
+request just made carried the Chrome 140 profile's fingerprint — JA4-pinned
+against goldens recorded from a real Chrome 146 (the `client_random`, ephemeral
+keys, and GREASE codepoints differ on every connection by design).
 
 ## Next steps
 
 - [Browser profiles explained](browser-profiles-explained.md) — what a
   profile is and how to pick one.
-- [Cookies & sessions](cookies-and-sessions.md) — persist a session across
-  process restarts with `saveJar` / `loadJar`.
-- [Crawling](crawling.md) — walk a URL list with `crawl()`, a one-shot batch
+- [Cookie management](cookie-management.md) — persist a session across
+  process restarts with `serializeJar` / `deserializeJar`.
+- [Crawling](../../examples.md#walking-a-sitemap-with-crawl) — walk a URL list with `crawl()`, a one-shot batch
   fetcher built on `createClient`.

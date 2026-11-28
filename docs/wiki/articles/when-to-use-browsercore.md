@@ -36,9 +36,10 @@ SETTINGS, or header order — rather than JavaScript challenges.
 
 **Why browsercore fits:** This is the exact problem browsercore was built to
 solve. Its TLS ClientHello, ALPN, HTTP/2 SETTINGS, and header ordering mirror the
-Chrome / Firefox profile, verified byte-for-byte outside the randomised fields
-against curl-impersonate-profile captures (the in-repo `testing/captures/`
-files are synthetic fixtures, not browser recordings). The e2e suite in `tests/e2e-detection.test.ts` proves it
+Chrome / Firefox profile, hash-pinned against goldens recorded from a real
+Chrome 146 (JA4 `t13d1516h2_8daaf6152771_d8a2da3f94cd`) — the in-repo
+`testing/captures/` files are synthetic structural fixtures, not browser
+recordings. The e2e suite in `tests/e2e-detection.test.ts` proves it
 passes a simulated bot detector.
 
 **Why a full browser is overkill:** A real browser passes these checks too,
@@ -72,8 +73,9 @@ persistence across process restarts.
 
 **Why browsercore fits:** `createCookieJar()` is RFC 6265-compliant with
 domain / path / Secure / expiry / SameSite matching. Cookies flow
-automatically between requests via the shared jar. `saveJar` / `loadJar`
-serialize to JSON for session resumption; domain-mismatch cookies are rejected
+automatically between requests via the shared jar. `serializeJar` /
+`deserializeJar` convert the jar to and from JSON for session resumption
+(file I/O is the caller's); domain-mismatch cookies are rejected
 per spec (see `cookies/src/jar.ts`).
 
 **Why a full browser is overkill:** If you only need cookie semantics (set /
@@ -102,7 +104,7 @@ status codes, headers, and content — with browser-profile-driven requests so t
 test exercises the same code path a real user would hit.
 
 **Why browsercore fits:** Pure Node, no browser binary to install, no
-`npx playwright install`. `npm install browsercore` and run. The e2e suite
+`npx playwright install`. `npm install browsersmith` and run. The e2e suite
 itself boots a local fixture server and runs fully offline — the same pattern
 works in CI.
 

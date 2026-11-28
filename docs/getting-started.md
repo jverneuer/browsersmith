@@ -2,11 +2,11 @@
 
 From zero to a browser-accurate `fetch()` in five minutes — install, first request, reading a response, and the `createClient()` pattern for connection reuse.
 
-If you only want the 30-second version, the [README quickstart](../README.md#quickstart) has it. This page goes deeper: how the response is shaped, how to read bodies safely, when to graduate from `fetch()` to a stateful client, and how to branch on the typed error classes.
+If you only want the 30-second version, the [README's "What it does"](../README.md#what-it-does) has it. This page goes deeper: how the response is shaped, how to read bodies safely, when to graduate from `fetch()` to a stateful client, and how to branch on the typed error classes.
 
 ## Prerequisites
 
-browsersmith is ESM-only, MIT-licensed, and requires Node ≥ 26. It runs on Linux, macOS, and Windows with no native modules — the entire TLS, HTTP/1.1, HTTP/2, and HTTP/3 stack is pure TypeScript on top of WebCrypto. If you're stuck on CommonJS, reach it from a `.cjs` file via dynamic `import()`:
+browsersmith is ESM-only, MIT-licensed, and requires Node ≥ 26. It runs on Linux, macOS, and Windows with no native modules — the entire TLS, HTTP/1.1, HTTP/2, and HTTP/3 stack is pure TypeScript; the Node crypto adapter wraps Node's built-in `node:crypto`. If you're stuck on CommonJS, reach it from a `.cjs` file via dynamic `import()`:
 
 ```typescript
 // From CommonJS:
@@ -26,7 +26,7 @@ npm install browsersmith
 
 ## Your first request
 
-Pass a profile to `fetch()` and the bytes on the wire — TLS ClientHello, HTTP/2 SETTINGS frame, header order, GREASE — mirror the Chrome 140 (or Firefox 128) profile: fingerprint hashes are pinned against values captured from a real Chrome 146 (JA4 `t13d1516h2_8daaf6152771_d8a2da3f94cd`), the ClientHello bytes match curl-impersonate-profile captures byte-for-byte outside the randomised fields (`client_random`, ephemeral keys, GREASE codepoints), and HTTP/2 SETTINGS byte-compare exactly against the real chrome-140 SETTINGS capture in the `@browsercore/testing` package; the extension order is Chrome's canonical pre-permutation order, while Chrome itself shuffles per handshake. That's why a site that 403s the stock Node `fetch` will respond 200 here.
+Pass a profile to `fetch()` and the bytes on the wire — TLS ClientHello, HTTP/2 SETTINGS frame, header order, GREASE — mirror the Chrome 140 (or Firefox 128) profile: fingerprint hashes are pinned against values captured from a real Chrome 146 (JA4 `t13d1516h2_8daaf6152771_d8a2da3f94cd`), and HTTP/2 SETTINGS byte-compare exactly against the real chrome-140 SETTINGS capture in the `@browsercore/testing` package; the extension order is Chrome's canonical pre-permutation order, while Chrome itself shuffles per handshake. That's why a site that 403s the stock Node `fetch` will respond 200 here.
 
 ```typescript
 import { fetch, PROFILES, platform } from "browsersmith";
@@ -43,7 +43,7 @@ const body = await res.text();
 console.log(body.slice(0, 120));
 ```
 
-The response mirrors the WHATWG shape you already know — `status`, `statusText`, `headers`, `url`, `body` — so existing code that consumes a `Response` ports over with minimal changes. For a deeper walkthrough of what's happening on the wire, see [architecture.md](./architecture.md).
+The response mirrors the WHATWG shape you already know — `status`, `statusText`, `headers`, `url`, `bodyUsed` (plus `body()`/`text()`/`json()` for the content) — so existing code that consumes a `Response` ports over with minimal changes. For a deeper walkthrough of what's happening on the wire, see [architecture.md](./architecture.md).
 
 ## Reading the response
 
@@ -65,7 +65,7 @@ const bytes = await res.body();
 
 Every `fetch()` call spins up a fresh client, handshakes TLS, and tears it down — fine for ad-hoc probing, wasteful for crawlers. `createClient(options)` gives you a stateful `FetchClient` to call `.fetch()` on repeatedly.
 
-One thing to get right up front: `createClient()` is **synchronous**. It returns a `FetchClient`, not a `Promise<FetchClient>`. Don't write `await createClient(...)` — there is no `await` to drop, and the old README / `llm.txt` examples that show one are drift. The function builds the client inline and hands it back ready to use.
+One thing to get right up front: `createClient()` is **synchronous**. It returns a `FetchClient`, not a `Promise<FetchClient>`. Don't write `await createClient(...)` — there is no `await` to drop. The function builds the client inline and hands it back ready to use.
 
 ```typescript
 import { createClient, PROFILES, createCookieJar, platform } from "browsersmith";
@@ -136,7 +136,5 @@ If you opt into the experimental HTTP/3 path, the same `try/catch` will addition
 
 ## Sources
 
-- Worklog: Task `1-repo-browsersmith` — `src/index.ts` re-export surface, `src/profiles.ts` (`PROFILES = { "chrome-140": CHROME_140, "firefox-128": FIREFOX_128 }`), `src/crawl.ts` (returns `Promise<CrawlResult[]>`), `examples/basic-fetch.ts` (canonical recipe confirming bracketed `PROFILES["chrome-140"]` access and `FetchError` / `FetchTimeoutError` instanceof handling).
-- Worklog: Task `1-repo-browsersmith` Stage Summary — headline trio `fetch` / `createClient` / `crawl`, ~50 public exports, doc-vs-code drift points (createClient sync not async, PROFILES bracketed access, `crawl()` returns `Promise<CrawlResult[]>`).
 - Package: `@browsercore/fetch` — owns the `fetch()`, `createClient()`, `FetchClient`, and `FetchError` / `FetchTimeoutError` / `RedirectError` / `ProtocolError` implementations.
 - Package: `@browsercore/profiles` — owns the `ProfileId` branded type and the profile registry.

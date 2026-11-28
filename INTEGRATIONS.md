@@ -2,7 +2,7 @@
 
 browsercore is a fetchable transport layer. Its value shows up wherever a tool makes HTTP requests that get blocked, fingerprinted, or challenged by bot-detection systems. This section documents real projects where integrating browsercore provides concrete, specific value — and an honest reckoning with where it doesn't.
 
-All projects below are verified active (commits within the last 12 months unless noted) and their integration sketches use real browsercore API: `createClient`, `fetch`, `crawl`, `PROFILES`, `CHROME_140`, `FIREFOX_128`, `createCookieJar`, `loadJar`, `saveJar`.
+All projects below are verified active (commits within the last 12 months unless noted) and their integration sketches use real browsercore API: `createClient`, `fetch`, `crawl`, `PROFILES`, `CHROME_140`, `FIREFOX_128`, `createCookieJar`, `serializeJar`, `deserializeJar`.
 
 ---
 
@@ -16,13 +16,14 @@ All projects below are verified active (commits within the last 12 months unless
 
 **Integration pattern:**
 ```ts
+import { readFileSync } from 'node:fs';
 import { CheerioCrawler, Dataset } from 'crawlee';
-import { createClient, PROFILES, loadJar } from 'browsersmith';
+import { createClient, PROFILES, deserializeJar } from 'browsersmith';
 
 // browsercore handles fingerprinting; Crawlee handles queue/proxy/storage.
 const client = createClient({
     profile: PROFILES['chrome-140'],
-    cookieJar: loadJar('./session.json'),
+    cookieJar: deserializeJar(readFileSync('./session.json', 'utf8')),
 });
 
 const crawler = new CheerioCrawler({

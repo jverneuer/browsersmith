@@ -6,17 +6,14 @@ complementary sources of truth. (1) **Hash-level, from a real browser**:
 `tests/fingerprint-computation.test.ts` pins the JA4 (`t13d1516h2_8daaf6152771_d8a2da3f94cd`),
 the JA3 normalized extension set, and the Akamai HTTP/2 fingerprint
 (`1:65536;2:0;4:6291456;6:262144|15663105|0|m,a,s,p`) against values captured
-from a real Chrome 146 (2026-10-31, via browserleaks). (2) **Byte-level,
-against curl-impersonate-profile captures**: outside the randomised fields
-(`client_random`, ephemeral keys, GREASE codepoints) the emitted bytes match
-captures produced with curl-impersonate's browser profiles — not recordings
-of a browser — and HTTP/2 SETTINGS byte-compare exactly against the real
-33-byte chrome-140 SETTINGS capture shipped in the published
-`@browsercore/testing` package (SETTINGS have no randomised fields). One
-caveat on "byte-for-byte": the emitted extension order is Chrome's canonical
+from a real Chrome 146 (2026-10-31, via browserleaks). (2) **Byte-level, for
+the pieces with no randomised fields**: HTTP/2 SETTINGS byte-compare exactly
+against the real 33-byte chrome-140 SETTINGS capture shipped in the published
+`@browsercore/testing` package. The ClientHello itself is hash-pinned, not
+byte-compared — the emitted extension order is Chrome's canonical
 pre-permutation order, whereas Chrome shuffles its extension order on every
-handshake — so the bytes match the canonical shape, not those of any single
-real Chrome connection.
+handshake, so the bytes match the canonical shape rather than any single real
+Chrome connection (the JA4 hash normalizes that permutation away).
 
 ## How the ClientHello is built
 
@@ -50,18 +47,26 @@ The signals that drive the fingerprint come from a `BrowserProfile`'s
 `FetchError` here — never deeper in the stack.
 
 ```ts
-// tls/src/types.ts — the strict unions profiles are narrowed to:
+// tls/src/types.ts — the strict unions profiles are narrowed to (abridged;
+// each union carries the full IANA member set):
 export type CipherSuite =
     | "TLS_AES_128_GCM_SHA256"   // 0x1301
     | "TLS_AES_256_GCM_SHA384"   // 0x1302
     | "TLS_CHACHA20_POLY1305_SHA256" // 0x1303
-    | "TLS_AES_128_CCM_SHA256";  // 0x1304
+    | "TLS_AES_128_CCM_SHA256"   // 0x1304
+    | "TLS_GREASE_RESERVED_0"    // GREASE placeholder
+    // …plus the ECDHE/RSA AES-GCM, ChaCha20 and CBC suite literals (26 total).
 
-export type NamedGroup = "secp256r1" | "secp384r1" | "x25519" | "x448";
+export type NamedGroup =
+    | "secp256r1" | "secp384r1" | "secp521r1" | "x25519" | "x448"
+    | "ffdhe2048" | "ffdhe3072"
+    | "X25519MLKEM768" | "X25519Kyber768";
 
 export type SignatureScheme =
-    | "ecdsa_secp256r1_sha256" | "ecdsa_secp384r1_sha384"
-    | "rsa_pss_rsae_sha256" | "rsa_pss_rsae_sha384" | "rsa_pkcs1_sha256";
+    | "ecdsa_secp256r1_sha256" | "ecdsa_secp384r1_sha384" | "ecdsa_secp521r1_sha512"
+    | "ecdsa_sha1" | "ed25519"
+    | "rsa_pss_rsae_sha256" | "rsa_pss_rsae_sha384" | "rsa_pss_rsae_sha512"
+    | "rsa_pkcs1_sha256" | "rsa_pkcs1_sha384" | "rsa_pkcs1_sha512" | "rsa_pkcs1_sha1";
 ```
 
 Cipher suites map to IANA wire bytes via an exhaustive `cipherSuiteToWire()`

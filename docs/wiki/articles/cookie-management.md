@@ -2,14 +2,15 @@
 
 `@browsercore/cookies` is an RFC 6265-compliant cookie library: parsing, a jar,
 domain/path/Secure/expiry matching, RFC 6265bis SameSite enforcement, CHIPS
-partitioning, and JSON persistence. It performs no I/O of its own (persistence
-uses `node:fs`) — higher layers (`http1`, `http2`, `fetch`) compose through its
-exports.
+partitioning, and JSON persistence. It performs no I/O of its own —
+`serializeJar`/`deserializeJar` convert to and from JSON strings, and the
+caller reads and writes the file (e.g. with `node:fs`). Higher layers
+(`http1`, `http2`, `fetch`) compose through its exports.
 
 ## The jar
 
 ```ts
-import { createCookieJar, type CookieJar, type CookieUrl } from "browsercore";
+import { createCookieJar, type CookieJar, type CookieUrl } from "browsersmith";
 
 const jar = createCookieJar();  // options: { rejectDomainMismatch?: boolean }
 ```
@@ -123,18 +124,19 @@ header.
 ## Persistence
 
 ```ts
-import { saveJar, loadJar } from "browsercore";
+import { serializeJar, deserializeJar } from "browsersmith";
+import { readFileSync, writeFileSync } from "node:fs";
 
-// Serialize to a file (async, uses node:fs):
-saveJar(jar, "./session.json");
+// Serialize to a file (the helpers are I/O-free; you write the file):
+writeFileSync("./session.json", serializeJar(jar), "utf8");
 
 // Restore in a later process:
-const jar = loadJar("./session.json");
+const jar = deserializeJar(readFileSync("./session.json", "utf8"));
 ```
 
-`saveJar` writes `jar.serialize()` (JSON with `expires` as ISO string or null);
-`loadJar` builds a fresh jar and calls `deserialize()`. This is how you resume
-an authenticated session across process restarts.
+`serializeJar` returns `jar.serialize()` (JSON with `expires` as ISO string or
+null); `deserializeJar` builds a fresh jar and fills it via `deserialize()`.
+This is how you resume an authenticated session across process restarts.
 
 ## Integration with fetch
 

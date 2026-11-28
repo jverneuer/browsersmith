@@ -56,7 +56,7 @@ environment to leak telltales (`navigator.webdriver`, missing WebGL).
 | Runtime | Node >= 26 |
 | License | MIT |
 
-Install it with `npm install browsercore`. There are no peer dependencies to
+Install it with `npm install browsersmith`. There are no peer dependencies to
 wire up, no workspace links, no native builds: the `@browsercore/*`
 sub-packages it composes are published to npm and pulled in as ordinary
 dependencies. The full composition spans `@browsercore/tls`,
@@ -68,7 +68,7 @@ customer-facing API.
 ## Try it
 
 ```ts
-import { fetch } from "browsercore";
+import { fetch } from "browsersmith";
 
 // Indistinguishable from Chrome 140 at the TLS + HTTP layer.
 const res = await fetch("https://example.com", { profile: "chrome-140" });

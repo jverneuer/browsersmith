@@ -1,8 +1,9 @@
 # browsercore packages
 
 A modular, extensible TypeScript networking stack that implements protocol layers
-in user space with TLS + HTTP fingerprints driven by browser profiles (verified
-byte-for-byte outside randomised fields against curl-impersonate-profile captures). The packages are
+in user space with TLS + HTTP fingerprints driven by browser profiles (hash-pinned
+against goldens recorded from a real Chrome 146; HTTP/2 SETTINGS byte-compared
+against the real chrome-140 capture in `@browsercore/testing`). The packages are
 published independently under the `@browsercore/*` scope and composed by the
 **`browsersmith`** entry package into a single `fetch()`.
 
@@ -11,8 +12,8 @@ published independently under the `@browsercore/*` scope and composed by the
 | package | role |
 | --- | --- |
 | [`@browsercore/transport`](https://github.com/jverneuer/browsercore-transport) | Reliable ordered byte-stream over TCP + DNS — the socket layer everything sits on. |
-| [`@browsercore/crypto`](https://github.com/jverneuer/browsercore-crypto) | Cryptographic primitives (AEAD, HKDF, X25519, hashing) abstracted over Node's crypto. |
-| [`@browsercore/compression`](https://github.com/jverneuer/browsercore-compression) | gzip / deflate / brotli / zstd wrapper over Node's zlib. |
+| [`@browsercore/crypto`](https://github.com/jverneuer/browsercore-crypto) | Cryptographic primitives (AEAD, HKDF, X25519, hashing) behind a runtime-neutral provider interface; the Node backend lives in browsersmith. |
+| [`@browsercore/compression`](https://github.com/jverneuer/browsercore-compression) | gzip / deflate / brotli `CompressionProvider` interface + browser-tolerant decoding rules; the Node `node:zlib` backend lives in browsersmith. |
 
 ## Protocol layers
 
@@ -55,11 +56,10 @@ published independently under the `@browsercore/*` scope and composed by the
 ## Dependency direction
 
 ```
-browsersmith  ──►  fetch ──►  tls, http1, http2, http3, cookies, profiles, compression, proxy
+browsersmith  ──►  fetch ──►  tls, http1, http2, cookies, profiles, compression, proxy, transport
                        │
                        └──►  http3 ──► quic
                                   └──► tls ──► crypto, transport
-                                                       └──► crypto
 ```
 
 Install a single layer for a targeted use case, or install **`browsersmith`** to get the whole stack behind one `fetch()` (Workers: `@browsercore/fetch` + `@browsercore/platform-workers`).

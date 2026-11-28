@@ -20,13 +20,13 @@ Legend: *primary* = the detector's main signal · *secondary* = checked as corro
 
 ## Layer map: which browsersmith layer controls which signal
 
-Every fingerprint signal in the matrix has a single owning `@browsercore/*` layer and a single owning config field. When a detector blocks you, the layer map tells you which knob to turn. See [architecture.md#where-the-fingerprint-lives](./architecture.md#where-the-fingerprint-lives) for the deeper stack walk. The HTTP/3 row is experimental — opt-in via `crawl({ http3: factory })`, one fresh connection per URL, no cookie-jar coordination with the h2 path. If a detector is HTTP/3-only, browsersmith's HTTP/3 path probably won't fool it yet.
+Every fingerprint signal in the matrix has a single owning `@browsercore/*` layer and a single owning config field. When a detector blocks you, the layer map tells you which knob to turn. See [architecture.md#where-the-fingerprint-lives](./architecture.md#where-the-fingerprint-lives) for the deeper stack walk. The HTTP/3 row is experimental — opt-in via `crawl({ http3: factory })`, one fresh connection per URL, no cookie-jar coordination with the h2 path. If a detector is HTTP/3-only, browsersmith's HTTP/3 path probably won't fool it.
 
 | Fingerprint signal | `@browsercore/*` layer | Config field |
 |---|---|---|
 | TLS ClientHello (JA3/JA4) | `@browsercore/tls` | `BrowserProfile.tls` → `extensionOrder` + `grease` + `cipherSuites` |
 | HTTP/2 SETTINGS + window sizes | `@browsercore/http2` | `BrowserProfile.http2.settings` (caller-supplied `Http2SettingsMap`) |
-| HTTP/2 pseudo-header order | `@browsercore/http2` | Fixed `:method :scheme :authority :path` order in this implementation |
+| HTTP/2 pseudo-header order | `@browsercore/http2` | `BrowserProfile.http2.pseudoHeaderOrder` (chrome-140 pins `:method :authority :scheme :path`) |
 | HTTP/1.1 header order | `@browsercore/http1` | `BrowserProfile.http1.headerOrder` |
 | HTTP/3 frames + QPACK | `@browsercore/http3` (+ `@browsercore/quic`) | Opt-in via `crawl({ http3: factory })` |
 | Cookies + session continuity | `@browsercore/cookies` | `createClient({ cookieJar })` |
@@ -37,7 +37,7 @@ Cloudflare Bot Management reads JA3/JA4 (TLS ClientHello) as the primary signal,
 
 ## Akamai
 
-Akamai Bot Manager's primary signal is the HTTP/2 Akamai fingerprint string — the `1:65536;2:0;4:131072;5:16384|12517377|0|m,p,a,s` format encoding `SETTINGS` + `WINDOW_UPDATE` + priority + pseudo-header order. JA3/JA4 is secondary. browsersmith's `@browsercore/http2` layer owns the SETTINGS + pseudo-header order; the `chrome-140` profile matches Chrome 140's Akamai fingerprint. If you're seeing blocks: (a) verify the profile isn't overridden by a per-call option; (b) confirm your `User-Agent` matches the profile's browser — chrome-140 with a Firefox UA is an instant tell; (c) confirm ALPN negotiated `h2`, not `http/1.1` fallback. Known limitation: the implementation emits pseudo-headers in the fixed Chrome order `:method :scheme :authority :path`; real Firefox emits `:method :scheme :path :authority`. If a target match-fingerprints Firefox specifically, use `firefox-128`.
+Akamai Bot Manager's primary signal is the HTTP/2 Akamai fingerprint string — the `1:65536;2:0;4:6291456;6:262144|15663105|0|m,a,s,p` format encoding `SETTINGS` + `WINDOW_UPDATE` + priority + pseudo-header order. JA3/JA4 is secondary. browsersmith's `@browsercore/http2` layer owns the SETTINGS + pseudo-header order; the `chrome-140` profile matches Chrome 140's Akamai fingerprint. If you're seeing blocks: (a) verify the profile isn't overridden by a per-call option; (b) confirm your `User-Agent` matches the profile's browser — chrome-140 with a Firefox UA is an instant tell; (c) confirm ALPN negotiated `h2`, not `http/1.1` fallback. Known limitation: the implementation emits pseudo-headers in the profile-pinned Chrome order `:method :authority :scheme :path`; the firefox-128 profile pins `:method :path :authority :scheme`. If a target match-fingerprints Firefox specifically, use `firefox-128`.
 
 ## DataDome
 
@@ -45,7 +45,7 @@ DataDome puts heavy weight on JA3/JA4 + HTTP/2 SETTINGS + behavioral signals (re
 
 ## PerimeterX / HUMAN
 
-PerimeterX / HUMAN's signal mix is similar to DataDome — JA3/JA4 + HTTP/2 + headers + a `_px` cookie issued after a JS challenge. Same playbook: real-browser harvest + browsersmith reuse. HUMAN also ships a "Press & Hold" captcha variant harder to automate than a standard checkbox — flag this as a case where you may need a captcha-solving service. As of late 2026, `chrome-140` passes the wire-fingerprint checks for the standard HUMAN flow; the JS challenge still needs a real browser.
+PerimeterX / HUMAN's signal mix is similar to DataDome — JA3/JA4 + HTTP/2 + headers + a `_px` cookie issued after a JS challenge. Same playbook: real-browser harvest + browsersmith reuse. HUMAN also ships a "Press & Hold" captcha variant harder to automate than a standard checkbox — flag this as a case where you may need a captcha-solving service. `chrome-140` passes the wire-fingerprint checks for the standard HUMAN flow; the JS challenge still needs a real browser.
 
 ## When fingerprints aren't enough
 
@@ -67,8 +67,8 @@ const res = await fetch("https://tls.peet.ws/api/all", {
 }, platform);
 const data = await res.json();
 console.log(data.tls.ja3);                 // match against canonical Chrome 140 JA3
-console.log(data.tls.ja4);                 // match against canonical Chrome 140 JA4
-console.log(data.http2.akamai_fingerprint); // 1:65536;2:0;4:131072;5:16384|...
+console.log(data.tls.ja4);                 // t13d1516h2_8daaf6152771_d8a2da3f94cd
+console.log(data.http2.akamai_fingerprint); // 1:65536;2:0;4:6291456;6:262144|15663105|0|m,a,s,p
 ```
 
 If any of the three diverges from the published Chrome 140 values, file an issue — the profile is the contract.
@@ -83,9 +83,4 @@ If any of the three diverges from the published Chrome 140 values, file an issue
 
 ## Sources
 
-- Worklog: 2026-11 fingerprint-fidelity wave — fetch 0.2.17, tls 0.4.14 (ClientHello byte fidelity), http2 0.2.11, profiles 0.2.4 (oracle-correct key-shares/settings: Chrome 131+ shares X25519MLKEM768 + x25519 only and sends exactly SETTINGS ids 1, 2, 4, 6).
-- Worklog: Task `1-repo-browsersmith` — `INTEGRATIONS.md` covers Cloudflare + DataDome bot-detection reference; `examples/defeat-bot-detection.ts` is the existing recipe source.
-- Worklog: Task `1-repo-tls` — `ClientHelloConfig.extensionOrder` is "the primary fingerprinting signal, so the order is load-bearing"; `grease` flag injects RFC 8701 GREASE (Chrome: true, Firefox: false).
-- Worklog: Task `1-repo-http2` — caller-supplied `initialSettings`; fixed pseudo-header order.
-- Worklog: Task `1-R2` — curl-impersonate's blog posts are the canonical reference for TLS/HTTP2 fingerprinting.
 - Reference: RFC 8701 (GREASE), RFC 8446 (TLS 1.3), RFC 9113 (HTTP/2), RFC 9114 (HTTP/3).

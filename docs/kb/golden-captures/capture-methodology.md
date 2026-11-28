@@ -36,10 +36,11 @@ For browsers not covered by curl-impersonate:
 **Limitation:** Real browser captures include ephemeral keys that change per-connection. Must normalize before comparison.
 
 ### 4. @browsercore/testing Probe Scripts
-The existing probe scripts in `testing/captures/_probe/` use curl_cffi to capture:
+The probe scripts ship in the published `@browsercore/testing` package under
+`captures/_probe/`; they use curl_cffi to capture:
 
 ```bash
-python testing/captures/_probe/probe.py --target chrome131 --output captures/_probe/output/
+python node_modules/@browsercore/testing/captures/_probe/probe.py --target chrome131 --output captures/_probe/output/
 ```
 
 ## Capture Process
@@ -81,7 +82,7 @@ testing/captures/{profile}/{protocol}/{record}.meta.json — metadata
 ```
 
 ### Step 6: Register in Manifest
-Add to `testing/src/captures/manifest.ts`:
+Add to the `@browsercore/testing` package's captures manifest (`src/captures/manifest.ts` in that repo):
 ```typescript
 { id: "chrome-131/tls/client_hello", profile: "chrome-131", protocol: "tls", record: "client_hello" }
 ```
@@ -96,7 +97,8 @@ compareAgainstGolden(actual, "chrome-140/tls/client_hello")
 
 ### Masked Comparison (Recommended)
 ```typescript
-compareAgainstGoldenWithIgnore(actual, "chrome-140/tls/client_hello")
+import { compareBytesWithIgnore } from "@browsercore/testing";
+compareBytesWithIgnore(actual, golden, randomizedFields)
 // Masks: client_random, ephemeral keys, GREASE, nonces
 // Compares everything else byte-for-byte
 ```

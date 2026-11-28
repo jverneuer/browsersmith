@@ -24,7 +24,7 @@ The top-level errors your application catches:
 | `AbortError` | (extends `FetchError`) | — | Request aborted via AbortSignal. |
 
 ```ts
-import { fetch, FetchError, FetchTimeoutError, RedirectError, ProtocolError } from "browsercore";
+import { fetch, FetchError, FetchTimeoutError, RedirectError, ProtocolError } from "browsersmith";
 
 try {
     await fetch("https://example.com", { profile: "chrome-140" });

@@ -19,12 +19,13 @@ browsercore (entrypoint — re-exports + crawl helper + PROFILES)
        │    └─ @browsercore/transport — TCP + DNS byte stream
        ├─ @browsercore/profiles — Browser fingerprint definitions (pure data)
        ├─ @browsercore/cookies — RFC 6265 cookie jar
-       └─ @browsercore/compression — gzip/deflate/brotli/zstd
+       └─ @browsercore/compression — gzip/deflate/brotli
 ```
 
 Dependency direction is strictly downward — a package may only import from
-packages below it. `@browsercore/http3` and `@browsercore/quic` exist but are
-**not yet wired into the entrypoint**.
+packages below it. `@browsercore/http3` and `@browsercore/quic` are re-exported
+from the entrypoint and reachable opt-in (`connectQuic` / `connectHttp3` /
+`crawl({ http3 })`); they are not part of the default ALPN dispatch.
 
 ## The three provider interfaces
 
@@ -52,7 +53,8 @@ export interface CryptoProvider {
 ```
 
 `NodeCryptoProvider` (implements `CryptoProvider`) is the `node:crypto`-backed
-implementation; the default singleton is `crypto`. `SymmetricCipherId` is the
+implementation; browsersmith exports it as `nodeCryptoProvider` and threads it
+through the Platform — there is no global singleton. `SymmetricCipherId` is the
 literal union `"AES-128-GCM" | "AES-256-GCM" | "ChaCha20-Poly1305"`; `HashId` is
 `"SHA-256" | "SHA-384"`; `KeyExchangeId` is `"X25519"`.
 
@@ -73,8 +75,9 @@ export interface CompressionProvider {
 }
 ```
 
-`NodeZlibCompressionProvider` is the `node:zlib`-backed implementation; the
-default singleton is `compression`. `ContentEncoding` is the literal union
+`NodeZlibCompressionProvider` is the `node:zlib`-backed implementation;
+browsersmith exports it as `nodeCompression` and threads it through the
+Platform — there is no global singleton. `ContentEncoding` is the literal union
 `"gzip" | "deflate" | "br" | "identity"`. All operations are synchronous and
 I/O-free, which keeps them unit-testable.
 
@@ -83,7 +86,7 @@ I/O-free, which keeps them unit-testable.
 A reliable, ordered byte stream over TCP with no knowledge of TLS or HTTP:
 
 ```ts
-export interface Transport extends EventEmitter {
+export interface Transport extends EventProvider {
     readonly id: TransportId;
     readonly state: TransportState;
     write(data: Uint8Array): Promise<void>;
@@ -101,13 +104,15 @@ All interfaces use `Uint8Array` exclusively — never Node `Buffer`.
 Backend-specific error codes (OpenSSL, zlib) are wrapped at the provider
 boundary into typed errors and never leak upward.
 
-## Singletons for ergonomics, interfaces for replaceability
+## Injected providers, interfaces for replaceability
 
-Each leaf package exports a default singleton that upper layers import directly:
+Providers are injected through the Platform (see `browsersmith`'s
+`createPlatform()` / `platform` export); no leaf package wires a default
+backend:
 
 ```ts
-import { crypto } from "@browsercore/crypto";            // CryptoProvider
-import { compression } from "@browsercore/compression";  // CompressionProvider
+import { nodeCryptoProvider } from "browsersmith";  // CryptoProvider over node:crypto
+import { nodeCompression } from "browsersmith";     // CompressionProvider over node:zlib
 ```
 
 Tests construct fake providers to test protocol layers against synthetic byte

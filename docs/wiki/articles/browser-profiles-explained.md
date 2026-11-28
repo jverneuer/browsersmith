@@ -4,8 +4,8 @@ A **profile** is a data object that captures everything a specific browser
 version reveals about itself on the wire. Pick a profile when you call
 `fetch()` or `createClient()` and the stack reproduces that browser profile's
 TLS ClientHello, HTTP/2 SETTINGS frame, and HTTP/1.1 header order —
-byte-for-byte outside the randomised fields (`client_random`, ephemeral keys,
-GREASE codepoints) against curl-impersonate-profile captures; the extension
+hash-pinned against goldens recorded from a real Chrome 146 (JA4
+`t13d1516h2_8daaf6152771_d8a2da3f94cd`); the extension
 order emitted is Chrome's canonical pre-permutation order, while Chrome
 shuffles its extension order on every handshake.
 
@@ -68,7 +68,7 @@ The entrypoint `browsercore` also exports a curated `PROFILES` constant that
 documents the two starter profiles the examples use:
 
 ```ts
-import { PROFILES } from "browsercore";
+import { PROFILES } from "browsersmith";
 
 // The headline Chrome profile — matches Chrome 140 on the wire.
 const chrome: ProfileId = PROFILES["chrome-140"];
@@ -92,7 +92,7 @@ import {
     listProfiles,
     registerProfile,
     PROFILES,
-} from "browsercore";
+} from "browsersmith";
 
 // List every registered id, in insertion order.
 const all = listProfiles();
