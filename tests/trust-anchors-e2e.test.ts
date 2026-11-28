@@ -34,7 +34,7 @@
  * script (their private keys included) — never use them anywhere real.
  */
 
-import { readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer as createPlainServer, type Server as PlainServer } from "node:http";
 import { createServer as createHttpsServer, type Server as HttpsServer } from "node:https";
 import {
@@ -44,7 +44,8 @@ import {
     type Http2SecureServer,
     type Http2Session,
 } from "node:http2";
-import { fileURLToPath } from "node:url";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
     pemToDer,
@@ -605,10 +606,14 @@ describe("systemTrustAnchors — NODE_EXTRA_CA_CERTS handling (fresh module inst
             "trailing noise",
             readFixture("root.pem"),
         ].join("\n");
-        const bundlePath = new URL(".extra-ca-test-bundle.pem", FIXTURES_URL);
-        writeFileSync(bundlePath, bundle);
+        // The scratch bundle lives in a throwaway temp directory — never in
+        // the committed fixtures directory — and the whole directory goes in
+        // the finally block, so nothing is left behind even on a throw.
+        const scratchDir = mkdtempSync(join(tmpdir(), "extra-ca-test-"));
+        const bundlePath = join(scratchDir, "bundle.pem");
         try {
-            process.env["NODE_EXTRA_CA_CERTS"] = fileURLToPath(bundlePath);
+            writeFileSync(bundlePath, bundle);
+            process.env["NODE_EXTRA_CA_CERTS"] = bundlePath;
             vi.resetModules();
             const fresh = await import("../src/platform/network/node/trust-anchors.js");
             const anchors = fresh.systemTrustAnchors();
@@ -621,7 +626,7 @@ describe("systemTrustAnchors — NODE_EXTRA_CA_CERTS handling (fresh module inst
             ).toBe(true);
             expect(Buffer.from(last).equals(Buffer.from(pemToDer(readFixture("root.pem"))))).toBe(true);
         } finally {
-            rmSync(bundlePath, { force: true });
+            rmSync(scratchDir, { recursive: true, force: true });
         }
     });
 
@@ -635,12 +640,17 @@ describe("systemTrustAnchors — NODE_EXTRA_CA_CERTS handling (fresh module inst
     });
 
     it("skips a malformed block and treats an empty value like an unset variable", async () => {
-        const bundlePath = new URL(".extra-ca-test-malformed.pem", FIXTURES_URL);
-        writeFileSync(bundlePath, "-----BEGIN CERTIFICATE-----\nnot-base64!!!\n-----END CERTIFICATE-----\n");
+        // Same scratch-directory rule as the bundle test above: the scratch
+        // file is written into a throwaway temp directory and the whole
+        // directory goes in the finally block — nothing may land in the
+        // committed fixtures directory, even if an assertion throws.
+        const scratchDir = mkdtempSync(join(tmpdir(), "extra-ca-test-"));
+        const bundlePath = join(scratchDir, "malformed.pem");
         try {
+            writeFileSync(bundlePath, "-----BEGIN CERTIFICATE-----\nnot-base64!!!\n-----END CERTIFICATE-----\n");
             // A file whose only block cannot decode: the store shrinks to the
             // bundled roots instead of failing the caller.
-            process.env["NODE_EXTRA_CA_CERTS"] = fileURLToPath(bundlePath);
+            process.env["NODE_EXTRA_CA_CERTS"] = bundlePath;
             vi.resetModules();
             let fresh = await import("../src/platform/network/node/trust-anchors.js");
             expect(fresh.systemTrustAnchors().length).toBe(rootCertificates.length);
@@ -658,7 +668,7 @@ describe("systemTrustAnchors — NODE_EXTRA_CA_CERTS handling (fresh module inst
             fresh = await import("../src/platform/network/node/trust-anchors.js");
             expect(fresh.systemTrustAnchors().length).toBe(rootCertificates.length);
         } finally {
-            rmSync(bundlePath, { force: true });
+            rmSync(scratchDir, { recursive: true, force: true });
         }
     });
 });
