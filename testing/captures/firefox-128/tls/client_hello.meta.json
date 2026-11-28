@@ -3,7 +3,7 @@
     "profile": "firefox-128",
     "protocol": "tls",
     "record": "client_hello",
-    "description": "Hand-authored synthetic fixture, NOT a recording: a 96-byte TLS 1.3 ClientHello stub with sequential filler client_random (80 81 82 ...), 2 cipher suites, 4 extensions (server_name 'a', supported_groups, ec_point_formats, ALPN), no GREASE, no key_share, no supported_versions. It is not curl-impersonate output and does not match the real Firefox 128 wire shape. Only client_random (offset 12) is genuinely randomized in the stub.",
+    "description": "Hand-authored synthetic fixture, NOT a recording: a 96-byte TLS 1.3 ClientHello stub with sequential filler client_random (80 81 82 ...), 2 cipher suites, 4 extensions (server_name 'a', supported_groups, ec_point_formats, ALPN), no GREASE, no key_share, no supported_versions. It is not curl-impersonate output and does not match the real Firefox 128 wire shape. Only client_random (0-based bytes 11-42, i.e. offset 11, length 32) is genuinely randomized in the stub.",
     "randomizedFields": [
         { "byteOffset": 12, "length": 32, "reason": "random" }
     ],

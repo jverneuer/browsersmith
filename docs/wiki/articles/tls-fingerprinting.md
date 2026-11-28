@@ -1,14 +1,22 @@
 # TLS Fingerprinting (JA3/JA4)
 
 browsercore's TLS layer (`@browsercore/tls`) constructs a ClientHello that
-matches the target browser profile's capture parity: **byte-for-byte outside
-the randomised fields** (`client_random`, ephemeral keys, GREASE codepoints)
-against captures produced with curl-impersonate's browser profiles — not
-recordings of a browser. The emitted extension order is Chrome's canonical
+matches the target browser profile's capture parity, pinned from two
+complementary sources of truth. (1) **Hash-level, from a real browser**:
+`tests/fingerprint-computation.test.ts` pins the JA4 (`t13d1516h2_8daaf6152771_d8a2da3f94cd`),
+the JA3 normalized extension set, and the Akamai HTTP/2 fingerprint
+(`1:65536;2:0;4:6291456;6:262144|15663105|0|m,a,s,p`) against values captured
+from a real Chrome 146 (2026-10-31, via browserleaks). (2) **Byte-level,
+against curl-impersonate-profile captures**: outside the randomised fields
+(`client_random`, ephemeral keys, GREASE codepoints) the emitted bytes match
+captures produced with curl-impersonate's browser profiles — not recordings
+of a browser — and HTTP/2 SETTINGS byte-compare exactly against the real
+33-byte chrome-140 SETTINGS capture shipped in the published
+`@browsercore/testing` package (SETTINGS have no randomised fields). One
+caveat on "byte-for-byte": the emitted extension order is Chrome's canonical
 pre-permutation order, whereas Chrome shuffles its extension order on every
-handshake — so detectors that hash the ClientHello (JA3) or the full TLS
-fingerprint (JA4) see the profile's canonical values, not the bytes of any
-single real Chrome connection.
+handshake — so the bytes match the canonical shape, not those of any single
+real Chrome connection.
 
 ## How the ClientHello is built
 
@@ -26,9 +34,9 @@ The signals that drive the fingerprint come from a `BrowserProfile`'s
 | Field | Type | Fingerprint impact |
 | --- | --- | --- |
 | `cipherSuites` | `readonly string[]` | Order matters. Chrome starts with a GREASE placeholder (`TLS_GREASE_RESERVED_0`), Firefox does not. |
-| `extensionOrder` | `readonly number[]` | IANA extension type ids in the order they appear. Chrome sends `[0, 10, 11, 13, 16, 17513, 18, 23, 27, 35, 41, 43, 45, 5, 51, 65281]`; Firefox omits 27 and 5. |
-| `supportedVersions` | `readonly string[]` | Advertised TLS versions. `["TLS 1.3", "TLS 1.2"]` for all built-ins — but TLS 1.2 is advertisement only: the client speaks TLS 1.3 and aborts if a server negotiates TLS 1.2. | |
-| `keyShareGroups` | `readonly string[]` | `(EC)DHE` groups in the key_share extension. Chrome: `["x25519", "secp256r1"]`; Firefox adds `secp384r1`. |
+| `extensionOrder` | `readonly number[]` | IANA extension type ids in the canonical pre-permutation order they are emitted in. The chrome-140 profile stores `[13, 65037, 17613, 45, 18, 35, 27, 0, 5, 11, 23, 51, 43, 65281, 10, 16]` (17613 = application_settings; the extension SET matches the real-Chrome JA3n gold); firefox-128 stores `[0, 23, 65281, 10, 11, 35, 16, 5, 34, 51, 43, 13, 45, 28, 27, 65037]`. |
+| `supportedVersions` | `readonly string[]` | Advertised TLS versions. `["TLS 1.3", "TLS 1.2"]` for all built-ins — but TLS 1.2 is advertisement only: the client speaks TLS 1.3 and aborts if a server negotiates TLS 1.2. |
+| `keyShareGroups` | `readonly string[]` | `(EC)DHE` groups in the key_share extension. Chrome 131+ shares `["X25519MLKEM768", "x25519"]` only (the profile's `keyShareAdvertisedGroups` superset still advertises secp256r1/secp384r1); firefox-128 shares `["x25519", "secp256r1", "secp384r1", "secp521r1", "ffdhe2048", "ffdhe3072"]`. |
 | `signatureAlgorithms` | `readonly string[]` | CertificateVerify algorithms. |
 | `grease` | `boolean` | Whether to emit RFC 8701 GREASE values. Chrome/Edge/Safari: `true`. Firefox: `false`. |
 | `recordSizeLimit?` | `number` | Optional `record_size_limit` extension value. |
@@ -82,12 +90,13 @@ recordings and not curl-impersonate output:
 - `firefox-128/tls/client_hello.bin` — the same stub shape with a different filler
 
 The `.meta.json` sidecars list randomized fields for masking. In the stubs only
-`client_random` (offset 12) is genuinely randomized — there is no ephemeral key,
-and offset 49 falls inside the cipher-suite bytes; the chrome-140 sidecar's
-second entry is kept only because the test requires `>= 2` entries. HTTP/2
-SETTINGS frames have **no** randomized fields — their `.meta.json` has an empty
+`client_random` is genuinely randomized — it occupies 0-based bytes 11-42
+(offset 11, length 32: 5-byte record header + 4-byte handshake header +
+2-byte legacy version precede it) — and there is no ephemeral key: offset 49
+falls inside the cipher-suite bytes. The chrome-140 sidecar's second entry is
+kept only because the test required `>= 2` entries. HTTP/2 SETTINGS frames
+have **no** randomized fields — their `.meta.json` has an empty
 `randomizedFields` array.
-array.
 
 ## What the connection exposes
 

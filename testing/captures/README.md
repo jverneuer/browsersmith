@@ -7,8 +7,8 @@ and packet-capture comparison (docs/TEST-SUITE.md, Categories 2, 3, 6, 14).
 (chrome-140 and firefox-128 TLS ClientHello, chrome-140 HTTP/2 SETTINGS) are
 hand-authored synthetic fixtures — 96-byte ClientHello stubs with sequential
 filler `client_random`, 2 cipher suites, 4 extensions, no GREASE, no
-`key_share`, and a 17-byte SETTINGS stub whose ids/values do not match real
-Chrome 140. They were not recorded from a browser and are not curl-impersonate
+`key_share`, and a 21-byte SETTINGS stub (9-byte frame header + 12-byte payload) whose
+ids/values do not match real Chrome 140. They were not recorded from a browser and are not curl-impersonate
 output; they exist as structural fixtures for the local golden-fingerprint
 test. The real captures (chrome-131, firefox-133, safari-17 — curl_cffi
 captures) belonged to the archived `@browsercore/testing` repository and are
@@ -29,8 +29,11 @@ captures/
 - `<record>` names the message: `client_hello`, `settings`, `headers`,
   `server_hello`, …
 
-The typed manifest lives in `src/captures/manifest.ts` (it must stay under
-`src/` to satisfy `rootDir`); it discovers entries from this directory.
+The typed manifest does NOT live in this repo — it ships in the published
+`@browsercore/testing` package (`dist/captures/manifest.js`, whose
+`capturesDir` points at the package's own `captures/` directory, not this
+one). These in-repo files are consumed directly by
+`tests/golden-fingerprint.test.ts`.
 
 ## How to regenerate
 

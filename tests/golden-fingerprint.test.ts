@@ -7,17 +7,22 @@
  * the same cipher suites, key-share groups, signature algorithms, and supported
  * versions that the real captured browser ClientHello advertises.
  *
- * It reads the golden captures shipped in this repo (testing/captures/) — real
- * Chrome 140 + Firefox 128 ClientHellos captured via curl-impersonate — and
- * cross-checks the profile definition against them. The full byte-for-byte
- * ClientHello assertion lives in @browsercore/tls's own suite; here we assert
- * the fingerprint correspondence a detector keys on.
+ * It reads the synthetic capture fixtures shipped in this repo
+ * (testing/captures/) — hand-authored 96-byte ClientHello stubs with sequential
+ * filler client_random, not browser recordings and not curl-impersonate output
+ * — and cross-checks the profile definition against the fingerprint properties
+ * they declare. No byte-for-byte ClientHello comparison happens here or in
+ * @browsercore/tls's own suite (its client-hello-chrome140.test.ts pins suite
+ * wire values, extension order and GREASE against a hard-coded config); the
+ * hash-level pin against a REAL browser lives in
+ * tests/fingerprint-computation.test.ts (Chrome 146 gold, captured 2026-10-31).
  *
  * NOTE: this suite does not import @browsercore/testing. The published
- * @browsercore/testing@0.1.3 has a packaging bug (its index eagerly imports a
- * captures manifest that the npm tarball omits, crashing on import). Once that
- * ships a fixed version, swap the local assertions below for its computeJa3 /
- * compareAgainstGolden helpers.
+ * @browsercore/testing@0.1.3 had a packaging bug (its index eagerly imported a
+ * captures manifest that the npm tarball omitted, crashing on import); the
+ * installed 0.2.11 ships both the manifest and its captures directory, and
+ * tests/fingerprint-computation.test.ts already imports it for computeJa3 /
+ * computeJa4. This suite keeps local assertions so it stays offline-independent.
  */
 
 import { describe, it, expect } from "vitest";
@@ -48,7 +53,7 @@ function readMeta(profile: string, protocol: string, record: string): {
     };
 }
 
-describe("golden captures: real browser fingerprints are present", () => {
+describe("golden captures: the synthetic capture fixtures are present and well-formed", () => {
     it("ships a chrome-140 TLS ClientHello capture", () => {
         const bytes = readCapture("chrome-140", "tls", "client_hello");
         // A TLS record starts with 0x16 (handshake) and 0x01 (ClientHello).

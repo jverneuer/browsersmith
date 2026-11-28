@@ -8,9 +8,13 @@
 A TypeScript networking stack that impersonates real browsers at the wire level.
 Composes independently published `@browsercore/*` packages into a single `fetch()`
 whose TLS ClientHello (JA3/JA4), HTTP/2 SETTINGS, and header ordering are driven
-by browser profiles and verified byte-for-byte outside the randomised fields
-(`client_random`, ephemeral keys, GREASE codepoints) against captures produced
-with curl-impersonate's browser profiles — not recordings of a browser. The
+by browser profiles. Fingerprints are pinned at hash level against values
+captured from a real Chrome 146 (`t13d1516h2_8daaf6152771_d8a2da3f94cd` —
+tests/fingerprint-computation.test.ts), and byte-for-byte outside the
+randomised fields (`client_random`, ephemeral keys, GREASE codepoints) against
+captures produced with curl-impersonate's browser profiles; HTTP/2 SETTINGS
+byte-compare exactly against the real chrome-140 SETTINGS capture shipped in
+the published `@browsercore/testing` package. The
 emitted extension order is Chrome's canonical pre-permutation order; Chrome
 itself shuffles its extension order on every handshake.
 
