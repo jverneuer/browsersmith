@@ -79,8 +79,16 @@ describe("browsersmith/core entry", () => {
 function importedSpecifiers(source: string): readonly string[] {
     const specifiers: string[] = [];
     // `import ... from "x"` / `export ... from "x"` — the statement anchor
-    // keeps prose mentions of node: in comments out of the match.
-    for (const match of source.matchAll(/(?:^|\n)\s*(?:import|export)\s[^;\n]*?from\s*["']([^"']+)["']/gu)) {
+    // keeps prose mentions of node: in comments out of the match, and the
+    // clause between keyword and `from` may span MULTIPLE lines (`import {\n
+    // …\n} from "x"`, `export { … } from "x"`, `export * from "x"`). The gap
+    // therefore runs to the statement's terminating `;` — guarded so it can
+    // never swallow a following statement (a start-of-line import/export
+    // keyword inside the gap means the previous statement never had a from
+    // clause; the anchor then re-sits on that next statement).
+    for (const match of source.matchAll(
+        /(?:^|\n)\s*(?:import|export)\s(?:(?!(?:^|\n)\s*(?:import|export)\b)[^;])*?from\s*["']([^"']+)["']/gu,
+    )) {
         specifiers.push(match[1]!);
     }
     // Bare side-effect imports: `import "x";`
@@ -119,6 +127,31 @@ function collectNodeBuiltInLeaks(entry: string, visited: Set<string>): readonly 
 }
 
 describe("browsersmith/core runtime independence (the node: leak proof)", () => {
+    it("the source-graph walk detects a MULTI-LINE import of node:fs", () => {
+        // The walk's extraction must see statements whose clause spans lines —
+        // a multi-line `import { … } from "node:fs"` (and its export-from
+        // siblings) is exactly the shape a Node leak would take in formatted
+        // source. With a single-line-only regex this extraction misses the
+        // node: specifier and the leak proof above would go blind to it.
+        const source = [
+            "import {",
+            "    readFileSync,",
+            "    writeFileSync,",
+            '} from "node:fs";',
+            "import { helper } from './helper.js';",
+            "export * from \"node:path\";",
+            "export {",
+            "    format,",
+            '} from "./format.js";',
+        ].join("\n");
+        expect(importedSpecifiers(source)).toEqual([
+            "node:fs",
+            "./helper.js",
+            "node:path",
+            "./format.js",
+        ]);
+    });
+
     it("no module reachable from the core entry imports a node: built-in", () => {
         const entry = fileURLToPath(new URL("../src/core.ts", import.meta.url));
         const leaks = collectNodeBuiltInLeaks(entry, new Set<string>());
