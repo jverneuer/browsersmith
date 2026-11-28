@@ -15,6 +15,7 @@ import { describe, expect, it } from "vitest";
 
 import { NodeCryptoProvider } from "../../../../src/platform/crypto/node/node-crypto-provider.js";
 import { UnsupportedAlgorithmError } from "@browsercore/crypto";
+import type { SignatureScheme } from "@browsercore/contracts";
 
 const provider = new NodeCryptoProvider();
 const MESSAGE = new TextEncoder().encode("signed message");
@@ -70,20 +71,22 @@ function signEd25519(key: SpkiKeyPair, data: Uint8Array = MESSAGE): Uint8Array {
 }
 
 /**
- * Flip the low bit of a middle byte: the signature stays structurally valid
- * (DER framing and RSA modulus length are untouched), so the rejection must
- * come from the scheme verification itself, not from a parse error.
+ * Flip the low bit of the final byte. The final byte always sits inside
+ * framing-free payload: the tail of the RSA ciphertext block (PKCS#1 and PSS
+ * alike), the tail of ECDSA DER's last INTEGER (the s value), or the tail of
+ * Ed25519's raw s half — so the flip cannot touch length prefixes or DER
+ * headers and the rejection must come from the scheme verification itself.
  */
 function flipOneBit(signature: Uint8Array): Uint8Array {
     const flipped = Uint8Array.from(signature);
-    const middle = flipped.length >> 1;
+    const last = flipped.length - 1;
     // Signatures from node:crypto are never empty; the guard satisfies the
     // indexed-access type and makes the empty case explicit anyway.
-    const target = flipped.at(middle);
+    const target = flipped.at(last);
     if (target === undefined) {
         throw new Error("cannot flip a bit of an empty signature");
     }
-    flipped[middle] = target ^ 0x01;
+    flipped[last] = target ^ 0x01;
     return flipped;
 }
 
@@ -211,6 +214,46 @@ describe("unknown signature scheme", () => {
         expect(verifyUnknown).toThrow(UnsupportedAlgorithmError);
         expect(verifyUnknown).toThrow(
             "Unsupported crypto algorithm: unsupported signature scheme: not_a_real_scheme",
+        );
+    });
+});
+
+describe("prototype-member and empty scheme names still throw the typed error", () => {
+    // "__proto__", "constructor", "toString" and "hasOwnProperty" resolve to
+    // Object.prototype members on a plain object-literal table, so the lookup
+    // guard must catch them without ever consulting the prototype chain. The
+    // empty string and the bogus non-union name cover the plain-miss path.
+    const PROTOTYPE_AND_EDGE_NAMES: readonly string[] = [
+        "__proto__",
+        "constructor",
+        "toString",
+        "hasOwnProperty",
+        "",
+        "ml_dsa_44_sha512",
+    ];
+
+    for (const scheme of PROTOTYPE_AND_EDGE_NAMES) {
+        it(`throws UnsupportedAlgorithmError with the exact message for ${JSON.stringify(scheme)}`, () => {
+            const verifyUnknown = () =>
+                provider.verifySignature(scheme, rsa2048.spkiDer, new Uint8Array(0), MESSAGE);
+            expect(verifyUnknown).toThrow(UnsupportedAlgorithmError);
+            expect(verifyUnknown).toThrow(
+                `Unsupported crypto algorithm: unsupported signature scheme: ${scheme}`,
+            );
+        });
+    }
+
+    it("throws UnsupportedAlgorithmError for a closed-union member the provider does not support", () => {
+        // "rsa_pkcs1_sha1" IS in the contracts' SignatureScheme union (compile-
+        // checked here) but is intentionally absent from the provider table:
+        // SHA-1 signatures must surface as the typed unsupported error, never
+        // as a silent pass or an untyped crash.
+        const sha1Scheme: SignatureScheme = "rsa_pkcs1_sha1";
+        const verifyUnknown = () =>
+            provider.verifySignature(sha1Scheme, rsa2048.spkiDer, new Uint8Array(0), MESSAGE);
+        expect(verifyUnknown).toThrow(UnsupportedAlgorithmError);
+        expect(verifyUnknown).toThrow(
+            "Unsupported crypto algorithm: unsupported signature scheme: rsa_pkcs1_sha1",
         );
     });
 });
