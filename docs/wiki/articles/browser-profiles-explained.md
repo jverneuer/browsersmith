@@ -22,7 +22,7 @@ A `BrowserProfile` bundles three independent fingerprints:
 Two top-level fields, `id` (a branded `ProfileId` like `"chrome-140"`) and
 `version` (like `"140.0.7339.18"`), identify the profile. The triple
 `tls + http2 + http1` is the complete picture a bot detector sees: miss any
-one of them and the fingerprint no longer matches the real browser.
+one of them and the fingerprint does not match the real browser.
 
 The `cipherSuites` array on `TlsProfile` is ordered — that order *is* the
 fingerprint. Chrome's list starts with a GREASE placeholder
@@ -52,10 +52,10 @@ These profiles ship in the registry at module load:
 | `chrome-128` | chrome | 128.0.6613.137 | yes | 6291456 |
 | `chrome-140` | chrome | 140.0.7339.18 | yes | 6291456 |
 | `firefox-120` | firefox | 120.0 | no | 12582912 |
-| `firefox-128` | firefox | 128.0 | no | 12582912 |
-| `firefox-135` | firefox | 135.0 | no | 12582912 |
-| `safari-17` | safari | 17.6 | yes | 1048576 |
-| `safari-18` | safari | 18.x | yes | 1048576 |
+| `firefox-128` | firefox | 128.0 | no | 131072 |
+| `firefox-135` | firefox | 135.0 | no | 131072 |
+| `safari-17` | safari | 17.6 | yes | 4194304 |
+| `safari-18` | safari | 18.x | yes | 2097152 |
 | `edge-120` | edge | 120.x | yes | 6291456 |
 | `edge-128` | edge | 128.x | yes | 6291456 |
 

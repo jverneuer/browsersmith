@@ -36,18 +36,22 @@ export interface BrowserProfile {
 Registered at module evaluation in `profiles/src/registry.ts` from
 `ChromeProfiles`, `FirefoxProfiles`, `SafariProfiles`, `EdgeProfiles`:
 
-| id | name | version | GREASE | h2 initial window | max concurrent streams |
+| id | name | version | GREASE | h2 SETTINGS initial window | MAX_CONCURRENT_STREAMS |
 | --- | --- | --- | --- | --- | --- |
-| `chrome-120` | chrome | 120.0.6099.71 | yes | 6291456 | 100 |
-| `chrome-128` | chrome | 128.0.6613.137 | yes | 6291456 | 100 |
-| `chrome-140` | chrome | 140.0.7339.18 | yes | 6291456 | 100 |
-| `firefox-120` | firefox | 120.0 | no | 12582912 | 100 |
-| `firefox-128` | firefox | 128.0 | no | 12582912 | 100 |
-| `firefox-135` | firefox | 135.0 | no | 12582912 | 128 |
-| `safari-17` | safari | 17.6 | yes | 1048576 | 100 |
-| `safari-18` | safari | 18.1 | yes | 1048576 | 100 |
-| `edge-120` | edge | 120.0.2210.91 | yes | 6291456 | 100 |
-| `edge-128` | edge | 128.0.2739.70 | yes | 6291456 | 100 |
+| `chrome-120` | chrome | 120.0.6099.71 | yes | 6291456 | not sent |
+| `chrome-128` | chrome | 128.0.6613.137 | yes | 6291456 | not sent |
+| `chrome-140` | chrome | 140.0.7339.18 | yes | 6291456 | not sent |
+| `firefox-120` | firefox | 120.0 | no | 12582912 | not sent |
+| `firefox-128` | firefox | 128.0 | no | 131072 | not sent |
+| `firefox-135` | firefox | 135.0 | no | 131072 | not sent |
+| `safari-17` | safari | 17.6 | yes | 4194304 | 100 |
+| `safari-18` | safari | 18.1 | yes | 2097152 | 100 |
+| `edge-120` | edge | 120.0.2210.91 | yes | 6291456 | not sent |
+| `edge-128` | edge | 128.0.2739.70 | yes | 6291456 | not sent |
+
+Chrome/Edge deliberately omit MAX_CONCURRENT_STREAMS and MAX_FRAME_SIZE from
+the SETTINGS frame (16384 is the RFC 9113 default, so advertising it would
+diverge from the real SETTINGS frame).
 
 ## How to choose
 
@@ -56,7 +60,7 @@ Registered at module evaluation in `profiles/src/registry.ts` from
 - **Firefox**: `firefox-128` (`FIREFOX_128`). Use when a target specifically
   fingerprint-matches Firefox, or when you want a non-GREASE TLS signature.
 - **Safari**: `safari-17`. Distinct cipher order (prioritizes AES-GCM over
-  ChaCha20), smaller HTTP/2 initial window (1048576 vs Chrome's 6291456).
+  ChaCha20), smaller HTTP/2 SETTINGS window (4194304 vs Chrome's 6291456).
 - **Edge**: `edge-120` / `edge-128`. Chromium-based, so TLS fingerprint is close
   to Chrome's — differs in the `sec-ch-ua` brand list (includes
   `"Microsoft Edge"`) and user-agent string.

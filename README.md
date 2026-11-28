@@ -96,11 +96,11 @@ bot detector inspects is reproduced from a browser profile:
   (sec-ch-ua, sec-fetch-*, accept-encoding) for each browser family.
 - **JA3/JA4 validation**: Built-in profile validation against golden captures
   via `buildExpectedClientHello` and `validateProfileAgainstCapture`.
-- **Cookie + header fidelity** (0.0.17 stack): `FetchResponse.getSetCookie()`
+- **Cookie + header fidelity**: `FetchResponse.getSetCookie()`
   returns every `Set-Cookie` header verbatim on both HTTP/1.1 and HTTP/2
   (multiple `Set-Cookie` lines are never collapsed), duplicate response headers
-  are preserved via `getHeaderValues()`, and HEAD/204/304 responses no longer
-  close pooled keep-alive connections.
+  are preserved via `getHeaderValues()`, and HEAD/204/304 responses leave
+  pooled keep-alive connections open.
 
 ### Usage
 
@@ -129,8 +129,8 @@ In the registry via `getProfile()` (see [docs/profiles.md](docs/profiles.md)):
 
 | Profile | Browser | Notes |
 |---------|---------|-------|
-| `safari-17` | Safari 17.x | wire-correct h2 SETTINGS since profiles 0.2.5 |
-| `safari-18` | Safari 18.x | wire-correct h2 SETTINGS since profiles 0.2.5 |
+| `safari-17` | Safari 17.x | wire-correct h2 SETTINGS |
+| `safari-18` | Safari 18.x | wire-correct h2 SETTINGS |
 | `chrome-120`, `chrome-128`, `firefox-120`, `firefox-135`, `edge-120`, `edge-128` | older Chrome/Firefox/Edge | |
 
 ### Verification
@@ -182,10 +182,9 @@ try {
 
 By default a browsersmith client checks the server's certificate against the
 URL host (the host must appear in the certificate's SAN) — and nothing more.
-That default is deliberate and stays: switching chain verification on for
-everyone would break consumers behind TLS-inspecting proxies or with private
-CAs the moment they upgrade, and that is a maintainer decision, not a patch.
-When you want real chain enforcement, opt in per client:
+That default is deliberate: switching chain verification on for everyone
+would break consumers behind TLS-inspecting proxies or with private CAs the
+moment they upgrade. When you want real chain enforcement, opt in per client:
 
 ```typescript
 import { createClient, systemTrustAnchors } from "browsersmith";
@@ -248,7 +247,7 @@ transport   tls   http1   http2   http3   quic   fetch   crypto   compression
 The `Platform` object groups runtime capabilities **per-service**, then
 per-runtime. Adding a new runtime (Bun, Deno, Workers) means implementing
 each service's interfaces, and no protocol package changes. Every bundle is
-OPTIONAL (contracts 0.2.6+): a platform carries exactly the capabilities its
+OPTIONAL: a platform carries exactly the capabilities its
 runtime has; consumers resolve the bundle they use and name it when missing.
 
 ```ts
@@ -264,10 +263,8 @@ interface Platform {
 
 ### The default platform is LAZY
 
-`import { platform } from "browsersmith"` works exactly as before, but the
-Platform is no longer assembled at module load. The export is a forwarding
-view with a getter per bundle over a memoized instance built on **first
-access** (the replaceability audit's module-load side-effect finding):
+`import { platform } from "browsersmith"` gives you a forwarding view with a
+getter per bundle over a memoized instance built on **first access**:
 importing the package performs zero adapter work, cold starts on
 Workers/edge don't pay for Node adapters they never touch, and bundlers can
 tree-shake the assembly (and the adapters behind it) when nothing reads it.
@@ -401,7 +398,7 @@ TLS ALPN result
   → else → HTTP/1.1 with profile-ordered headers
 ```
 
-HTTP/3 is opt-in via the `crawl()` helper's `http3` factory. Not part of the default ALPN dispatch yet.
+HTTP/3 is opt-in via the `crawl()` helper's `http3` factory. It is not part of the default ALPN dispatch.
 
 ## Commands
 
