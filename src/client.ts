@@ -60,6 +60,18 @@ export function createClient(options?: ClientInit): FetchClient {
     const resolved = resolveProfile(profile);
     return createStackClient({
         ...rest,
+        // WHY: @browsercore/fetch 0.2.x has no EventProvider fallback — a
+        // client built without `platform` (or `events`) throws "createClient
+        // requires an events provider…" from the stack, which made this entry's
+        // own README Quick Start (`createClient()`, `createClient({ profile })`,
+        // `createClient({ profile: "none" })`) throw on the published stack.
+        // browsersmith is the composition root and owns the default platform,
+        // so it injects exactly what the one-shot fetch() below injects: the
+        // caller's platform wins untouched, otherwise the lazy wiring view.
+        // Passing the VIEW (never `createPlatform()` here) preserves laziness —
+        // the adapters are assembled on the first bundle access inside the
+        // stack, not at import and not in this call's argument evaluation.
+        platform: rest.platform ?? defaultPlatform,
         ...(resolved === undefined ? {} : { profile: resolved }),
     });
 }

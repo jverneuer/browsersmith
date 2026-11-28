@@ -16,6 +16,10 @@
  *     only possible if exactly ONE assembly ever happened — a per-access
  *     re-assembly would fail these comparisons.
  *   - FORWARDING: the getters resolve to the default Node adapters.
+ *   - CREATECLIENT TIMING: importing the entry (`src/client.ts`) and calling
+ *     nothing reads NO bundle; the first bundle access happens inside the
+ *     createClient() call (when the default platform reaches the stack) —
+ *     and a caller-supplied platform bypasses the default view entirely.
  *
  * (Construction-counting via `vi.mock` of the local platform module is not
  * available here: this vitest setup only applies module mocks to node:
@@ -25,8 +29,9 @@
  * node:events mock — is proven in event-provider-lazy.test.ts.)
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi, afterEach } from "vitest";
 import {
+    createPlatform,
     defaultTlsHandshakeEngine,
     nodeCompression,
     nodeCryptoProvider,
@@ -77,5 +82,75 @@ describe("wiring — lazy default platform", () => {
 describe("wiring — default TLS handshake engine", () => {
     it("defaultTlsHandshakeEngine is memoized (single shared instance)", () => {
         expect(defaultTlsHandshakeEngine()).toBe(defaultTlsHandshakeEngine());
+    });
+});
+
+/** The bundles whose getters count accesses in the createClient timing proofs. */
+const LAZY_BUNDLES = [
+    "network",
+    "crypto",
+    "compression",
+    "events",
+    "telemetry",
+    "time",
+] as const;
+
+type LazyBundle = (typeof LAZY_BUNDLES)[number];
+
+/**
+ * Replace one bundle getter with a counting pass-through: the mock delegates
+ * to the original lazy getter, so assembly behavior is unchanged and only the
+ * ACCESS TIMING is recorded. `src/client.ts` must not be imported statically
+ * in this file — the timing proofs need its first evaluation (and its import
+ * of this instrumented `platform` view) to happen inside the test.
+ */
+function countBundleReads(bundle: LazyBundle): ReturnType<typeof vi.spyOn> {
+    const lazyGetter = Object.getOwnPropertyDescriptor(platform, bundle)?.get;
+    if (lazyGetter === undefined) {
+        throw new Error(`platform.${bundle} lost its lazy getter`);
+    }
+    return vi.spyOn(platform, bundle, "get").mockImplementation(() => lazyGetter.call(platform));
+}
+
+function totalReads(spies: ReturnType<typeof countBundleReads>[]): number {
+    return spies.reduce((sum, spy) => sum + spy.mock.calls.length, 0);
+}
+
+describe("wiring — createClient defers default-platform assembly", () => {
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    it("importing the entry assembles nothing; createClient() makes the first bundle access", async () => {
+        // Instrument BEFORE the entry is evaluated, so an import-time assembly
+        // (e.g. a module-scope createPlatform() or an eagerly-destructured
+        // bundle added to src/client.ts) would be counted here.
+        const spies = LAZY_BUNDLES.map(countBundleReads);
+        // First evaluation of src/client.js in this module registry: its
+        // import of wiring.js is a registry hit on the SAME instrumented view.
+        const entry = await import("../src/client.js");
+        expect(totalReads(spies), "importing the entry must not read any platform bundle").toBe(0);
+
+        entry.createClient();
+        expect(
+            totalReads(spies),
+            "creating a client must reach the default platform (fetch resolves events/net/time from it)",
+        ).toBeGreaterThan(0);
+        const eventsIndex = LAZY_BUNDLES.indexOf("events");
+        expect(
+            spies[eventsIndex]!.mock.calls.length,
+            "fetch has no EventProvider fallback — the events bundle must be read",
+        ).toBeGreaterThan(0);
+    });
+
+    it("a caller-supplied platform bypasses the default view entirely (zero bundle reads)", async () => {
+        const spies = LAZY_BUNDLES.map(countBundleReads);
+        const { createClient } = await import("../src/client.js");
+        const mine = createPlatform();
+        createClient({ platform: mine });
+        expect(
+            totalReads(spies),
+            "with a caller platform, createClient must not touch the default view",
+        ).toBe(0);
     });
 });

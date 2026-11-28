@@ -4,7 +4,7 @@ Copy-pasteable recipes for the common cases. Every snippet is a self-contained T
 
 ## Basic GET
 
-The simplest case — a one-shot `fetch()` with the `chrome-140` profile, reading the body as text. Use this for ad-hoc requests where you don't need connection reuse. The `platform` argument is required — without it the client throws (no fallback adapter provider).
+The simplest case — a one-shot `fetch()` with the `chrome-140` profile, reading the body as text. Use this for ad-hoc requests where you don't need connection reuse. The `platform` argument is optional — omit it and browsersmith injects its default (lazily assembled) platform; pass your own to swap adapters.
 
 ```typescript
 import { fetch, platform, PROFILES } from "browsersmith";

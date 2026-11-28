@@ -41,7 +41,7 @@ import {
     NO_IMPERSONATION,
 } from "../src/client.js";
 import { fetch as stackFetch } from "@browsercore/fetch";
-import { platform } from "../src/wiring.js";
+import { createPlatform, platform } from "../src/wiring.js";
 
 beforeEach(() => {
     mocks.stackCreateClient.mockClear();
@@ -89,6 +89,22 @@ describe("createClient default", () => {
         const init = mocks.stackCreateClient.mock.calls[0]![0]!;
         expect(init.cookieJar).toBe(jar);
         expect(init.timeoutMs).toBe(1234);
+    });
+
+    it("injects the default wiring platform when no platform is given", () => {
+        // @browsercore/fetch has no EventProvider fallback: the platform it
+        // receives must be browsersmith's lazy wiring view (the same object
+        // one-shot fetch() injects), or the stack would reject the client.
+        createClient();
+        const init = mocks.stackCreateClient.mock.calls[0]![0]!;
+        expect(init.platform).toBe(platform);
+    });
+
+    it("uses a caller-supplied platform untouched (identity, not a copy)", () => {
+        const mine = createPlatform();
+        createClient({ platform: mine });
+        const init = mocks.stackCreateClient.mock.calls[0]![0]!;
+        expect(init.platform).toBe(mine);
     });
 });
 

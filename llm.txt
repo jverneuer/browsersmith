@@ -27,8 +27,8 @@ browsercore (npm: `browsersmith`) is a TypeScript HTTP client that impersonates 
 import { fetch, platform, PROFILES } from "browsersmith";
 
 // One-shot request with Chrome 140 fingerprint.
-// The 3rd argument (platform) is required — without it the client throws
-// (it has no fallback event/adapter provider).
+// The 3rd argument (platform) is optional — omit it and browsersmith injects
+// its default (lazily assembled) platform; pass one to swap adapters.
 const res = await fetch("https://example.com", {
   profile: PROFILES["chrome-140"],
 }, platform);
@@ -57,13 +57,13 @@ await saveJar(jar, "./cookies.json");
 ```ts
 fetch(url: string, options?: FetchOptions, platform?: Platform): Promise<FetchResponse>
 ```
-Options: `profile`, `headers`, `method`, `body`, `timeoutMs`, `followRedirects`, `maxRedirects`, `cookieJar`, `signal` (AbortSignal). The 3rd `platform` argument (exported by browsersmith) is required in practice — without it the client throws (no fallback adapter provider). Equivalent alternative: build a client with `createClient({ platform })`.
+Options: `profile`, `headers`, `method`, `body`, `timeoutMs`, `followRedirects`, `maxRedirects`, `cookieJar`, `signal` (AbortSignal). The 3rd `platform` argument is optional — when omitted, browsersmith injects its default (lazily assembled) platform; pass your own Platform to swap adapters.
 
 ### createClient() — persistent connection pool
 ```ts
 createClient(options?: FetchClientOptions): FetchClient
 ```
-Returns a `FetchClient` with `.fetch()`, `.close()`. Pass `platform` in the options — required (or at minimum `events: platform.events`). Synchronous — do not await it. Reuses connections and replays cookies from `cookieJar` automatically.
+Returns a `FetchClient` with `.fetch()`, `.close()`. `platform` in the options is optional — when omitted, browsersmith injects its default (lazily assembled) platform; pass your own Platform (or at minimum `events`) to swap adapters. Synchronous — do not await it. Reuses connections and replays cookies from `cookieJar` automatically.
 
 ### crawl() — multi-URL batch fetcher
 ```ts

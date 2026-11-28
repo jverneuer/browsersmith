@@ -228,7 +228,10 @@ types (`Platform`, `Net`, `UdpSocketFactory`, `Clock`, …) an edge consumer
 composes against. Zero Node built-in imports (the release gate greps the built
 entry and requires zero hits), no platform adapters, no `crawl()`. Node
 consumers should use the main entry. `./core` exists for runtimes composing
-their own Platform.
+their own Platform. The `fetch()`/`createClient()` re-exported here are
+`@browsercore/fetch`'s own functions, so they require a platform (at minimum
+`platform.events`) — the main entry's default-platform injection does not apply
+to this subpath.
 
 **Cloudflare Workers recipe**: `browsersmith/platform-workers` composition is
 simply `@browsercore/fetch` + `@browsercore/platform-workers` (install both;
