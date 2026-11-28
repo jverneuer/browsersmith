@@ -11,6 +11,11 @@
  * not shell out to `security`/`update-ca-certificates`/`certutil` to scrape
  * one.
  *
+ * DELIBERATELY SILENT, unlike Node: when the `NODE_EXTRA_CA_CERTS` file is
+ * unreadable or contains a malformed block, the Node runtime prints a warning
+ * and boots without the extra roots, while this adapter makes the identical
+ * trust decision (store shrinks, no throw) without emitting any warning.
+ *
  * WHY this lives in the composition root: `node:tls` and `node:fs` are Node
  * built-ins, and browsersmith is the only package in the stack allowed to
  * import them (see .claude/code-standards.md §21). The exported DER anchors
