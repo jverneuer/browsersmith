@@ -105,7 +105,7 @@ export async function scrapePrice(url: string) {
 
 **What it is:** The reference implementation of a web-fetch MCP server (maintained by Anthropic under the modelcontextprotocol org, 4,158 commits on the parent repo). It gives AI agents a `fetch` tool to retrieve web pages as markdown.
 
-**Why integrate browsercore:** The reference `mcp-server-fetch` uses Python's `urllib`/`requests` under the hood — fingerprints that scream "bot" to Cloudflare, DataDome, and PerimeterX. Any AI agent using it against a protected site gets a challenge page instead of content. A browsercore-backed fetch MCP server would return real content, because the TLS ClientHello and HTTP/2 SETTINGS match Chrome byte-for-byte. This is the highest-leverage integration in this document: it makes every MCP-compatible AI agent (Claude Desktop, Cursor, VS Code, Cline) unblocked with one server swap.
+**Why integrate browsercore:** The reference `mcp-server-fetch` uses Python's `urllib`/`requests` under the hood — fingerprints that scream "bot" to Cloudflare, DataDome, and PerimeterX. Any AI agent using it against a protected site gets a challenge page instead of content. A browsercore-backed fetch MCP server would return real content, because the TLS ClientHello and HTTP/2 SETTINGS are driven by the Chrome profile and verified byte-for-byte outside the randomised fields against curl-impersonate-profile captures (Chrome itself shuffles extension order per connection). This is the highest-leverage integration in this document: it makes every MCP-compatible AI agent (Claude Desktop, Cursor, VS Code, Cline) unblocked with one server swap.
 
 **Integration pattern:**
 ```ts
@@ -331,7 +331,7 @@ These aren't integrations — they're the adversaries. Documenting them because 
 
 **What it is:** Cloudflare's bot-detection layer, scoring requests via JA3/JA4 TLS hashes, HTTP/2 fingerprinting, JS challenges, and behavioral signals.
 
-**Where browsercore passes:** JA3/JA4 TLS fingerprint (browsercore's ClientHello matches Chrome/Firefox byte-for-byte), HTTP/2 SETTINGS frame layout, and HTTP/1.1 header ordering. These are the passive network-layer checks — the ones computed from the first packets.
+**Where browsercore passes:** JA3/JA4 TLS fingerprint (browsercore's ClientHello mirrors the chosen Chrome/Firefox profile, verified byte-for-byte outside the randomised fields against curl-impersonate-profile captures), HTTP/2 SETTINGS frame layout, and HTTP/1.1 header ordering. These are the passive network-layer checks — the ones computed from the first packets.
 
 **Where browsercore does NOT pass:** JS challenges (Turnstile, managed challenges), behavioral analysis, and CAPTCHAs. browsercore doesn't execute JS. Against Cloudflare Enterprise with JS challenges enabled, browsercore gets the challenge just like any non-browser client.
 

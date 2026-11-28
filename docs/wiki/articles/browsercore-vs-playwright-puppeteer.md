@@ -11,12 +11,12 @@ what the target site requires.
 
 | Dimension | browsercore | Playwright / Puppeteer |
 | --- | --- | --- |
-| **What it is** | `fetch()` with a browser-identical network fingerprint | Remote control for a real browser process |
+| **What it is** | `fetch()` with a browser-profile-driven network fingerprint | Remote control for a real browser process |
 | **JavaScript engine** | None | Full V8 / SpiderMonkey / WebCore |
 | **DOM / rendering** | None | Full layout, paint, compositor |
 | **Screenshots** | No | Yes |
 | **User interaction** | No | Click, type, scroll, drag, focus |
-| **TLS fingerprint (JA3/JA4)** | Byte-for-byte match to a specific browser version | Whatever the bundled browser emits (real, but tied to that browser binary) |
+| **TLS fingerprint (JA3/JA4)** | Matches the chosen profile's canonical form — byte-for-byte outside randomised fields (Chrome itself permutes extension order per connection) | Whatever the bundled browser emits (real, but tied to that browser binary) |
 | **HTTP/2 SETTINGS** | Profile-seeded, version-specific | Real browser defaults |
 | **Header ordering** | Profile-enforced | Real browser defaults |
 | **Memory per instance** | Negligible (one Node process) | ~50–200 MB per browser |

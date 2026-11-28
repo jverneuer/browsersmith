@@ -180,7 +180,7 @@ A practical workflow that plays to each tool's strengths:
    or `loadJar` from a serialized snapshot.
 3. **Scale the work** with browsercore — `crawl()` for batch scraping,
    `createClient()` for high-concurrency API calls, all carrying the
-   authenticated state and a browser-identical fingerprint.
+   authenticated state and a browser-profile-driven fingerprint.
 
 This splits the problem: the browser handles the human-in-the-loop login that
 browsercore cannot do, and browsercore handles the high-throughput work that a

@@ -1,11 +1,26 @@
 # browsercore testing assets
 
 Golden packet captures and reference data absorbed from the (now-archived)
-standalone `@browsercore/testing` repository. These are real browser
-fingerprints the stack is verified against — the wire bytes a real Chrome or
-Firefox sends, captured via `curl-impersonate`, used as the ground truth that
-`@browsercore/tls`, `@browsercore/http2`, and `@browsercore/fetch` must
-reproduce byte-for-byte (modulo randomized fields).
+standalone `@browsercore/testing` repository. Provenance matters here: **every
+`.bin` currently checked in under `captures/` is a hand-authored synthetic
+fixture, not a recording.** Hex-dump them and it is obvious — each
+`client_hello.bin` is 96 bytes with a sequential filler `client_random`
+(`00 01 02 …`, `80 81 82 …`), 2 cipher suites, 4 extensions, no GREASE, no
+`key_share`, no `supported_versions`, and SNI `a`; the chrome-140
+`settings.bin` is a 17-byte frame carrying SETTINGS ids `[3, 4]` with values
+`100` and `65536`, whereas the real Chrome 140 frame sends ids `[1, 2, 4, 6]`
+(`65536;0;6291456;262144`). None of these files was recorded from a real
+browser, and none is `curl-impersonate` output — `curl-impersonate` (and
+`curl_cffi`) captures are the *methodology* the real captures in the archived
+repository (chrome-131, firefox-133, safari-17) were produced with. The local
+`tests/golden-fingerprint.test.ts` uses the stubs as structural fixtures and
+cross-checks the profile definitions against the fingerprint properties a
+detector keys on (suite names, key-share groups, SETTINGS values). The
+fingerprint-parity pins for the actually emitted wire bytes (JA4 hash equality
+against goldens recorded from real Chrome, plus the tls.peet.ws live-oracle
+gate) live in the `@browsercore/crawlee` integration's verification gate — see
+[docs/crawlee.md](../docs/crawlee.md) — not in byte comparisons against these
+stubs.
 
 ## What's here
 

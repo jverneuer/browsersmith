@@ -3,13 +3,15 @@
 BrowserKit ([`browserkit-dev/browserkit`](https://github.com/browserkit-dev/browserkit))
 is an open-source framework for building site-specific MCP servers that operate
 over **real, authenticated user browser sessions** running locally on your
-machine. browsercore is a wire-level HTTP client with browser-identical
+machine. browsercore is a wire-level HTTP client with browser-profile-driven
 fingerprints. They are built for different audiences solving different problems.
 
 ## One sentence each
 
 - **browsercore** makes HTTP requests whose TLS ClientHello, HTTP/2 SETTINGS,
-  and header order are byte-for-byte identical to a specific browser version.
+  and header order mirror a specific browser profile — byte-for-byte outside
+  the randomised fields against curl-impersonate-profile captures (Chrome
+  itself shuffles extension order per handshake).
 - **BrowserKit** lets AI agents (Cursor, Claude Desktop, custom clients)
   interact with your already-logged-in browser sessions through structured MCP
   tools.
@@ -18,12 +20,12 @@ fingerprints. They are built for different audiences solving different problems.
 
 | Dimension | browsercore | BrowserKit |
 | --- | --- | --- |
-| **What it is** | Browser-identical HTTP client library | MCP server framework over authenticated browser sessions |
+| **What it is** | Browser-profile-driven HTTP client library | MCP server framework over authenticated browser sessions |
 | **Core value** | Pass bot detection via TLS / HTTP fingerprinting | Reuse your real logged-in sessions for AI agents |
 | **JavaScript** | None | Full (real browser underneath) |
 | **DOM / rendering** | None | Full |
 | **Auth model** | Programmatic cookie jar (`createCookieJar`, `saveJar`/`loadJar`) | Your real browser sessions — headless Patchright by default, real Chrome via "extension mode" (Playwriter) |
-| **Protocol signals** | Byte-for-byte match to a chosen profile (chrome-140, firefox-128, …) | Whatever the real browser emits (because it *is* a real browser) |
+| **Protocol signals** | Match to the chosen profile's canonical form (chrome-140, firefox-128, …) — byte-for-byte outside randomised fields; Chrome itself permutes extension order per connection | Whatever the real browser emits (because it *is* a real browser) |
 | **Memory footprint** | One Node process, no browser | Full Chromium/Chrome instance per adapter |
 | **Startup time** | Milliseconds | Seconds per browser boot |
 | **Throughput** | High — pooled connections, hundreds of concurrent requests | Low — one browser per adapter, requests serialized |
@@ -49,7 +51,7 @@ right tool.
 
 ## What browsercore does that BrowserKit cannot
 
-browsercore's reason to exist is **high-throughput, browser-identical requests
+browsercore's reason to exist is **high-throughput, browser-profile-driven requests
 without a browser**. A single Node process running browsercore can sustain
 hundreds of concurrent requests against a target, with connection pooling,
 cookie persistence, and polite concurrency controls via `crawl()`. BrowserKit
@@ -58,8 +60,10 @@ built for throughput.
 
 browsercore also gives you **deterministic protocol control**. You pick a
 profile (`"chrome-140"`, `"firefox-128"`) and the TLS ClientHello, ALPN,
-HTTP/2 SETTINGS, and header ordering match that browser byte-for-byte, verified
-against golden captures in `testing/captures/`. BrowserKit delegates all of that
+HTTP/2 SETTINGS, and header ordering mirror that profile, verified
+byte-for-byte outside the randomised fields against curl-impersonate-profile
+captures (the in-repo `testing/captures/` files are synthetic fixtures, not
+browser recordings). BrowserKit delegates all of that
 to whatever browser binary it drives — you get real signals, but not
 version-pinned, testable ones.
 
@@ -89,7 +93,7 @@ They can, in sequence. A practical pattern:
    obtain session cookies.
 2. Export those cookies into browsercore's jar (`createCookieJar`, then
    `setCookie` for each, or `loadJar` from a serialized snapshot).
-3. Use browsercore to run high-volume, browser-identical requests against the
+3. Use browsercore to run high-volume, browser-profile-driven requests against the
    same site — the cookie jar carries the authenticated state, and the network
    fingerprint carries the browser identity.
 

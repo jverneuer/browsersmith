@@ -26,7 +26,7 @@ npm install browsersmith
 
 ## Your first request
 
-Pass a profile to `fetch()` and the bytes on the wire — TLS ClientHello, HTTP/2 SETTINGS frame, header order, GREASE — match Chrome 140 (or Firefox 128) byte-for-byte. That's why a site that 403s the stock Node `fetch` will respond 200 here.
+Pass a profile to `fetch()` and the bytes on the wire — TLS ClientHello, HTTP/2 SETTINGS frame, header order, GREASE — mirror the Chrome 140 (or Firefox 128) profile, verified byte-for-byte outside the randomised fields (`client_random`, ephemeral keys, GREASE codepoints) against captures produced with curl-impersonate's browser profiles; the extension order is Chrome's canonical pre-permutation order, while Chrome itself shuffles per handshake. That's why a site that 403s the stock Node `fetch` will respond 200 here.
 
 ```typescript
 import { fetch, PROFILES, platform } from "browsersmith";

@@ -2,8 +2,12 @@
 
 A **profile** is a data object that captures everything a specific browser
 version reveals about itself on the wire. Pick a profile when you call
-`fetch()` or `createClient()` and the stack reproduces that browser's TLS
-ClientHello, HTTP/2 SETTINGS frame, and HTTP/1.1 header order byte-for-byte.
+`fetch()` or `createClient()` and the stack reproduces that browser profile's
+TLS ClientHello, HTTP/2 SETTINGS frame, and HTTP/1.1 header order —
+byte-for-byte outside the randomised fields (`client_random`, ephemeral keys,
+GREASE codepoints) against curl-impersonate-profile captures; the extension
+order emitted is Chrome's canonical pre-permutation order, while Chrome
+shuffles its extension order on every handshake.
 
 ## What a profile contains
 

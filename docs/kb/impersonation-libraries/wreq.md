@@ -22,7 +22,7 @@ hyper-boring (fork of hyper) — HTTP layer over BoringSSL
   ↓
 cloudflare/boring — safe Rust bindings to BoringSSL (Google's TLS library)
   ↓
-BoringSSL — produces byte-identical ClientHellos to Chrome
+BoringSSL — produces ClientHellos shaped like Chrome's canonical form
   ↓
 OS TCP/IP stack
 ```
@@ -161,7 +161,7 @@ let emulation = EmulationOption::default()
 
 ### 1. BoringSSL Backend (Not rustls)
 
-wreq's most important architectural decision is **replacing rustls with BoringSSL**. rustls (Rust's default TLS library) produces ClientHellos that are structurally different from real browsers — its cipher suite ordering, extension set, and GREASE behavior don't match Chrome or Firefox. BoringSSL is Google's fork of OpenSSL used by Chrome, so it produces byte-identical ClientHellos with the right configuration. This makes wreq the only Rust HTTP client that can truly impersonate browsers at the TLS level.
+wreq's most important architectural decision is **replacing rustls with BoringSSL**. rustls (Rust's default TLS library) produces ClientHellos that are structurally different from real browsers — its cipher suite ordering, extension set, and GREASE behavior don't match Chrome or Firefox. BoringSSL is Google's fork of OpenSSL used by Chrome, so with the right configuration it produces ClientHellos matching Chrome's canonical shape — outside the per-connection randomization (extension permutation, GREASE codepoints) that distinguishes every real Chrome connection. This makes wreq the only Rust HTTP client that can truly impersonate browsers at the TLS level.
 
 ### 2. Header Case Sensitivity Preservation
 
