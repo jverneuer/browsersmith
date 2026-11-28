@@ -80,8 +80,12 @@ describe("browsersmith/core entry", () => {
  * newlines (the extraction anchors are line/`;`-based) and leaving every
  * non-comment byte — string-literal contents included — untouched.
  * String-aware: a comment marker inside a quoted string or template literal
- * is text, not a comment, so real specifiers are never damaged; template
+ * is text, not a comment, so string contents are never damaged; template
  * interpolations re-enter code, so comments there are stripped too.
+ * NOT regex-aware: the `/…/` frame of a regex literal is not modeled, so
+ * adjacent slashes inside one are misread as comment markers — the
+ * under-report limit documented on `importedSpecifiers`, kept unreachable
+ * on the walked graph by the regex-literal guard test below.
  */
 function stripComments(source: string): string {
     let out = "";
@@ -144,11 +148,17 @@ function importedSpecifiers(rawSource: string): readonly string[] {
     // Comments are stripped FIRST: the brace gap of a multi-line statement
     // may hold a comment whose text contains import-shaped prose
     // (`// from "node:fs" is legacy`), and a comment is not an import. The
-    // scan stays a conservative static scan with exactly one documented
-    // direction of imprecision: import-shaped TEXT inside a template literal
-    // is not distinguished from code and may be OVER-reported as a
-    // specifier; a real static import is never under-reported (pinned by a
-    // dedicated test below).
+    // scan stays a conservative static scan with two documented directions
+    // of imprecision:
+    //   1. OVER-report — import-shaped TEXT inside a template literal is not
+    //      distinguished from code and may surface as a phantom specifier
+    //      (pinned by a dedicated test below).
+    //   2. UNDER-report — stripComments does not model regex literals, so a
+    //      regex literal containing `//` or `/*` that precedes an import in
+    //      the same file can hide that import (a `/*`-shaped one with no
+    //      later `*/` can blank every following line). No file on the walked
+    //      graph (`src/core.ts`, `src/profiles.ts`) contains a regex
+    //      literal; a guard test below fails if that ever changes.
     const source = stripComments(rawSource);
     // `import ... from "x"` / `export ... from "x"` — the clause between
     // keyword and `from` may span MULTIPLE lines (`import {\n …\n} from
@@ -257,6 +267,46 @@ describe("browsersmith/core runtime independence (the node: leak proof)", () => 
         // never a silent miss of a real import).
         const source = ["const banner = `", 'import x from "node:evil"', "`;"].join("\n");
         expect(importedSpecifiers(source)).toEqual(["node:evil"]);
+    });
+
+    it("a regex literal containing // or /* CAN hide a following import (pinned limitation)", () => {
+        // The second documented imprecision: stripComments does not model
+        // regex literals, so adjacent slashes inside a regex are misread as
+        // comment markers. A `//`-shaped one blanks the rest of its line —
+        // an import on that same line is lost; a `/*`-shaped one with no
+        // later `*/` blanks every following line to EOF. Both assertions pin
+        // this under-report; the guard test below keeps it unreachable on
+        // the walked graph.
+        expect(importedSpecifiers('const slashClass = /[//]/; import x from "node:fs";')).toEqual(
+            [],
+        );
+        expect(importedSpecifiers('const blockClass = /[/*]/;\nimport y from "node:fs";')).toEqual(
+            [],
+        );
+    });
+
+    it("no file on the walked graph contains a regex literal (the scan's documented blind spot)", () => {
+        // Conservative detector: a `/…/` frame in the contexts where
+        // formatted source opens a regex literal (`= /`, `(/`, `, /`, `: /`,
+        // `return /`). If this fails, a regex literal entered the walked
+        // graph and stripComments' regex-literal blind spot (see the pinned
+        // limitation above) becomes reachable — teach stripComments a regex
+        // frame or otherwise widen the walk's safety story before trusting
+        // the node: proof.
+        const entry = fileURLToPath(new URL("../src/core.ts", import.meta.url));
+        const visited = new Set<string>();
+        collectNodeBuiltInLeaks(entry, visited);
+        const regexLiterals = [...visited].flatMap((file) =>
+            [
+                ...readFileSync(file, "utf8").matchAll(
+                    /(?:[=(,:]\s*|\breturn\s+)\/(?:[^/\\\s]|\\.)+\/[dgimsuvy]*/gu,
+                ),
+            ].map((match) => `${file}: ${match[0]}`),
+        );
+        expect(
+            regexLiterals,
+            "a regex literal entered the walked graph; stripComments does not model regex frames (see the pinned limitation test)",
+        ).toEqual([]);
     });
 
     it("no module reachable from the core entry imports a node: built-in", () => {
