@@ -74,7 +74,7 @@ Any profile id in the browsersmith registry is accepted (`safari-18`, `edge-128`
 
 Crawlee's `BaseHttpClient` applies the session jar to the request's `cookie` header before the request reaches the client, and the header is forwarded verbatim. On the response side, browsersmith's `getSetCookie()` exposes every wire `Set-Cookie` value — multiple cookies are never collapsed (the 0.0.17 stack fix) — so `BaseHttpClient` harvests all of them into the session jar with full fidelity. The client-level jar handed to browsersmith internally is an `InertCookieJar`: browsersmith's own cookie engine stays out of the cookie path so it cannot overwrite the header Crawlee's session applied.
 
-`ignoreTlsErrors` is rejected with a typed `IgnoreTlsErrorsUnsupportedError` rather than silently downgrading security — browsersmith performs real certificate-validating handshakes, and a request that skips verification would not produce a fingerprint worth impersonating. The full option-mapping table lives in the [@browsercore/crawlee README](https://github.com/jverneuer/browsercore-crawlee#readme).
+`ignoreTlsErrors` is rejected with a typed `IgnoreTlsErrorsUnsupportedError` rather than silently downgrading security — browsersmith validates every server certificate against the URL host (and enforces its signature-algorithm policy), builds the full chain to caller-supplied trust anchors when the client opts in via `trustAnchors` (`createClient({ trustAnchors: systemTrustAnchors() })`; see the browsersmith README), and a request that skips verification would not produce a fingerprint worth impersonating. The full option-mapping table lives in the [@browsercore/crawlee README](https://github.com/jverneuer/browsercore-crawlee#readme).
 
 ## The verification gate
 

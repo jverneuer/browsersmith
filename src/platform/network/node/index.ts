@@ -10,3 +10,4 @@
 export { nodeNet } from "./net.js";
 export { nodeDns } from "./dns.js";
 export { nodeUdp } from "./udp.js";
+export { systemTrustAnchors } from "./trust-anchors.js";

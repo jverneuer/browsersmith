@@ -39,6 +39,7 @@ import {
     resolveProfile,
     DEFAULT_PROFILE,
     NO_IMPERSONATION,
+    type ClientInit,
 } from "../src/client.js";
 import { fetch as stackFetch } from "@browsercore/fetch";
 import { createPlatform, platform } from "../src/wiring.js";
@@ -105,6 +106,47 @@ describe("createClient default", () => {
         createClient({ platform: mine });
         const init = mocks.stackCreateClient.mock.calls[0]![0]!;
         expect(init.platform).toBe(mine);
+    });
+});
+
+describe("certificate verification passthrough", () => {
+    it("the ClientInit type exposes trustAnchors and retryOnStaleConnection (compile-time surface)", () => {
+        // Typechecked by tsconfig.test.json: both options come from fetch's
+        // FetchClientOptions through `Omit<FetchClientOptions, "profile">`,
+        // so a browsersmith consumer can pass them without an import from
+        // @browsercore/fetch.
+        const init: ClientInit = { trustAnchors: [new Uint8Array([0x30])], retryOnStaleConnection: true };
+        expect(init.trustAnchors).toHaveLength(1);
+        expect(init.retryOnStaleConnection).toBe(true);
+    });
+
+    it("forwards trustAnchors to the stack client unchanged (same array identity)", () => {
+        const anchors = [new Uint8Array([1, 2, 3]), new Uint8Array([4, 5, 6])];
+        createClient({ trustAnchors: anchors });
+        const init = mocks.stackCreateClient.mock.calls[0]![0]!;
+        // Identity, not a copy: what the caller derived (e.g. systemTrustAnchors()
+        // or pemToDer output) is exactly what fetch receives; the stack
+        // copies + freezes it at createClient.
+        expect(init.trustAnchors).toBe(anchors);
+        // The default profile still applies alongside the passthrough option.
+        expect(init.profile).toBe("chrome-140");
+    });
+
+    it("forwards retryOnStaleConnection to the stack client unchanged", () => {
+        createClient({ retryOnStaleConnection: false });
+        const init = mocks.stackCreateClient.mock.calls[0]![0]!;
+        expect(init.retryOnStaleConnection).toBe(false);
+    });
+
+    it("the one-shot fetch() passes per-request options but has NO per-request trustAnchors (client-level only by design)", () => {
+        // fetch 0.2.29 deliberately scopes trustAnchors to createClient — a
+        // per-request override would need its own connection-pool key — so
+        // FetchOptions (and therefore ClientRequestInit) does not admit the
+        // key at all; the docs must say the same. Here we pin the passthrough
+        // of the stale-connection option that IS per-request.
+        fetch("https://example.com/", { retryOnStaleConnection: false });
+        const opts = mocks.stackFetch.mock.calls[0]![1]!;
+        expect(opts.retryOnStaleConnection).toBe(false);
     });
 });
 

@@ -30,6 +30,29 @@
  */
 
 import { describe, expect, it, vi, afterEach } from "vitest";
+
+/**
+ * Count READS of the Node root store (`node:tls` `rootCertificates`) by
+ * replacing the module namespace property with a counting getter. The spread
+ * below copies the real namespace once (on the UNMOCKED module), so factory
+ * time itself is never counted; only the adapter's accesses through the
+ * mocked namespace hit the getter. This is the same getter-spy technique the
+ * createClient timing proofs use on the platform bundles, applied to the one
+ * deferred read the trust-anchors adapter performs.
+ */
+const rootStoreReads = vi.hoisted(() => ({ count: 0 }));
+
+vi.mock("node:tls", async (importOriginal) => {
+    const actual = await importOriginal<typeof import("node:tls")>();
+    return {
+        ...actual,
+        get rootCertificates() {
+            rootStoreReads.count += 1;
+            return actual.rootCertificates;
+        },
+    };
+});
+
 import {
     createPlatform,
     defaultTlsHandshakeEngine,
@@ -152,5 +175,32 @@ describe("wiring — createClient defers default-platform assembly", () => {
             totalReads(spies),
             "with a caller platform, createClient must not touch the default view",
         ).toBe(0);
+    });
+});
+
+describe("wiring — systemTrustAnchors defers the Node root store", () => {
+    /**
+     * The same laziness contract as the platform view, for the other deferred
+     * read the wiring surface exports: `systemTrustAnchors()` (the
+     * `node:tls`/`node:fs` root-store adapter). Importing ANY entry must not
+     * touch `rootCertificates`; the FIRST call performs the read exactly
+     * once; later calls neither re-read nor reconvert (memoized).
+     */
+    it("import reads nothing; the first call reads the root store exactly once; the second call does not re-read", async () => {
+        // The adapter module is already in this file's registry (a static
+        // import of wiring.js above pulls it in) — its INITIALIZATION ran
+        // without touching the store, and no test before this point called
+        // systemTrustAnchors, so the counter is still at zero here.
+        expect(rootStoreReads.count).toBe(0);
+        // First evaluation of the main entry in this module registry — an
+        // import-time store read (an eagerly-destructured rootCertificates or
+        // a top-level conversion) would be counted here.
+        const entry = await import("../src/index.js");
+        expect(rootStoreReads.count).toBe(0);
+        const anchors = entry.systemTrustAnchors();
+        expect(anchors.length).toBeGreaterThan(0);
+        expect(rootStoreReads.count, "the first call must read the root store exactly once").toBe(1);
+        expect(entry.systemTrustAnchors()).toBe(anchors);
+        expect(rootStoreReads.count, "memoization must not re-read the root store").toBe(1);
     });
 });

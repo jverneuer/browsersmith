@@ -169,6 +169,54 @@ try {
 }
 ```
 
+## Certificate verification (opt-in)
+
+By default a browsersmith client checks the server's certificate against the
+URL host (the host must appear in the certificate's SAN) — and nothing more.
+That default is deliberate and stays: switching chain verification on for
+everyone would break consumers behind TLS-inspecting proxies or with private
+CAs the moment they upgrade, and that is a maintainer decision, not a patch.
+When you want real chain enforcement, opt in per client:
+
+```typescript
+import { createClient, systemTrustAnchors } from "browsersmith";
+
+const client = createClient({ trustAnchors: systemTrustAnchors() });
+```
+
+`systemTrustAnchors()` hands out the DER root certificates a Node runtime
+offers: the bundled Mozilla roots Node ships (`rootCertificates` from
+`node:tls`) plus any certificates added through the `NODE_EXTRA_CA_CERTS`
+environment variable. It is the NODE store, not the operating system's
+certificate store. It is lazy and memoized: importing performs no work, the
+first call reads and converts, later calls return the same frozen array.
+
+Custom roots (a private CA, a pinned self-signed service) come as raw DER —
+convert PEM with `pemToDer` from `@browsercore/tls`:
+
+```typescript
+import { readFileSync } from "node:fs";
+import { pemToDer } from "@browsercore/tls";
+import { createClient } from "browsersmith";
+
+const root = pemToDer(readFileSync("internal-root-ca.pem", "utf8"));
+const client = createClient({ trustAnchors: [root] });
+```
+
+With anchors set, EVERY TLS connection the client makes (direct or proxied —
+TLS always terminates at the origin) has its chain built to one of the
+anchors and validated according to the @browsercore/tls rules; see the
+certificate-validation notes in that package's README for the exact checks
+and limitations. The one stable limitation: no revocation checking. An
+unusable anchor entry (not a byte view, or empty) raises `FetchConfigError`
+at `createClient`; a chain that cannot be anchored — or an expired,
+host-mismatched, or rejected-algorithm certificate — fails the handshake with
+the typed certificate error reachable through `FetchError.cause`.
+
+`trustAnchors` is client-level only by design: there is no per-request
+override (each anchor set would need its own connection-pool key) — create a
+second client instead.
+
 ## Architecture
 
 ```
@@ -276,6 +324,7 @@ the bundle entirely.
 | Service | Node adapter | Contract |
 |---------|-------------|----------|
 | **network** | `network/node/{net,dns,udp}.ts` | `Network { tcp, dns, udp: UdpSocketFactory }` |
+| **trust anchors** | `network/node/trust-anchors.ts` (`systemTrustAnchors`, lazy + memoized) | — (DER roots for the `trustAnchors` option: Node's bundled Mozilla store + `NODE_EXTRA_CA_CERTS`) |
 | **crypto** | `crypto/node/node-crypto-provider.ts` | `Crypto { provider }` |
 | **compression** | `compression/node/compression.ts` | `Compression` |
 | **events** | `events/node/event-provider.ts` (lazy singleton) | `EventProvider` |

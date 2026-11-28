@@ -159,9 +159,12 @@ export type { TlsHandshakeEngine } from "@browsercore/contracts";
 
 // Platform adapters — Node.js implementations of the platform contracts.
 // These are the only files in the stack that import node:net / node:dns /
-// node:dgram / node:crypto / node:zlib / node:events. Consumers on other
-// runtimes (Bun, Deno, ...) provide their own adapters via createPlatform().
-export { nodeNet, nodeDns, nodeUdp } from "./platform/network/node/index.js";
+// node:dgram / node:crypto / node:zlib / node:events / node:tls / node:fs
+// (trust-anchors reads the Node root store). Consumers on other runtimes
+// (Bun, Deno, ...) provide their own adapters via createPlatform().
+// systemTrustAnchors is deliberately NOT in `browsersmith/core` — core must
+// stay runtime-free (see src/core.ts and the core-entry leak proof).
+export { nodeNet, nodeDns, nodeUdp, systemTrustAnchors } from "./platform/network/node/index.js";
 export { nodeCryptoProvider } from "./platform/crypto/node/index.js";
 export { nodeCompression } from "./platform/compression/node/index.js";
 export { nodeEventProvider } from "./platform/events/node/index.js";

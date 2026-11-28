@@ -113,7 +113,10 @@ export function defaultTlsHandshakeEngine(): TlsHandshakeEngine {
 
 // Re-export commonly-used platform members so consumers can pull the Node.js
 // adapters from the top-level barrel without knowing the internal layout.
-export { nodeNet, nodeDns, nodeUdp } from "./platform/network/node/index.js";
+// systemTrustAnchors rides here like the other runtime adapters: it is a
+// Node-store reader (node:tls/node:fs), so it must stay out of the runtime-
+// free `./core` entry and be reachable from the composition-root surface.
+export { nodeNet, nodeDns, nodeUdp, systemTrustAnchors } from "./platform/network/node/index.js";
 export { nodeCryptoProvider } from "./platform/crypto/node/index.js";
 export { nodeCompression } from "./platform/compression/node/index.js";
 export { nodeEventProvider } from "./platform/events/node/index.js";
