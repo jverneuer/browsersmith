@@ -93,10 +93,10 @@ The `.meta.json` sidecars list randomized fields for masking. In the stubs only
 `client_random` is genuinely randomized — it occupies 0-based bytes 11-42
 (offset 11, length 32: 5-byte record header + 4-byte handshake header +
 2-byte legacy version precede it) — and there is no ephemeral key: offset 49
-falls inside the cipher-suite bytes. The chrome-140 sidecar's second entry is
-kept only because the test required `>= 2` entries. HTTP/2 SETTINGS frames
-have **no** randomized fields — their `.meta.json` has an empty
-`randomizedFields` array.
+falls inside the cipher-suite bytes. Each sidecar therefore lists exactly one
+randomized field: client_random at 0-based offset 11, length 32. HTTP/2
+SETTINGS frames have **no** randomized fields — their `.meta.json` has an
+empty `randomizedFields` array.
 
 ## What the connection exposes
 
