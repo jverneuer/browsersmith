@@ -13,10 +13,11 @@
  *      that would fail if a Node adapter (e.g. the trust-anchors reader and
  *      its `node:tls`/`node:fs` imports) ever leaked into core's graph —
  *      whether directly or through a re-export.
- *   3. BUILT ARTIFACT — when `dist/core.js` exists (the build gate runs
- *      AFTER the test gate, so a fresh checkout has no dist yet), the built
- *      file itself must reference no `node:` module. The complementary grep
- *      in CI runs unconditionally after `npm run build`.
+ *   3. BUILT ARTIFACT — when `dist/core.js` exists, the built file itself
+ *      must reference no `node:` module. There is no complementary CI grep:
+ *      this check simply runs whenever `dist` is present (the gate order
+ *      runs tests BEFORE build, so a fresh checkout has no dist yet and the
+ *      source-graph proof above is then the active guard).
  */
 
 import { existsSync, readFileSync } from "node:fs";
@@ -130,8 +131,9 @@ describe("browsersmith/core runtime independence (the node: leak proof)", () => 
     it("the BUILT core entry references no node: built-in module (when built)", () => {
         const built = fileURLToPath(new URL("../dist/core.js", import.meta.url));
         // The gate order runs tests BEFORE build, so a fresh checkout has no
-        // dist yet; the source-graph proof above is then the active guard and
-        // the CI gate greps the built entry right after `npm run build`.
+        // dist yet; the source-graph proof above is then the active guard.
+        // This check runs whenever `dist` exists — there is no CI grep of
+        // the built entry.
         if (!existsSync(built)) {
             return;
         }
