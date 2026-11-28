@@ -43,13 +43,21 @@ function readCapture(profile: string, protocol: string, record: string): Uint8Ar
 function readMeta(profile: string, protocol: string, record: string): {
     readonly profile: string;
     readonly protocol: string;
-    readonly randomizedFields: readonly { readonly byteOffset: number; readonly length: number }[];
+    readonly randomizedFields: readonly {
+        readonly byteOffset: number;
+        readonly length: number;
+        readonly reason: string;
+    }[];
 } {
     const rel = `${profile}/${protocol}/${record}.meta.json`;
     return JSON.parse(readFileSync(join(capturesDir, rel), "utf8")) as {
         readonly profile: string;
         readonly protocol: string;
-        readonly randomizedFields: readonly { readonly byteOffset: number; readonly length: number }[];
+        readonly randomizedFields: readonly {
+            readonly byteOffset: number;
+            readonly length: number;
+            readonly reason: string;
+        }[];
     };
 }
 
@@ -75,12 +83,26 @@ describe("golden captures: the synthetic capture fixtures are present and well-f
         expect(bytes[5]).toBe(0x01);
     });
 
-    it("each capture declares its randomized fields (for golden masking)", () => {
+    it("each capture declares exactly its real randomized fields (for golden masking)", () => {
+        // The 96-byte stub is fully synthetic; its ONLY randomized field is
+        // client_random, occupying 0-based bytes 11..42 — the 5-byte record
+        // header, 4-byte handshake header and 2-byte legacy version precede
+        // it. The stub has no key_share, so an ephemeral-key entry would be
+        // false (an earlier meta carried one to satisfy a looser `>= 2`
+        // assertion here; offsets are 0-based, matching
+        // compareBytesWithIgnore in @browsercore/testing).
         const meta = readMeta("chrome-140", "tls", "client_hello");
         expect(meta.profile).toBe("chrome-140");
         expect(meta.protocol).toBe("tls");
-        // client_random + ephemeral key are randomized per RFC 8446.
-        expect(meta.randomizedFields.length).toBeGreaterThanOrEqual(2);
+        expect(meta.randomizedFields).toEqual([
+            { byteOffset: 11, length: 32, reason: "random" },
+        ]);
+        // The firefox-128 stub has the same shape: exactly one randomized field.
+        const firefoxMeta = readMeta("firefox-128", "tls", "client_hello");
+        expect(firefoxMeta.profile).toBe("firefox-128");
+        expect(firefoxMeta.randomizedFields).toEqual([
+            { byteOffset: 11, length: 32, reason: "random" },
+        ]);
     });
 });
 
