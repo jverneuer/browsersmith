@@ -351,7 +351,7 @@ Order matters: `FetchError` is the base class, so put narrower subclasses first.
 - `examples/basic-fetch.ts`, `examples/crawl-sitemap.ts`, `examples/http1-vs-http2.ts` — canonical recipe sources lifted and adapted.
 - `examples/simple-crawler.ts` — BFS static-site crawler (walks same-origin links, extracts titles, polite delay). Run: `npm run example examples/simple-crawler.ts <startUrl> [maxDepth] [delayMs]`.
 - `src/index.ts` — public API surface (re-export barrel): `fetch`, `createClient`, `crawl`, `PROFILES`, `createCookieJar` / `serializeJar` / `deserializeJar`, `registerProfile`, `connectQuic` / `connectHttp3`, error classes.
-- `src/crawl.ts` — `CrawlOptions` (profile, cookieJar, fetchOptions, delayMs, concurrency, timeoutMs, transportFactory, http3) + `CrawlResult` ({ url, ok, status?, response?, http3Response?, error? }). Returns `Promise<CrawlResult[]>`.
+- `src/crawl.ts` — `CrawlOptions` (profile, cookieJar, fetchOptions, delayMs, concurrency, timeoutMs, transportFactory, http3, tls) + `CrawlResult` ({ url, ok, status?, response?, http3Response?, error? }). Returns `Promise<CrawlResult[]>`.
 - `@browsercore/fetch` — `FetchResponse` (`body(): Promise<Uint8Array>`, `text()`, `json()`, `clone()`), `FetchClient` (`fetch()`, `close()`), `createClient()` (synchronous), `FetchError` / `FetchTimeoutError` / `RedirectError` / `ProtocolError`.
 - `@browsercore/cookies` — `createCookieJar()`, `serializeJar(jar)`, `deserializeJar(json)` (I/O-free — the caller reads/writes the file).
 - `@browsercore/profiles` — `registerProfile(profile: BrowserProfile)`, `BrowserProfile` shape (`id`, `name`, `version`, `tls`, `http2`, `http1`).

@@ -30,7 +30,7 @@
 
 // The headline API: a fetch() that composes TLS + profile + HTTP/1.1|HTTP/2.
 export { fetch, createClient } from "@browsercore/fetch";
-export type { FetchClient, FetchClientOptions } from "@browsercore/fetch";
+export type { FetchClient, FetchClientOptions, TlsPolicy } from "@browsercore/fetch";
 export {
     FetchError,
     FetchProxyError,

@@ -183,26 +183,77 @@ try {
 ## Certificate verification (opt-in)
 
 By default a browsersmith client checks the server's certificate against the
-URL host (the host must appear in the certificate's SAN) — and nothing more.
+URL host (the host must appear in the certificate's SAN) and runs the
+signature-algorithm sweep — and nothing more: no certificate-path validation.
 That default is deliberate: switching chain verification on for everyone
 would break consumers behind TLS-inspecting proxies or with private CAs the
-moment they upgrade. When you want real chain enforcement, opt in per client:
+moment they upgrade.
+
+The `tls` option opts in. It is a policy object carried on `createClient()`
+(and on every `crawl()`), threaded verbatim onto every TLS connection the
+client dials (direct or proxied — TLS always terminates at the origin). It
+carries three fields:
+
+| Field | Values | Meaning |
+|---|---|---|
+| `certificateVerification` | `"none"` \| `"chrome"` \| `"custom"` | the certificate-authentication big switch |
+| `certificatePolicy` | object | sub-policy for the `"custom"` mode (leniency flags, key-size floors, …) |
+| `trustAnchors` | raw DER roots | the anchors a verifying mode runs against |
+
+The policy is validated once at `createClient`, before any I/O: an invalid
+one — a key outside the certificate surface (the fingerprint fields stay
+owned by the browser profile), or `"none"` carrying anchors beside it —
+raises a `FetchConfigError` (match via `err.kind === "FetchConfigError"` —
+the class itself is not re-exported here). Every default inside the policy is
+`@browsercore/tls`'s default; see the certificate-validation notes in that
+package's README for the exact checks and limitations. The one stable
+limitation: no revocation checking.
+
+### `"chrome"` — Chrome's policy against the runtime's root store
 
 ```typescript
-import { createClient, systemTrustAnchors } from "browsersmith";
+import { createClient } from "browsersmith";
 
-const client = createClient({ trustAnchors: systemTrustAnchors() });
+const client = createClient({
+    tls: { certificateVerification: "chrome" },
+});
 ```
 
-`systemTrustAnchors()` hands out the DER root certificates a Node runtime
-offers: the bundled Mozilla roots Node ships (`rootCertificates` from
-`node:tls`) plus any certificates added through the `NODE_EXTRA_CA_CERTS`
-environment variable. It is the NODE store, not the operating system's
-certificate store. It is lazy and memoized: importing performs no work, the
-first call reads and converts, later calls return the same frozen array.
+This runs Chrome 140's certificate policy — hostname matching, anchored path
+validation with every sub-policy pinned at its Chrome value — against the
+trust anchors the runtime offers. With no explicit anchors anywhere, those
+anchors come from `platform.trust.rootStore()`: the DER roots the Node
+runtime itself ships (`rootCertificates` from `node:tls` plus any
+certificates added through the `NODE_EXTRA_CA_CERTS` environment variable).
+It is the runtime's own root program — the NODE store, not the operating
+system's certificate store, and not Chrome's store: the mode pins Chrome's
+verification policy, while the root list is the runtime's. The store is read
+lazily and at most once per client.
+
+### `"none"` — no certificate authentication
+
+```typescript
+import { createClient } from "browsersmith";
+
+const client = createClient({
+    tls: { certificateVerification: "none" },
+});
+```
+
+Hostname check, signature-algorithm sweep, path validation and every
+sub-policy are skipped; the certificate message must still parse and the
+proof-of-possession signature over the handshake transcript is still checked
+("none" means "trust no checks", not "accept garbage bytes"). `"none"`
+carrying anchors beside it — through `tls.trustAnchors` or the client-level
+`trustAnchors` option — is a `FetchConfigError` at `createClient`: anchors
+next to a mode that skips every certificate check are a contradiction, not a
+downgrade path.
+
+### `"custom"` — Chrome's engine with your sub-policy
 
 Custom roots (a private CA, a pinned self-signed service) come as raw DER —
-convert PEM with `pemToDer` from `@browsercore/tls`:
+convert PEM with `pemToDer` from `@browsercore/tls`. `"custom"` runs the same
+engine as `"chrome"` with the same defaults, each sub-policy overridable:
 
 ```typescript
 import { readFileSync } from "node:fs";
@@ -210,23 +261,47 @@ import { pemToDer } from "@browsercore/tls";
 import { createClient } from "browsersmith";
 
 const root = pemToDer(readFileSync("internal-root-ca.pem", "utf8"));
-const client = createClient({ trustAnchors: [root] });
+const client = createClient({
+    tls: {
+        certificateVerification: "custom",
+        trustAnchors: [root],
+        certificatePolicy: { allowSelfSigned: true },
+    },
+});
 ```
 
-With anchors set, EVERY TLS connection the client makes (direct or proxied —
-TLS always terminates at the origin) has its chain built to one of the
-anchors and validated according to the @browsercore/tls rules; see the
-certificate-validation notes in that package's README for the exact checks
-and limitations. The one stable limitation: no revocation checking. An
-unusable anchor entry (not a byte view, or empty) raises a `FetchConfigError`
-at `createClient` (match via `err.kind === "FetchConfigError"` — the class
-itself is not re-exported here); a chain that cannot be anchored — or an expired,
-host-mismatched, or rejected-algorithm certificate — fails the handshake with
-the typed certificate error reachable through `FetchError.cause`.
+`allowSelfSigned` is a leniency flag: the path may end at a self-signed leaf.
+Every other sub-policy stays at its Chrome default (the full field list —
+`verifyHostname`, `allowCommonNameFallback`, `allowUntrustedRoot`,
+`validityToleranceSeconds`, `minimumRsaKeyBits`, `maxIntermediates`, … — is in
+the `@browsercore/tls` README, "Certificate verification modes"). A chain
+that cannot be anchored — or an expired, host-mismatched, or
+rejected-algorithm certificate — fails the handshake with the typed
+certificate error reachable through `FetchError.cause`.
 
-`trustAnchors` is client-level only by design: there is no per-request
-override (each anchor set would need its own connection-pool key) — create a
-second client instead.
+### Anchor precedence and the legacy option
+
+The client-level `trustAnchors` option keeps working and combines with `tls`:
+
+```typescript
+import { createClient, systemTrustAnchors } from "browsersmith";
+
+const client = createClient({ trustAnchors: systemTrustAnchors() });
+```
+
+Anchors resolve in a fixed order — `tls.certificatePolicy.trustAnchors` >
+`tls.trustAnchors` > the client-level `trustAnchors` option > the runtime's
+root store — and the store is consulted only for a verifying mode when no
+anchor source is set anywhere. `systemTrustAnchors()` is lazy and memoized:
+importing performs no work, the first call reads and converts, later calls
+return the same frozen array.
+
+`tls` and `trustAnchors` are client-level only by design: there is no
+per-request override (each policy or anchor set would need its own
+connection-pool key) — create a second client instead. `crawl(urls, { tls })`
+takes the same policy and threads it into the client it creates; it applies
+to the default TCP + TLS path — the experimental `http3` crawl path performs
+no certificate verification.
 
 ## Architecture
 
@@ -282,10 +357,9 @@ memoized `systemTrustAnchors()` adapter (the default `createPlatform()` call
 reuses it; a `trust: { rootStore }` option replaces it wholesale). The store
 is the runtime's own root program — Node's bundled Mozilla store plus any
 `NODE_EXTRA_CA_CERTS` additions — not Chrome's. Certificate verification
-policy lives in `@browsercore/tls`; browsersmith applies no verification
-policy of its own (tracked in [#84](https://github.com/jverneuer/browsersmith/issues/84)),
-so connections stay hostname-only unless a caller hands anchor bytes to the
-stack explicitly via the `trustAnchors` option.
+policy is caller-supplied: connections stay hostname-only unless the caller
+opts in via the `tls` option or the client-level `trustAnchors` option
+(see [Certificate verification (opt-in)](#certificate-verification-opt-in)).
 
 ### `browsersmith/core`, the runtime-free entry
 

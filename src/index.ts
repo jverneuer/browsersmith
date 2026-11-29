@@ -26,6 +26,7 @@ export type { ClientProfile, ClientInit, ClientRequestInit } from "./client.js";
 export type {
     FetchClient,
     FetchClientOptions,
+    TlsPolicy,
 } from "@browsercore/fetch";
 
 export {

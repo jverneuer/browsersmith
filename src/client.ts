@@ -48,7 +48,18 @@ export function resolveProfile(profile?: ClientProfile): ProfileId | undefined {
     return profile ?? DEFAULT_PROFILE;
 }
 
-/** `FetchClientOptions` with the browsersmith profile vocabulary. */
+/**
+ * `FetchClientOptions` with the browsersmith profile vocabulary.
+ *
+ * Everything except `profile` keeps the stack's shape and is threaded
+ * verbatim — including the certificate-policy surface: `tls` (a `TlsPolicy`:
+ * `certificateVerification`, `certificatePolicy`, `trustAnchors`) and the
+ * legacy client-level `trustAnchors` reach `@browsercore/fetch`'s
+ * `createClient` exactly as given, where they are validated once, before any
+ * I/O (a foreign key, or `"none"` carrying anchors, raises the stack's
+ * `FetchConfigError` out of this call). When `tls` is absent no `tls` key is
+ * passed and the client behaves exactly as without the option.
+ */
 export type ClientInit = Omit<FetchClientOptions, "profile"> & { profile?: ClientProfile };
 
 /** Per-request options with the browsersmith profile vocabulary. */
@@ -73,6 +84,15 @@ export function createClient(options?: ClientInit): FetchClient {
         // stack, not at import and not in this call's argument evaluation.
         platform: rest.platform ?? defaultPlatform,
         ...(resolved === undefined ? {} : { profile: resolved }),
+        // The certificate-policy surface (tls, trustAnchors) rides `rest`
+        // VERBATIM — no copy, no defaults, no re-validation. Validation and
+        // trust-anchor resolution are the stack's (fetch raises its typed
+        // FetchConfigError here, before any I/O, and resolves anchors
+        // tls.certificatePolicy.trustAnchors > tls.trustAnchors > the
+        // client-level option > platform.trust.rootStore()); browsersmith
+        // adding an opinion of its own would fork the semantics its own docs
+        // point at. With no tls option, rest carries no tls key and the
+        // options object is byte-identical to before the option existed.
     });
 }
 

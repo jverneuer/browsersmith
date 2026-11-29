@@ -7,7 +7,7 @@
  * dedupe, and queues; this gives you the browsercore primitives in one call.
  */
 
-import { createClient, type FetchResponse, type FetchOptions, type FetchClientOptions } from "@browsercore/fetch";
+import { createClient, type FetchResponse, type FetchOptions, type FetchClientOptions, type TlsPolicy } from "@browsercore/fetch";
 import { createCookieJar, type CookieJar } from "@browsercore/cookies";
 import type { ProfileId } from "@browsercore/profiles";
 import { connectHttp3, type Http3Response } from "@browsercore/http3";
@@ -84,6 +84,23 @@ export interface CrawlOptions {
      * Defaults to `undefined` — HTTP/1.1|HTTP/2 over TCP + TLS.
      */
     readonly http3?: (host: string, port: number) => Promise<DatagramTransport> | DatagramTransport;
+    /**
+     * Certificate-verification policy for the client this crawl fetches
+     * through — a {@link TlsPolicy} threaded verbatim onto
+     * {@link FetchClientOptions.tls} (see the client option for the full
+     * semantics): `certificateVerification` (`"none"`, `"chrome"`,
+     * `"custom"`), the `certificatePolicy` sub-policy, and the raw-DER
+     * `trustAnchors` field. An invalid policy raises the stack's
+     * `FetchConfigError` out of `crawl()` before any request starts. The
+     * policy applies to the default TCP + TLS path only — the experimental
+     * {@link CrawlOptions.http3} path drives `connectQuic` directly and
+     * performs no certificate verification.
+     *
+     * Defaults to `undefined` — no certificate-path validation: the hostname
+     * check plus the signature-algorithm sweep, exactly as without the
+     * option.
+     */
+    readonly tls?: TlsPolicy;
 }
 
 /** A single crawl result. `ok` carries the response; `error` the failure. */
@@ -260,6 +277,14 @@ export async function crawl(
     }
     if (options?.transportFactory !== undefined) {
         clientOptions.transportFactory = options.transportFactory;
+    }
+    // Same absent-stays-absent rule as transportFactory: with no tls option
+    // the client options carry no tls key (byte-identical to before the
+    // option existed). The value is threaded verbatim — fetch validates it
+    // (typed FetchConfigError out of this call, before any request) and owns
+    // anchor resolution; browsersmith adds no opinion of its own.
+    if (options?.tls !== undefined) {
+        clientOptions.tls = options.tls;
     }
     const client = createClient(clientOptions);
 

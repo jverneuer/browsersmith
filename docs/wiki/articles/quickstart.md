@@ -92,7 +92,9 @@ Every request sent through the same `client` carries the same browser
 fingerprint and shares the cookie jar, so session cookies set by one request
 are automatically attached to the next. `createClient` accepts
 `FetchClientOptions`: `profile`, `cookieJar`, `redirectPolicy`, `timeoutMs`,
-`idleTimeoutMs`, `proxy`, `trustAnchors`, `platform`, and (in tests) a `transportFactory`.
+`idleTimeoutMs`, `proxy`, `tls` (certificate-verification policy — off by
+default: hostname check plus signature-algorithm sweep only), `trustAnchors`,
+`platform`, and (in tests) a `transportFactory`.
 
 ## 5. Handle errors
 

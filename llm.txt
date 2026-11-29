@@ -65,13 +65,13 @@ Options: `profile`, `headers`, `method`, `body`, `timeoutMs`, `followRedirects`,
 ```ts
 createClient(options?: FetchClientOptions): FetchClient
 ```
-Returns a `FetchClient` with `.fetch()`, `.close()`. `platform` in the options is optional — when omitted, browsersmith injects its default (lazily assembled) platform; pass your own Platform (or at minimum `events`) to swap adapters. Synchronous — do not await it. Reuses connections and replays cookies from `cookieJar` automatically.
+Returns a `FetchClient` with `.fetch()`, `.close()`. `platform` in the options is optional — when omitted, browsersmith injects its default (lazily assembled) platform; pass your own Platform (or at minimum `events`) to swap adapters. Synchronous — do not await it. Reuses connections and replays cookies from `cookieJar` automatically. Certificate verification is opt-in via `tls: TlsPolicy` (`certificateVerification: "none" | "chrome" | "custom"`, `certificatePolicy`, `trustAnchors` — raw DER), threaded verbatim onto every connection; `"chrome"` verifies against the runtime's own root program (`platform.trust.rootStore()`, the Node store — not Chrome's). The default is NO certificate-path validation: hostname check plus signature-algorithm sweep only, unless `tls` (or the legacy `trustAnchors` option) is set. `tls` is client-level only — no per-request override; invalid policies raise `FetchConfigError` at `createClient`, before any I/O.
 
 ### crawl() — multi-URL batch fetcher
 ```ts
 crawl(urls: readonly string[], options?: CrawlOptions): Promise<CrawlResult[]>
 ```
-Await the result array (NOT an async generator — no `for await`). Each `CrawlResult` is `{ url, ok, status?, response?, http3Response?, error? }`; a failed fetch becomes `{ ok: false, error }` and does not abort the crawl. Options: `concurrency`, `delayMs`, `profile`, `cookieJar`, `fetchOptions` (per-request options merged into every call), `timeoutMs`, plus experimental `http3` (a `(host, port) => DatagramTransport` factory you supply — one fresh QUIC connection per URL, no pooling). crawl() wires the platform internally; no `platform` argument needed.
+Await the result array (NOT an async generator — no `for await`). Each `CrawlResult` is `{ url, ok, status?, response?, http3Response?, error? }`; a failed fetch becomes `{ ok: false, error }` and does not abort the crawl. Options: `concurrency`, `delayMs`, `profile`, `cookieJar`, `fetchOptions` (per-request options merged into every call), `timeoutMs`, `tls` (same certificate-verification policy as `createClient` — applies to the TCP+TLS path; the experimental HTTP/3 path performs no certificate verification), plus experimental `http3` (a `(host, port) => DatagramTransport` factory you supply — one fresh QUIC connection per URL, no pooling). crawl() wires the platform internally; no `platform` argument needed.
 
 ### PROFILES — built-in browser fingerprints
 ```ts
@@ -102,6 +102,7 @@ All errors extend `FetchError` with a `kind` discriminator:
 | `RedirectError` | `"RedirectError"` | Too many redirects or redirect loop |
 | `ProtocolError` | `"ProtocolError"` | ALPN negotiation failure / protocol violation |
 | `FetchProxyError` | `"FetchProxyError"` | Proxy tunnel failure (wrapped proxy kind on `proxyKind`) |
+| `FetchConfigError` | `"FetchConfigError"` | Invalid client configuration — e.g. a bad `tls` certificate policy or unusable `trustAnchors` — raised at `createClient()` (or out of `crawl()`), before any I/O; the class is not re-exported, match on `err.kind` |
 
 There are no `ConnectionError` / `TLSError` exports — connection and TLS failures surface as base `FetchError`s with the lower-level error on `cause`.
 
