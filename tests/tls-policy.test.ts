@@ -311,6 +311,29 @@ describe("crawl(): the tls option threads into the client it creates", () => {
         expect(init.profile).toBe("chrome-140");
     });
 
+    it("does not mutate or freeze the caller's tls object", async () => {
+        // The crawl-path twin of the createClient pin above. Deliberately
+        // WITHOUT certificateVerification: an in-place "defaulting" mutation
+        // in crawl() (writing a mode into the caller's object) or a defensive
+        // freeze must be caught here, not just a deep copy.
+        const policy: TlsPolicy = {
+            certificatePolicy: { allowSelfSigned: true },
+            trustAnchors: [ANCHOR],
+        };
+        const before = structuredClone(policy);
+        const results = await crawl(["https://example.com/a"], { tls: policy });
+        expect(results[0]?.ok).toBe(true);
+        expect(policy).toEqual(before);
+        expect(Object.isFrozen(policy)).toBe(false);
+        expect(Object.isFrozen(policy.certificatePolicy)).toBe(false);
+        expect(Object.isFrozen(policy.trustAnchors)).toBe(false);
+        expect("certificateVerification" in policy).toBe(false);
+        // The caller's object is what reached the stack, by identity, with the
+        // anchors array's identity intact.
+        expect(captured[0]!.raw.tls).toBe(policy);
+        expect(captured[0]!.raw.tls?.trustAnchors).toEqual([ANCHOR]);
+    });
+
     it("tls survives alongside profile and the experimental http3 option", async () => {
         const policy: TlsPolicy = { certificateVerification: "chrome" };
         // The http3 factory throws synchronously → fetchHttp3 records

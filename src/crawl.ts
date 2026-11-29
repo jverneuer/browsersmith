@@ -94,7 +94,8 @@ export interface CrawlOptions {
      * `FetchConfigError` out of `crawl()` before any request starts. The
      * policy applies to the default TCP + TLS path only — the experimental
      * {@link CrawlOptions.http3} path drives `connectQuic` directly and
-     * performs no certificate verification.
+     * performs no certificate-path validation (tracked in
+     * jverneuer/browsercore-quic#72).
      *
      * Defaults to `undefined` — no certificate-path validation: the hostname
      * check plus the signature-algorithm sweep, exactly as without the
