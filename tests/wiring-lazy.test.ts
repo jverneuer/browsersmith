@@ -65,11 +65,12 @@ import {
     nodeUdp,
     noOpTelemetry,
     platform,
+    systemTrustAnchors,
 } from "../src/wiring.js";
 
 describe("wiring — lazy default platform", () => {
     it("exposes every bundle as a getter (the lazy mechanism, not a data property)", () => {
-        for (const bundle of ["network", "crypto", "compression", "events", "telemetry", "time"] as const) {
+        for (const bundle of ["network", "crypto", "compression", "events", "telemetry", "time", "trust"] as const) {
             const descriptor = Object.getOwnPropertyDescriptor(platform, bundle);
             expect(descriptor, `platform.${bundle} must exist`).toBeDefined();
             expect(typeof descriptor?.get, `platform.${bundle} must be an accessor`).toBe("function");
@@ -84,6 +85,7 @@ describe("wiring — lazy default platform", () => {
         expect(platform.events).toBe(platform.events);
         expect(platform.telemetry).toBe(platform.telemetry);
         expect(platform.time).toBe(platform.time);
+        expect(platform.trust).toBe(platform.trust);
     });
 
     it("the getters forward to the default Node adapters", () => {
@@ -95,6 +97,10 @@ describe("wiring — lazy default platform", () => {
         expect(platform.events).toBe(nodeEventProvider);
         expect(platform.telemetry).toBe(noOpTelemetry);
         expect(platform.time).toBe(nodeTime);
+        // The trust bundle forwards too — asserted on the function REFERENCE,
+        // deliberately without calling rootStore() here: the store-read count
+        // must stay untouched for the defers proofs below.
+        expect(platform.trust.rootStore).toBe(systemTrustAnchors);
     });
 
     it("bundle reads are stable across accesses (same object back)", () => {
@@ -116,6 +122,7 @@ const LAZY_BUNDLES = [
     "events",
     "telemetry",
     "time",
+    "trust",
 ] as const;
 
 type LazyBundle = (typeof LAZY_BUNDLES)[number];
@@ -202,5 +209,20 @@ describe("wiring — systemTrustAnchors defers the Node root store", () => {
         expect(rootStoreReads.count, "the first call must read the root store exactly once").toBe(1);
         expect(entry.systemTrustAnchors()).toBe(anchors);
         expect(rootStoreReads.count, "memoization must not re-read the root store").toBe(1);
+    });
+
+    it("the platform's trust bundle rides the memoized adapter: reading it, and calling rootStore(), reads the store no further", () => {
+        // Runs AFTER the test above memoized the store (count = 1). Assembling
+        // the platform (the trust getter forwards to createPlatform()) must
+        // not read `rootCertificates` — the bundle holds the adapter
+        // REFERENCE until first use — and rootStore() must hit the memoized
+        // array, not the Node store a second time.
+        const readsBefore = rootStoreReads.count;
+        const bundle = platform.trust;
+        expect(rootStoreReads.count).toBe(readsBefore);
+        const store = bundle.rootStore();
+        expect(store.length).toBeGreaterThan(0);
+        expect(store).toBe(systemTrustAnchors());
+        expect(rootStoreReads.count, "the platform slot must ride the memoized store").toBe(readsBefore);
     });
 });

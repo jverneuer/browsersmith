@@ -260,6 +260,7 @@ interface Platform {
     readonly events?: EventProvider;    // EventTarget-backed emitter
     readonly telemetry?: Telemetry;     // logger + tracer + metrics
     readonly time?: Time;               // Time ≡ Clock (the canonical time contract)
+    readonly trust?: Trust;             // rootStore() — the runtime's root store (raw DER)
 }
 ```
 
@@ -272,6 +273,19 @@ Workers/edge don't pay for Node adapters they never touch, and bundlers can
 tree-shake the assembly (and the adapters behind it) when nothing reads it.
 The `nodeEventProvider` singleton is lazy the same way: no `EventEmitter`
 until the first call.
+
+### The platform's root store
+
+The platform exposes the runtime's root store through `trust.rootStore()`: a
+frozen array of raw DER root certificates, served from the same lazy,
+memoized `systemTrustAnchors()` adapter (the default `createPlatform()` call
+reuses it; a `trust: { rootStore }` option replaces it wholesale). The store
+is the runtime's own root program — Node's bundled Mozilla store plus any
+`NODE_EXTRA_CA_CERTS` additions — not Chrome's. Certificate verification
+policy lives in `@browsercore/tls`; browsersmith applies no verification
+policy of its own (tracked in [#84](https://github.com/jverneuer/browsersmith/issues/84)),
+so connections stay hostname-only unless a caller hands anchor bytes to the
+stack explicitly via the `trustAnchors` option.
 
 ### `browsersmith/core`, the runtime-free entry
 
@@ -334,7 +348,7 @@ the bundle entirely.
 | Service | Node adapter | Contract |
 |---------|-------------|----------|
 | **network** | `network/node/{net,dns,udp}.ts` | `Network { tcp, dns, udp: UdpSocketFactory }` |
-| **trust anchors** | `network/node/trust-anchors.ts` (`systemTrustAnchors`, lazy + memoized) | — (DER roots for the `trustAnchors` option: Node's bundled Mozilla store + `NODE_EXTRA_CA_CERTS`) |
+| **trust** | `network/node/trust-anchors.ts` (`systemTrustAnchors`, lazy + memoized) | `Trust { rootStore }` — DER roots (Node's bundled Mozilla store + `NODE_EXTRA_CA_CERTS`) for the `trustAnchors` option and `platform.trust` |
 | **crypto** | `crypto/node/node-crypto-provider.ts` | `Crypto { provider }` |
 | **compression** | `compression/node/compression.ts` | `Compression` |
 | **events** | `events/node/event-provider.ts` (lazy singleton) | `EventProvider` |

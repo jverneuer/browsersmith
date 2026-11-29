@@ -12,7 +12,7 @@
  * via {@link createPlatform} with mock adapters.
  */
 
-import { createPlatform, type CompletePlatform, type PlatformOptions } from "./platform/index.js";
+import { createPlatform, type AssembledPlatform, type PlatformOptions } from "./platform/index.js";
 import {
     cipherSuiteToAead as tlsCipherSuiteToAead,
     generateKeyShares as tlsGenerateKeyShares,
@@ -30,9 +30,9 @@ export type { PlatformOptions };
  * Module-scope `let` (not a top-level `const` construction) so that merely
  * importing this module performs zero adapter work.
  */
-let defaultPlatform: CompletePlatform | undefined;
+let defaultPlatform: AssembledPlatform | undefined;
 
-function defaultPlatformInstance(): CompletePlatform {
+function defaultPlatformInstance(): AssembledPlatform {
     defaultPlatform ??= createPlatform();
     return defaultPlatform;
 }
@@ -51,7 +51,7 @@ function defaultPlatformInstance(): CompletePlatform {
  * memoized instance built on FIRST access — `import { platform }` keeps
  * working unchanged, but importing the module alone is free.
  */
-export const platform: CompletePlatform = {
+export const platform: AssembledPlatform = {
     get network() {
         return defaultPlatformInstance().network;
     },
@@ -69,6 +69,9 @@ export const platform: CompletePlatform = {
     },
     get time() {
         return defaultPlatformInstance().time;
+    },
+    get trust() {
+        return defaultPlatformInstance().trust;
     },
 };
 

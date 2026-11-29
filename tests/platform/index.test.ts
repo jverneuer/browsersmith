@@ -6,12 +6,16 @@
  * wires every default adapter correctly and that partial overrides compose
  * without clobbering untouched fields.
  *
- * The 6 platform surfaces are:
- *   network (tcp, dns, udp), crypto, compression, events, telemetry, time.
+ * The 7 platform surfaces are:
+ *   network (tcp, dns, udp), crypto, compression, events, telemetry, time,
+ *   trust (the runtime root store — detailed proofs in trust.test.ts).
  */
 
+import { readFileSync } from "node:fs";
 import { describe, it, expect } from "vitest";
+import { pemToDer } from "@browsercore/tls";
 import { createPlatform } from "../../src/platform/index.js";
+import { systemTrustAnchors } from "../../src/platform/network/node/index.js";
 import {
     nodeNet,
     nodeDns,
@@ -87,8 +91,11 @@ const mockEvents: EventProvider = {
 // Tests
 // ---------------------------------------------------------------------------
 
+/** The fixture root store injected in place of the Node store. */
+const FIXTURE_ROOT_PEM = readFileSync(new URL("../fixtures/tls-chains/root.pem", import.meta.url), "utf8");
+
 describe("createPlatform", () => {
-    it("populates all 6 platform surfaces by default", () => {
+    it("populates all 7 platform surfaces by default", () => {
         const platform = createPlatform();
 
         expect(platform.network).toBeDefined();
@@ -101,6 +108,8 @@ describe("createPlatform", () => {
         expect(platform.events).toBeDefined();
         expect(platform.telemetry).toBeDefined();
         expect(platform.time).toBeDefined();
+        expect(platform.trust).toBeDefined();
+        expect(typeof platform.trust.rootStore).toBe("function");
     });
 
     it("uses the expected singleton for each default adapter", () => {
@@ -114,6 +123,9 @@ describe("createPlatform", () => {
         expect(platform.events).toBe(nodeEventProvider);
         expect(platform.telemetry).toBe(noOpTelemetry);
         expect(platform.time).toBe(nodeTime);
+        // The default trust bundle rides the SAME memoized adapter — proven by
+        // function-reference identity, without reading the root store.
+        expect(platform.trust.rootStore).toBe(systemTrustAnchors);
     });
 
     it("overrides network.tcp while keeping other network adapters default", () => {
@@ -141,6 +153,27 @@ describe("createPlatform", () => {
         expect(platform.compression).toBe(nodeCompression);
         expect(platform.events).toBe(nodeEventProvider);
         expect(platform.telemetry).toBe(noOpTelemetry);
+    });
+
+    it("overrides trust with a fixture root store while keeping every other surface default", () => {
+        const fixtureRootDer = pemToDer(FIXTURE_ROOT_PEM);
+        const fixtureRoot: () => readonly Uint8Array[] = () => [fixtureRootDer];
+        const platform = createPlatform({ trust: { rootStore: fixtureRoot } });
+
+        // The override REPLACES the default adapter (identity, not a merge).
+        expect(platform.trust.rootStore).toBe(fixtureRoot);
+        const store = platform.trust.rootStore();
+        expect(store.length).toBe(1);
+        expect(Buffer.from(store[0]!).equals(Buffer.from(fixtureRootDer))).toBe(true);
+        // Untouched surfaces remain the default singletons.
+        expect(platform.network.tcp).toBe(nodeNet);
+        expect(platform.network.dns).toBe(nodeDns);
+        expect(platform.network.udp).toBe(nodeUdp);
+        expect(platform.crypto.provider).toBe(nodeCryptoProvider);
+        expect(platform.compression).toBe(nodeCompression);
+        expect(platform.events).toBe(nodeEventProvider);
+        expect(platform.telemetry).toBe(noOpTelemetry);
+        expect(platform.time).toBe(nodeTime);
     });
 
     it("overrides telemetry while keeping every other surface default", () => {

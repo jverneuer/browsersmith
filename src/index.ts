@@ -150,7 +150,7 @@ export { crawl, type CrawlOptions, type CrawlResult } from "./crawl.js";
 // Platform is LAZY (assembled on first bundle access — see wiring.ts); tests
 // and custom runtimes build their own via createPlatform().
 export { platform, createPlatform, createTlsHandshakeEngine, defaultTlsHandshakeEngine } from "./wiring.js";
-export type { Platform, PlatformOptions, CompletePlatform } from "./platform/index.js";
+export type { Platform, PlatformOptions, CompletePlatform, AssembledPlatform } from "./platform/index.js";
 
 // TLS handshake engine injection — the @browsercore/tls-backed implementation
 // of the contracts `TlsHandshakeEngine`, passed explicitly at every connectQuic
