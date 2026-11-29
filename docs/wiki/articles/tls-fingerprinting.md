@@ -3,10 +3,13 @@
 browsercore's TLS layer (`@browsercore/tls`) constructs a ClientHello that
 matches the target browser profile's capture parity, pinned from two
 complementary sources of truth. (1) **Hash-level, from a real browser**:
-`tests/fingerprint-computation.test.ts` pins the JA4 (`t13d1516h2_8daaf6152771_d8a2da3f94cd`),
-the JA3 normalized extension set, and the Akamai HTTP/2 fingerprint
-(`1:65536;2:0;4:6291456;6:262144|15663105|0|m,a,s,p`) against values captured
-from a real Chrome 146 (2026-10-31, via browserleaks). (2) **Byte-level, for
+`tests/fingerprint-computation.test.ts` pins the JA4 (`t13d1516h2_8daaf6152771_d8a2da3f94cd`)
+and the JA3 normalized extension set, and `tests/impersonation-config.test.ts`
+pins the Akamai HTTP/2 fingerprint components — the SETTINGS order
+(`[1, 2, 4, 6]`), the connection WINDOW_UPDATE (15663105), and the pseudo-header
+order (`m,a,s,p`) — against values captured from a real Chrome 146
+(2026-10-31, via browserleaks); the full Akamai string reads
+`1:65536;2:0;4:6291456;6:262144|15663105|0|m,a,s,p`. (2) **Byte-level, for
 the pieces with no randomised fields**: HTTP/2 SETTINGS byte-compare exactly
 against the real 33-byte chrome-140 SETTINGS capture shipped in the published
 `@browsercore/testing` package. The ClientHello itself is hash-pinned, not
@@ -55,7 +58,7 @@ export type CipherSuite =
     | "TLS_CHACHA20_POLY1305_SHA256" // 0x1303
     | "TLS_AES_128_CCM_SHA256"   // 0x1304
     | "TLS_GREASE_RESERVED_0"    // GREASE placeholder
-    // …plus the ECDHE/RSA AES-GCM, ChaCha20 and CBC suite literals (26 total).
+    // …plus the ECDHE/RSA AES-GCM, ChaCha20 and CBC suite literals (28 total, incl. the GREASE placeholder).
 
 export type NamedGroup =
     | "secp256r1" | "secp384r1" | "secp521r1" | "x25519" | "x448"

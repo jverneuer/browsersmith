@@ -87,7 +87,7 @@ export async function handler(event: Event) {
 
 ## HTTP/3 caveat
 
-HTTP/3 over QUIC runs over UDP. **AWS Lambda does not support UDP egress** — Lambda only allows TCP outbound connections. So `crawl({ http3: factory })`, `connectQuic()`, and `connectHttp3()` all fail at runtime in Lambda: the UDP socket bind fails on the sandboxed network namespace. Verify against current AWS docs before relying on this, but lean toward "does not work" until AWS ships UDP egress generally.
+HTTP/3 over QUIC runs over UDP. **AWS Lambda does not support UDP egress** — Lambda only allows TCP outbound connections. So `crawl(urls, { http3: factory })`, `connectQuic()`, and `connectHttp3()` all fail at runtime in Lambda: the UDP socket bind fails on the sandboxed network namespace. Verify against current AWS docs before relying on this, but lean toward "does not work" until AWS ships UDP egress generally.
 
 The default path — `fetch()` and `createClient().fetch()` — is TCP + TLS + HTTP/1.1|HTTP/2 (ALPN-negotiated), and works as-is in Lambda with no code changes. If you genuinely need HTTP/3, run on a runtime that supports UDP egress: EC2, ECS, EKS, or a container on Fargate. See [architecture.md](./architecture.md) for how the HTTP/3 path is structured and why it is a separate code path from default `fetch()`.
 

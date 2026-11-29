@@ -27,16 +27,19 @@ numeric identifiers (RFC 9113 §6.5.1):
 
 | Profile field | Wire id | Chrome 140 | Firefox 128 | Safari 17 |
 | --- | --- | --- | --- | --- |
-| `headerTableSize` | `0x1` (HEADER_TABLE_SIZE) | 65536 | 65536 | 65536 |
+| `headerTableSize` | `0x1` (HEADER_TABLE_SIZE) | 65536 | 65536 | not sent |
 | `enablePush` | `0x2` (ENABLE_PUSH) | false (0) | false (0) | false (0) |
 | `maxConcurrentStreams` | `0x3` (MAX_CONCURRENT_STREAMS) | not sent | not sent | 100 |
 | `initialWindowSize` | `0x4` (INITIAL_WINDOW_SIZE) | 6291456 | 131072 | 4194304 |
-| `maxFrameSize` | `0x5` (MAX_FRAME_SIZE) | not sent | 16384 | 16384 |
+| `maxFrameSize` | `0x5` (MAX_FRAME_SIZE) | not sent | 16384 | not sent |
 
 Chrome (and Edge) deliberately omit MAX_CONCURRENT_STREAMS and MAX_FRAME_SIZE —
 16384 is the RFC 9113 default, so advertising it would diverge from the real
 chrome-140 SETTINGS frame (`1:65536;2:0;4:6291456;6:262144`). Firefox sends
 MAX_FRAME_SIZE but never MAX_CONCURRENT_STREAMS (firefox-133 oracle capture).
+Safari sends the smallest frame: only ENABLE_PUSH, INITIAL_WINDOW_SIZE and
+MAX_CONCURRENT_STREAMS (ids 2, 4, 3 on 17.x; plus 8/9 on 18.x) — no
+HEADER_TABLE_SIZE, no MAX_FRAME_SIZE.
 
 The mapping lives in `profileHttp2Settings()` — the profile uses the human-readable
 `Http2Settings` names; the wire uses the numeric keys from the `Http2Settings`

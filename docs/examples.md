@@ -165,7 +165,7 @@ function makeDatagramTransport(host: string, port: number): DatagramTransport {
 }
 
 // EXPERIMENTAL: one fresh QUIC + HTTP/3 connection per URL.
-// No pooling, no cookie-jar coordination across the HTTP/3 path yet.
+// No pooling, no cookie-jar coordination across the HTTP/3 path.
 const results = await crawl(["https://example.com/"], {
   profile: PROFILES["chrome-140"],
   http3: (host, port) => makeDatagramTransport(host, port),

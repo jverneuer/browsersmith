@@ -10,8 +10,10 @@ Composes independently published `@browsercore/*` packages into a single `fetch(
 whose TLS ClientHello (JA3/JA4), HTTP/2 SETTINGS, and header ordering are driven
 by browser profiles. Fingerprints are pinned at hash level against values
 captured from a real Chrome 146 (`t13d1516h2_8daaf6152771_d8a2da3f94cd` —
-tests/fingerprint-computation.test.ts pins the JA4, the JA3 normalized extension
-set, and the Akamai HTTP/2 fingerprint), and HTTP/2 SETTINGS byte-compare
+tests/fingerprint-computation.test.ts pins the JA4 and the JA3 normalized
+extension set; tests/impersonation-config.test.ts pins the Akamai HTTP/2
+fingerprint components — SETTINGS order, connection WINDOW_UPDATE,
+pseudo-header order), and HTTP/2 SETTINGS byte-compare
 exactly against the real chrome-140 SETTINGS capture shipped in the published
 `@browsercore/testing` package (SETTINGS have no randomised fields). The
 emitted extension order is Chrome's canonical pre-permutation order; Chrome

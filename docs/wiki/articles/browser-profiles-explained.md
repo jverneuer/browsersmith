@@ -135,8 +135,10 @@ your own captures.
 
 - [TLS fingerprinting & JA3/JA4](tls-fingerprinting.md) — what the TLS layer
   actually does with the `TlsProfile`.
-- [HTTP fingerprinting](http-fingerprinting.md) — how `Http2Profile` and
-  `Http1Profile` become a SETTINGS frame and a header order.
-- [Custom profiles](custom-profiles.md) — building and validating your own.
-- [Profile reference](profile-reference.md) — a compact table of every
+- [HTTP/2 details](http2-details.md) and [HTTP/1.1 details](http1-details.md) —
+  how `Http2Profile` and `Http1Profile` become a SETTINGS frame and a header
+  order.
+- [Custom profiles](../../profiles.md#registering-your-own-profile) — building
+  and validating your own.
+- [Profile registry](../../profiles.md#profiles-that-ship-in-the-box) — every
   built-in profile.

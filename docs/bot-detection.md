@@ -20,7 +20,7 @@ Legend: *primary* = the detector's main signal · *secondary* = checked as corro
 
 ## Layer map: which browsersmith layer controls which signal
 
-Every fingerprint signal in the matrix has a single owning `@browsercore/*` layer and a single owning config field. When a detector blocks you, the layer map tells you which knob to turn. See [architecture.md#where-the-fingerprint-lives](./architecture.md#where-the-fingerprint-lives) for the deeper stack walk. The HTTP/3 row is experimental — opt-in via `crawl({ http3: factory })`, one fresh connection per URL, no cookie-jar coordination with the h2 path. If a detector is HTTP/3-only, browsersmith's HTTP/3 path probably won't fool it.
+Every fingerprint signal in the matrix has a single owning `@browsercore/*` layer and a single owning config field. When a detector blocks you, the layer map tells you which knob to turn. See [architecture.md#where-the-fingerprint-lives](./architecture.md#where-the-fingerprint-lives) for the deeper stack walk. The HTTP/3 row is experimental — opt-in via `crawl(urls, { http3: factory })`, one fresh connection per URL, no cookie-jar coordination with the h2 path. If a detector is HTTP/3-only, browsersmith's HTTP/3 path probably won't fool it.
 
 | Fingerprint signal | `@browsercore/*` layer | Config field |
 |---|---|---|
@@ -28,7 +28,7 @@ Every fingerprint signal in the matrix has a single owning `@browsercore/*` laye
 | HTTP/2 SETTINGS + window sizes | `@browsercore/http2` | `BrowserProfile.http2.settings` (caller-supplied `Http2SettingsMap`) |
 | HTTP/2 pseudo-header order | `@browsercore/http2` | `BrowserProfile.http2.pseudoHeaderOrder` (chrome-140 pins `:method :authority :scheme :path`) |
 | HTTP/1.1 header order | `@browsercore/http1` | `BrowserProfile.http1.headerOrder` |
-| HTTP/3 frames + QPACK | `@browsercore/http3` (+ `@browsercore/quic`) | Opt-in via `crawl({ http3: factory })` |
+| HTTP/3 frames + QPACK | `@browsercore/http3` (+ `@browsercore/quic`) | Opt-in via `crawl(urls, { http3: factory })` |
 | Cookies + session continuity | `@browsercore/cookies` | `createClient({ cookieJar })` |
 
 ## Cloudflare

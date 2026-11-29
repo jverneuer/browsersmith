@@ -99,6 +99,8 @@ const quic = await connectQuic({
 const http3 = await connectHttp3({ quic, events: platform.events, clock: platform.time });
 const res = await http3.request({
   method: "GET", scheme: "https", authority: "cloudflare.com", path: "/",
+  headers: new Map<string, string>(),
+  body: undefined,
 });
 ```
 

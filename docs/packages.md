@@ -58,7 +58,7 @@ Eight protocol-level building blocks. None depend on `fetch` or `browsersmith`; 
 
 **Responsibility:** HTTP/1.1 request-line + header serialization with explicit, load-bearing header ordering — the part of the fingerprint that HTTP/1.1-only targets actually check.
 
-**Depends on:** `contracts`, `transport`, `compression`.
+**Depends on:** `contracts`, `transport`.
 
 **Public API highlights:** `connectHttp1()`, `serializeRequest()`, `parseResponse()`, `CookieInterceptor` seam, typed error family (`ResponseTruncatedError`, `ConnectionClosedError`, …).
 
@@ -92,13 +92,13 @@ Eight protocol-level building blocks. None depend on `fetch` or `browsersmith`; 
 
 ### `@browsercore/http3` [![npm](https://img.shields.io/npm/v/@browsercore/http3)](https://www.npmjs.com/package/@browsercore/http3)
 
-**Responsibility:** HTTP/3 framing + QPACK (the HTTP/2 HPACK analog) over `@browsercore/quic`. Experimental — the fetch-level integration is opt-in via `crawl({ http3 })` and is not wired into `fetch()` itself.
+**Responsibility:** HTTP/3 framing + QPACK (the HTTP/2 HPACK analog) over `@browsercore/quic`. Experimental — the fetch-level integration is opt-in via `crawl(urls, { http3 })` and is not wired into `fetch()` itself.
 
-**Depends on:** `contracts`, `quic`, `transport`.
+**Depends on:** `contracts` (option validation via `zod`).
 
 **Public API highlights:** `connectHttp3()`, `Http3Connection`, `Http3Request`, `Http3Response`, `Http3Error` family (`QpackDecodeError`, `SettingsAckTimeoutError`, `GoawayReceivedError`, …).
 
-**Install standalone when:** you want HTTP/3 today — the opt-in `crawl({ http3 })` path is the fetch-level integration.
+**Install standalone when:** you want HTTP/3 today — the opt-in `crawl(urls, { http3 })` path is the fetch-level integration.
 
 **Repo:** [github.com/jverneuer/browsercore-http3](https://github.com/jverneuer/browsercore-http3)
 
@@ -150,7 +150,7 @@ Three packages that don't ship protocol logic but support the ecosystem — dev 
 
 **Responsibility:** Shared dev tooling — `tsconfig.base.json` (strict, `exactOptionalPropertyTypes`, `noUncheckedIndexedAccess`, `verbatimModuleSyntax`, `isolatedModules`), `oxlint` base config, `vitest` config factory, the `coverage-md` COVERAGE.md generator.
 
-**Depends on:** none — devDep everywhere.
+**Depends on:** optional tooling backends (`zod`, `@xenova/transformers`, `@tursodatabase/database`) — consumed as a devDependency everywhere.
 
 **Public API highlights:** `tsconfig.base.json`, `oxlint` base config, `definePackageConfig({ name })` vitest factory, `coverage-md` bin.
 
@@ -162,7 +162,7 @@ Three packages that don't ship protocol logic but support the ecosystem — dev 
 
 **Responsibility:** Golden packet capture fixtures plus the load/compare helpers around them. The captures checked into browsersmith's own `testing/captures/` for chrome-140/firefox-128 are **synthetic stubs** (96-byte ClientHello fixtures with sequential filler `client_random`, 2 cipher suites, no GREASE/key share; a 21-byte SETTINGS stub) — not recordings of a browser. The published `@browsercore/testing` npm package additionally carries real captures under its `captures/` directory: curl_cffi captures (chrome-131, firefox-133, safari-17) and the real chrome-140 HTTP/2 SETTINGS frame (`1:65536;2:0;4:6291456;6:262144`) that browsersmith's HTTP/2 parity pin compares against. `@browsercore/tls`'s `client-hello-chrome140.test.ts` does not compare capture bytes at all: it pins the chrome-140 profile's cipher-suite wire values, extension order and GREASE generation against a hard-coded config.
 
-**Depends on:** none — captures are static data.
+**Depends on:** the `@browsercore` protocol packages it replays (`fetch`, `tls`, `http1`, `http2`, `crypto`, `cookies`, `profiles`, `contracts`, `transport`, `compression`).
 
 **Public API highlights:** ClientHello + HTTP/2 `SETTINGS` capture fixtures, version-tagged capture metadata, `loadGolden` / `compareAgainstGolden` / `compareBytesWithIgnore` / `computeJa3` / `computeJa4` / `parseClientHello` helpers.
 
@@ -172,9 +172,9 @@ Three packages that don't ship protocol logic but support the ecosystem — dev 
 
 ### `@browsercore/devtools` [![npm](https://img.shields.io/npm/v/@browsercore/devtools)](https://www.npmjs.com/package/@browsercore/devtools)
 
-**Responsibility:** Local request inspector — a small dev server that renders the outgoing ClientHello, HTTP/2 frames, and response headers for a browsersmith fetch in an HTML view. Companion tool, not a runtime dep.
+**Responsibility:** Local request inspector — a small dev server that renders the outgoing ClientHello, HTTP/2 frames, and response headers for a browsersmith fetch in an HTML view. Companion tool, not a runtime dep of the stack.
 
-**Depends on:** none — companion tool.
+**Depends on:** the `@browsercore` packages it inspects (`fetch`, `tls`, `http1`, `http2`, `crypto`, `cookies`, `profiles`, `transport`).
 
 **Public API highlights:** local inspector server, request-diff view, ClientHello + HTTP/2 frame decoder.
 
@@ -186,4 +186,4 @@ Three packages that don't ship protocol logic but support the ecosystem — dev 
 
 For 95% of users, `npm install browsersmith` is the right call — you get the curated `PROFILES` map, the `crawl()` helper, and the full re-export surface in one install. The umbrella holds no protocol logic of its own; it's the Node `Platform` composition root (the adapters in `src/platform/`) plus the curated `PROFILES` const and the `crawl()` helper over `@browsercore/{fetch, profiles, cookies, http3, quic}`. Everything else is transitive.
 
-Reach for a leaf package directly when (a) you're doing security research and only need one protocol layer — `@browsercore/tls` for ClientHello forging, `@browsercore/quic` for Initial-packet fuzzing; (b) you're building a non-fetch HTTP client and want to reuse the TLS / HTTP/2 / cookie-jar primitives; or (c) you want HTTP/3 today — `@browsercore/http3` is currently the only way to drive QUIC through the stack, via `crawl({ http3 })` rather than `fetch()`.
+Reach for a leaf package directly when (a) you're doing security research and only need one protocol layer — `@browsercore/tls` for ClientHello forging, `@browsercore/quic` for Initial-packet fuzzing; (b) you're building a non-fetch HTTP client and want to reuse the TLS / HTTP/2 / cookie-jar primitives; or (c) you want HTTP/3 today — `@browsercore/http3` is currently the only way to drive QUIC through the stack, via `crawl(urls, { http3 })` rather than `fetch()`.

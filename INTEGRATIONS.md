@@ -2,7 +2,7 @@
 
 browsercore is a fetchable transport layer. Its value shows up wherever a tool makes HTTP requests that get blocked, fingerprinted, or challenged by bot-detection systems. This section documents real projects where integrating browsercore provides concrete, specific value — and an honest reckoning with where it doesn't.
 
-All projects below are verified active (commits within the last 12 months unless noted) and their integration sketches use real browsercore API: `createClient`, `fetch`, `crawl`, `PROFILES`, `CHROME_140`, `FIREFOX_128`, `createCookieJar`, `serializeJar`, `deserializeJar`.
+All projects below are verified active (commits within the last 12 months unless noted) and their integration sketches use real browsercore API: `createClient`, `fetch`, `crawl`, `PROFILES`, `createCookieJar`, `serializeJar`, `deserializeJar`.
 
 ---
 

@@ -25,7 +25,7 @@ browsercore (entrypoint — re-exports + crawl helper + PROFILES)
 Dependency direction is strictly downward — a package may only import from
 packages below it. `@browsercore/http3` and `@browsercore/quic` are re-exported
 from the entrypoint and reachable opt-in (`connectQuic` / `connectHttp3` /
-`crawl({ http3 })`); they are not part of the default ALPN dispatch.
+`crawl(urls, { http3 })`); they are not part of the default ALPN dispatch.
 
 ## The three provider interfaces
 

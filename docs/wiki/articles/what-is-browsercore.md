@@ -81,5 +81,5 @@ cookie persistence, crawling, redirect policies — builds on that foundation.
 ## Where to go next
 
 - [Quickstart](quickstart.md) — make your first request in five minutes.
-- [When to use browsercore vs a real browser](when-to-use-browsercore-vs-a-real-browser.md) — the two-minute rule for choosing this over a full browser.
-- [Honest limitations](honest-limitations.md) — what browsercore cannot do, plainly stated.
+- [When to use browsercore](when-to-use-browsercore.md) — the two-minute rule for choosing this over a full browser.
+- [When not to use browsercore](when-not-to-use-browsercore.md) — what browsercore cannot do, plainly stated.

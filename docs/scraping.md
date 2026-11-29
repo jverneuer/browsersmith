@@ -38,7 +38,7 @@ A cookie jar matters: many targets issue a session cookie on the first request a
 
 ## Walking a sitemap with `crawl()`
 
-`crawl()` is the batteries-included helper: one pooled client walks a URL list, cookies flow between requests, and each result is reported as `ok` / `error` without aborting the batch. Three knobs: `concurrency` (per-host, default 1 = serial), `delayMs` (delay between requests), `cookieJar` (shared across the crawl).
+`crawl()` is the batteries-included helper: one pooled client walks a URL list, cookies flow between requests, and each result is reported as `ok` / `error` without aborting the batch. Three knobs: `concurrency` (global in-flight cap across the whole crawl, default 1 = serial), `delayMs` (delay between requests), `cookieJar` (shared across the crawl).
 
 ```ts
 import { crawl, createCookieJar, PROFILES } from "browsersmith";
@@ -95,7 +95,7 @@ Second, use one jar per target domain when crawling multiple sites in one proces
 
 ## Concurrency and politeness
 
-Higher concurrency = faster crawl, higher block risk. `crawl()` caps concurrency per host, so crawling 5 hosts at `concurrency: 3` means up to 15 in-flight requests total. For most sites, `concurrency: 2-5` with `delayMs: 200-1000` is the polite zone. Honor `Retry-After` on 429 / 503 — bump `delayMs` and back off.
+Higher concurrency = faster crawl, higher block risk. `crawl()` caps TOTAL in-flight requests at `concurrency`, so crawling 5 hosts at `concurrency: 3` means up to 3 in-flight requests, no matter how many hosts are queued. For most sites, `concurrency: 2-5` with `delayMs: 200-1000` is the polite zone. Honor `Retry-After` on 429 / 503 — bump `delayMs` and back off.
 
 Pick one profile per target and stick with it for the session — rotating profiles per request looks like a bot evading detection ([bot-detection.md#patterns-to-avoid](./bot-detection.md#patterns-to-avoid)). And when it's your IP rather than your fingerprint getting flagged, route requests through an HTTP CONNECT or SOCKS5 proxy with the `proxy` option — see [Proxy](../README.md#proxy).
 
@@ -106,7 +106,7 @@ If the target serves a Cloudflare JS challenge, a DataDome captcha, or any clien
 - **Pair browsersmith with a headless browser.** Use `puppeteer-extra` + `puppeteer-extra-plugin-stealth` (or Playwright) for the JS-challenge endpoints, browsersmith for everything else. The two are complementary — stealth patches the JS layer, browsersmith patches the network layer.
 - **Use a captcha-solving service** for the rare request that genuinely needs one.
 
-Be honest about limits: no fingerprint beats every detector. Some targets also do IP reputation, behavioral analysis, or TLS-1.2-only JA3 matching browsersmith doesn't yet cover. See [bot-detection.md](./bot-detection.md) and [comparison.md#when-to-combine](./comparison.md#when-to-combine).
+Be honest about limits: no fingerprint beats every detector. Some targets also do IP reputation, behavioral analysis, or TLS-1.2-only JA3 matching that browsersmith does not cover (TLS 1.2 is tracked upstream in browsercore-tls #59). See [bot-detection.md](./bot-detection.md) and [comparison.md#when-to-combine](./comparison.md#when-to-combine).
 
 ## Composing with scraping frameworks
 

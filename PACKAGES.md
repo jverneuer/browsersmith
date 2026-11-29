@@ -56,7 +56,7 @@ published independently under the `@browsercore/*` scope and composed by the
 ## Dependency direction
 
 ```
-browsersmith  ──►  fetch ──►  tls, http1, http2, cookies, profiles, compression, proxy, transport
+browsersmith  ──►  fetch ──►  tls, http1, http2, cookies, profiles, compression, proxy, transport, crypto, contracts
                        │
                        └──►  http3 ──► quic
                                   └──► tls ──► crypto, transport
