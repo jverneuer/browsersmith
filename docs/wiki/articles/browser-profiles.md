@@ -2,7 +2,7 @@
 
 A **browser profile** is a complete, versioned fingerprint across TLS, HTTP/2,
 and HTTP/1.1. Pick a profile and browsercore reproduces that browser's exact
-wire signals — cipher order, extension order, SETTINGS frame, header order,
+wire signals: cipher order, extension order, SETTINGS frame, header order,
 default headers.
 
 ## The data model
@@ -41,7 +41,7 @@ Registered at module evaluation in `profiles/src/registry.ts` from
 | `chrome-120` | chrome | 120.0.6099.71 | yes | 6291456 | not sent |
 | `chrome-128` | chrome | 128.0.6613.137 | yes | 6291456 | not sent |
 | `chrome-140` | chrome | 140.0.7339.18 | yes | 6291456 | not sent |
-| `firefox-120` | firefox | 120.0 | no | 12582912 | not sent |
+| `firefox-120` | firefox | 120.0 | no | 12582912 | 100 |
 | `firefox-128` | firefox | 128.0 | no | 131072 | not sent |
 | `firefox-135` | firefox | 135.0 | no | 131072 | not sent |
 | `safari-17` | safari | 17.6 | yes | 4194304 | 100 |
@@ -62,7 +62,7 @@ diverge from the real SETTINGS frame).
 - **Safari**: `safari-17`. Distinct cipher order (prioritizes AES-GCM over
   ChaCha20), smaller HTTP/2 SETTINGS window (4194304 vs Chrome's 6291456).
 - **Edge**: `edge-120` / `edge-128`. Chromium-based, so TLS fingerprint is close
-  to Chrome's — differs in the `sec-ch-ua` brand list (includes
+  to Chrome's, differs in the `sec-ch-ua` brand list (includes
   `"Microsoft Edge"`) and user-agent string.
 
 The curated starter constants live in `browsercore/src/profiles.ts`:
@@ -109,5 +109,5 @@ The translation seam is `fetch/src/profile.ts`:
 - `applyHttp1Profile(headers, profile)` → merges default headers (explicit
   headers win).
 
-Invalid values in any profile field throw a `FetchError` at this boundary —
+Invalid values in any profile field throw a `FetchError` at this boundary,
 never deeper in the stack.

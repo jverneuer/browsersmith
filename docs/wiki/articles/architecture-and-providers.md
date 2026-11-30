@@ -2,7 +2,7 @@
 
 The entire browsercore stack is built on **provider interfaces** that decouple
 protocol logic from platform I/O. Protocol packages never import `node:*`
-directly — they depend only on interfaces exported by leaf primitives. This is
+directly: they depend only on interfaces exported by leaf primitives. This is
 what makes TLS fingerprinting possible: the TLS engine consumes an abstract
 `CryptoProvider` and `Transport`, so its ClientHello construction is purely a
 function of profile data, not of any backend implementation.
@@ -22,7 +22,7 @@ browsercore (entrypoint — re-exports + crawl helper + PROFILES)
        └─ @browsercore/compression — gzip/deflate/brotli
 ```
 
-Dependency direction is strictly downward — a package may only import from
+Dependency direction is strictly downward: a package may only import from
 packages below it. `@browsercore/http3` and `@browsercore/quic` are re-exported
 from the entrypoint and reachable opt-in (`connectQuic` / `connectHttp3` /
 `crawl(urls, { http3 })`); they are not part of the default ALPN dispatch.
@@ -54,7 +54,7 @@ export interface CryptoProvider {
 
 `NodeCryptoProvider` (implements `CryptoProvider`) is the `node:crypto`-backed
 implementation; browsersmith exports it as `nodeCryptoProvider` and threads it
-through the Platform — there is no global singleton. `SymmetricCipherId` is the
+through the Platform; there is no global singleton. `SymmetricCipherId` is the
 literal union `"AES-128-GCM" | "AES-256-GCM" | "ChaCha20-Poly1305"`; `HashId` is
 `"SHA-256" | "SHA-384"`; `KeyExchangeId` is `"X25519"`.
 
@@ -77,7 +77,7 @@ export interface CompressionProvider {
 
 `NodeZlibCompressionProvider` is the `node:zlib`-backed implementation;
 browsersmith exports it as `nodeCompression` and threads it through the
-Platform — there is no global singleton. `ContentEncoding` is the literal union
+Platform; there is no global singleton. `ContentEncoding` is the literal union
 `"gzip" | "deflate" | "br" | "identity"`. All operations are synchronous and
 I/O-free, which keeps them unit-testable.
 
@@ -98,9 +98,9 @@ export interface Transport extends EventProvider {
 `TcpTransport` is the `node:net` + `node:dns`-backed implementation; the default
 entrypoint is `connect({ host, port, ... })`. The `TransportOptions` interface
 covers `connectTimeoutMs`, `idleTimeoutMs`, `readTimeoutMs`, `ipv6`, `dnsLookup`
-(custom DNS — e.g. for DoH), `noDelay` (default true), and `localAddress`.
+(custom DNS, e.g. for DoH), `noDelay` (default true), and `localAddress`.
 
-All interfaces use `Uint8Array` exclusively — never Node `Buffer`.
+All interfaces use `Uint8Array` exclusively, never Node `Buffer`.
 Backend-specific error codes (OpenSSL, zlib) are wrapped at the provider
 boundary into typed errors and never leak upward.
 
@@ -133,7 +133,7 @@ protocols offered are `["h2", "http/1.1"]` (`fetch/src/profile.ts`).
 ## Coordinator + pure-function submodules
 
 Stateful connection objects (`TlsConnectionImpl`, `Http2Connection`) are thin
-coordinators — they own mutable state and delegate all computation to focused
+coordinators: they own mutable state and delegate all computation to focused
 submodules (`handshake-driver.ts`, `key-exchange.ts`, `record-layer.ts`). This
 keeps byte-level logic unit-testable in isolation without spinning up a
 connection.
@@ -143,5 +143,5 @@ connection.
 Only `fetch/src/profile.ts` bridges the gap between the data layer
 (string-based profiles) and the protocol layers (literal-union configs).
 `profileToTlsConfig()`, `profileHttp2Settings()`, and `applyHttp1Profile()` are
-the only places that validate and narrow profile data — every invalid value
+the only places that validate and narrow profile data; every invalid value
 surfaces as a `FetchError` here, never deeper.

@@ -3,7 +3,7 @@
 A **profile** is a data object that captures everything a specific browser
 version reveals about itself on the wire. Pick a profile when you call
 `fetch()` or `createClient()` and the stack reproduces that browser profile's
-TLS ClientHello, HTTP/2 SETTINGS frame, and HTTP/1.1 header order —
+TLS ClientHello, HTTP/2 SETTINGS frame, and HTTP/1.1 header order,
 hash-pinned against goldens recorded from a real Chrome 146 (JA4
 `t13d1516h2_8daaf6152771_d8a2da3f94cd`); the extension
 order emitted is Chrome's canonical pre-permutation order, while Chrome
@@ -24,7 +24,7 @@ Two top-level fields, `id` (a branded `ProfileId` like `"chrome-140"`) and
 `tls + http2 + http1` is the complete picture a bot detector sees: miss any
 one of them and the fingerprint does not match the real browser.
 
-The `cipherSuites` array on `TlsProfile` is ordered — that order *is* the
+The `cipherSuites` array on `TlsProfile` is ordered; that order *is* the
 fingerprint. Chrome's list starts with a GREASE placeholder
 (`TLS_GREASE_RESERVED_0`, the `0x?a?a` value from RFC 8701), then the real
 ciphers in a per-release order. Firefox does not use GREASE and orders its
@@ -35,8 +35,8 @@ encoded as data rather than written fresh per request.
 
 `@browsercore/profiles` is a pure-data package: it has no Node built-in
 imports and imports no other `@browsercore/*` package. It only defines *what*
-a fingerprint looks like. The *how* — translating that into ClientHello bytes,
-a SETTINGS frame, or a header line — lives in `@browsercore/tls`,
+a fingerprint looks like. The *how*, translating that into ClientHello bytes,
+a SETTINGS frame, or a header line, lives in `@browsercore/tls`,
 `@browsercore/http2`, and `@browsercore/http1`. Adding a new Chrome version
 means adding a new entry in the profile registry; the protocol implementations
 never change. The same profile works whether the backend is a real TCP socket
@@ -59,8 +59,8 @@ These profiles ship in the registry at module load:
 | `edge-120` | edge | 120.x | yes | 6291456 |
 | `edge-128` | edge | 128.x | yes | 6291456 |
 
-Edge is Chromium-based, so its TLS fingerprint is close to Chrome's — same
-GREASE behavior, same cipher families — but differs in the `sec-ch-ua` brand
+Edge is Chromium-based, so its TLS fingerprint is close to Chrome's: same
+GREASE behavior, same cipher families, but differs in the `sec-ch-ua` brand
 list (which includes "Microsoft Edge") and a slightly different extension
 order.
 
@@ -70,10 +70,10 @@ documents the two starter profiles the examples use:
 ```ts
 import { PROFILES } from "browsersmith";
 
-// The headline Chrome profile — matches Chrome 140 on the wire.
+// The headline Chrome profile: matches Chrome 140 on the wire.
 const chrome: ProfileId = PROFILES["chrome-140"];
 
-// The Firefox profile — use when a target specifically matches Firefox.
+// The Firefox profile: use when a target specifically matches Firefox.
 const firefox: ProfileId = PROFILES["firefox-128"];
 ```
 
@@ -105,7 +105,7 @@ console.log(chrome.http2.settings);   // HTTP/2 SETTINGS values
 
 // Register a private or future profile at runtime. Overwrites any existing
 // profile with the same id. Validation happens at translation time, so an
-// invalid value surfaces as a FetchError on the next request — never as a
+// invalid value surfaces as a FetchError on the next request, never as a
 // silent wire failure.
 registerProfile({
     id: "chrome-141",
@@ -122,7 +122,7 @@ passing an untrusted string where only a registered id belongs.
 
 ## Choosing a profile
 
-Use the most recent Chrome (`chrome-140`) unless you have a reason not to —
+Use the most recent Chrome (`chrome-140`) unless you have a reason not to;
 it is the headline profile the examples and the e2e suite verify. Switch to
 `firefox-128` when a target specifically fingerprint-matches Firefox (rare,
 but it happens with per-browser rule sets). Use `safari-17` or `edge-120` when
@@ -133,12 +133,12 @@ your own captures.
 
 ## Where to go next
 
-- [TLS fingerprinting & JA3/JA4](tls-fingerprinting.md) — what the TLS layer
+- [TLS fingerprinting & JA3/JA4](tls-fingerprinting.md): what the TLS layer
   actually does with the `TlsProfile`.
-- [HTTP/2 details](http2-details.md) and [HTTP/1.1 details](http1-details.md) —
+- [HTTP/2 details](http2-details.md) and [HTTP/1.1 details](http1-details.md):
   how `Http2Profile` and `Http1Profile` become a SETTINGS frame and a header
   order.
-- [Custom profiles](../../profiles.md#registering-your-own-profile) — building
+- [Custom profiles](../../profiles.md#registering-your-own-profile): building
   and validating your own.
-- [Profile registry](../../profiles.md#profiles-that-ship-in-the-box) — every
+- [Profile registry](../../profiles.md#profiles-that-ship-in-the-box): every
   built-in profile.

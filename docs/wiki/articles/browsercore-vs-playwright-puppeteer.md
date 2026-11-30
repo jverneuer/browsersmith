@@ -1,6 +1,6 @@
 # browsercore vs Playwright / Puppeteer
 
-Playwright and Puppeteer are full browser automation frameworks — they drive a
+Playwright and Puppeteer are full browser automation frameworks: they drive a
 real Chromium, Firefox, or WebKit instance with a JavaScript engine, DOM,
 layout, compositor, and event system. browsercore is not a browser. It is a
 networking client that reproduces a browser's TLS and HTTP fingerprints at the
@@ -16,7 +16,7 @@ what the target site requires.
 | **DOM / rendering** | None | Full layout, paint, compositor |
 | **Screenshots** | No | Yes |
 | **User interaction** | No | Click, type, scroll, drag, focus |
-| **TLS fingerprint (JA3/JA4)** | Matches the chosen profile's canonical form — JA4 hash-pinned against real-Chrome goldens (Chrome itself permutes extension order per connection) | Whatever the bundled browser emits (real, but tied to that browser binary) |
+| **TLS fingerprint (JA3/JA4)** | Matches the chosen profile's canonical form, JA4 hash-pinned against real-Chrome goldens (Chrome itself permutes extension order per connection) | Whatever the bundled browser emits (real, but tied to that browser binary) |
 | **HTTP/2 SETTINGS** | Profile-seeded, version-specific | Real browser defaults |
 | **Header ordering** | Profile-enforced | Real browser defaults |
 | **Memory per instance** | Negligible (one Node process) | ~50–200 MB per browser |
@@ -36,7 +36,7 @@ and the content you want arrives in the initial HTML. Typical cases:
 - **Bot-detection evasion keyed on network signals.** If the detector checks
   JA3/JA4, HTTP/2 SETTINGS, or header order and nothing else, browsercore passes
   with a fraction of the resource cost. See
-  [`examples/defeat-bot-detection.ts`](../../examples/defeat-bot-detection.ts).
+  [`examples/defeat-bot-detection.ts`](../../../examples/defeat-bot-detection.ts).
 - **CI smoke tests.** Verifying that an endpoint returns the right status code
   and headers with a browser-accurate request is a single `npm install` and a
   `fetch()` call. No browser download, no `npx playwright install`, no
@@ -53,7 +53,7 @@ fingerprinting:
 - **JavaScript challenges.** Cloudflare Turnstile, reCAPTCHA, proof-of-work
   challenges, and any behavior computed in JS are invisible to browsercore.
 - **Visual verification.** Screenshots, visual regression testing, layout
-  assertions — all require a compositor.
+  assertions, all require a compositor.
 - **Logged-in sessions you already have.** Playwright can load a saved
   `storageState` or attach to a profile with cookies, localStorage, and session
   already present from manual login.
@@ -61,13 +61,13 @@ fingerprinting:
 ## The honest middle ground
 
 Headless browsers are not a silver bullet against bot detection either. A
-headless instance often leaks telltales — `navigator.webdriver === true`,
+headless instance often leaks telltales (`navigator.webdriver === true`,
 missing fonts, missing WebGLRenderer strings, absent `chrome.runtime`, a
-headless user-agent unless overridden. Evading those requires additional
+headless user-agent unless overridden). Evading those requires additional
 patching (e.g. `puppeteer-extra-plugin-stealth`), which itself is an arms race.
 
 browsercore has no JavaScript environment to leak. It cannot solve a JavaScript
-challenge — but a JavaScript challenge solver cannot claim to be a lightweight
+challenge, but a JavaScript challenge solver cannot claim to be a lightweight
 networking client. Each tool is honest about what it is.
 
 ## TL;DR

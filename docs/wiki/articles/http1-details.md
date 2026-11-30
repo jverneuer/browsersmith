@@ -4,10 +4,10 @@
 It serializes requests, parses responses, and manages the HTTP/1.1 protocol
 state machine: keep-alive, chunked transfer-encoding, content-encoding
 decompression, redirect following, and a cookie-header integration seam. It
-knows nothing about TLS or TCP — it composes over `@browsercore/transport` and
+knows nothing about TLS or TCP: it composes over `@browsercore/transport` and
 `@browsercore/compression`.
 
-## Header ordering — profile-enforced
+## Header ordering: profile-enforced
 
 HTTP/1.1 header order is a fingerprint signal. `fetch/src/profile.ts` applies
 profile defaults via `applyHttp1Profile()`:
@@ -49,7 +49,7 @@ The profile also supplies default header values. Chrome 140 sends:
 ```
 sec-ch-ua: "Chromium";v="140", "Not=A?Brand";v="24", "Google Chrome";v="140"
 sec-ch-ua-mobile: ?0
-sec-ch-ua-platform: "MacOS"
+sec-ch-ua-platform: "macOS"
 user-agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 ...
 ```
 
@@ -84,10 +84,10 @@ export interface HttpResponse {
 ```
 
 `serializeRequest()` in `http1/src/message.ts` turns an `HttpRequest` into wire
-bytes. `parseResponse()` is the inverse — it returns the response plus the
+bytes. `parseResponse()` is the inverse: it returns the response plus the
 bytes consumed so the caller can detect pipelining / keep-alive boundaries.
 
-## Decompression — browser-tolerant deflate
+## Decompression: browser-tolerant deflate
 
 `http1/src/decompress.ts` (`decompressBody`) decodes per `content-encoding`.
 The `deflate` case is the notable one: it tries the RFC-mandated zlib-wrapped
@@ -97,10 +97,10 @@ the compression layer handles (`gzip`, `deflate`, `br`, `identity`).
 
 ## Redirect handling
 
-`http1/src/redirect.ts` exports a standalone `followRedirects()` helper —
+`http1/src/redirect.ts` exports a standalone `followRedirects()` helper;
 `Http1Connection` itself does **not** auto-follow redirects. `isRecognizedStatus`
 matches 3xx codes; `resolveRedirectUrl()` resolves relative `Location` URLs.
-`RedirectLimitError` fires when the chain exceeds `maxRedirects` (default 10,
+`RedirectLimitError` fires when the chain exceeds `maxRedirects` (default 20,
 carries the `trail` of visited URLs).
 
 The `fetch` layer wraps this: `fetch/src/client.ts` follows redirects itself,
@@ -109,7 +109,7 @@ method was HEAD or GET (RFC 7231 §6.4.4).
 
 ## Cookie interceptor seam
 
-`http1/src/types.ts` defines a `CookieInterceptor` — http1 performs no cookie
+`http1/src/types.ts` defines a `CookieInterceptor`: http1 performs no cookie
 storage of its own. The caller (the fetch layer) supplies `addCookies(url)`
 and `storeCookies(url, setCookieHeaders)`. This is the seam that wires the
 cookie jar to requests/responses.
@@ -132,5 +132,5 @@ export type Http1CloseReason =
 ```
 
 `Http1ConnectionId` is a branded string. The connection is strictly
-request/response — no server push, no multiplexing. Connection reuse is owned by
+request/response: no server push, no multiplexing. Connection reuse is owned by
 the fetch layer's pool, not by http1 itself.

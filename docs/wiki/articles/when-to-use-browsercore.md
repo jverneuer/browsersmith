@@ -7,7 +7,7 @@ concrete explanation of why browsercore fits and why a full browser is
 overkill.
 
 If your use case is not on this list, read
-[When NOT to Use browsercore](when-not-to-use-browsercore.md) — being honest
+[When NOT to Use browsercore](when-not-to-use-browsercore.md), being honest
 about limitations is more useful than overselling.
 
 ---
@@ -32,12 +32,12 @@ contains the data you need.
 ## 2. Bot-detection evasion where the detector keys on network signals
 
 **The scenario:** Target sites that fingerprint via JA3/JA4 TLS hash, HTTP/2
-SETTINGS, or header order — rather than JavaScript challenges.
+SETTINGS, or header order, rather than JavaScript challenges.
 
 **Why browsercore fits:** This is the exact problem browsercore was built to
 solve. Its TLS ClientHello, ALPN, HTTP/2 SETTINGS, and header ordering mirror the
 Chrome / Firefox profile, hash-pinned against goldens recorded from a real
-Chrome 146 (JA4 `t13d1516h2_8daaf6152771_d8a2da3f94cd`) — the in-repo
+Chrome 146 (JA4 `t13d1516h2_8daaf6152771_d8a2da3f94cd`), the in-repo
 `testing/captures/` files are synthetic structural fixtures, not browser
 recordings. The e2e suite in `tests/e2e-detection.test.ts` proves it
 passes a simulated bot detector.
@@ -45,14 +45,14 @@ passes a simulated bot detector.
 **Why a full browser is overkill:** A real browser passes these checks too,
 but carries a massive attack surface (JS engine, rendering, extensions). If
 the only signal the detector checks is the network fingerprint, a real browser
-is wasteful — and headless browsers often leak telltales (`navigator.webdriver`,
+is wasteful, and headless browsers often leak telltales (`navigator.webdriver`,
 missing fonts, missing WebGL) that sophisticated detectors use. browsercore
 has no JavaScript environment to leak.
 
 ## 3. API testing with browser-accurate requests
 
 **The scenario:** Verifying that your API behaves correctly for real browser
-clients — TLS negotiation, HTTP/2 multiplexing, header ordering, content
+clients: TLS negotiation, HTTP/2 multiplexing, header ordering, content
 negotiation, cookie handling, and redirect behavior.
 
 **Why browsercore fits:** `createClient()` with a specific profile reproduces
@@ -62,13 +62,13 @@ policies. The typed error surface (`FetchTimeoutError`, `RedirectError`,
 `ProtocolError` in `fetch/src/errors.ts`) makes assertions precise.
 
 **Why a full browser is overkill:** For API testing you care about the wire
-bytes, not the rendered page. A browser would render, execute JS, and paint —
+bytes, not the rendered page. A browser would render, execute JS, and paint;
 none of which help you assert on HTTP semantics.
 
 ## 4. Cookie and session management across many requests
 
 **The scenario:** Maintaining authenticated sessions across a crawl or a
-sequence of API calls — auth tokens, CSRF cookies, tracking cookies — with
+sequence of API calls (auth tokens, CSRF cookies, tracking cookies) with
 persistence across process restarts.
 
 **Why browsercore fits:** `createCookieJar()` is RFC 6265-compliant with
@@ -85,7 +85,7 @@ Map. browsercore's jar is a focused, testable, serializable cookie store.
 ## 5. Crawling sites that fingerprint via JA3/JA4/HTTP/2 signals rather than JS
 
 **The scenario:** Sites that block non-browser clients based on TLS/HTTP
-fingerprinting alone — no CAPTCHA, no JavaScript challenge, no proof-of-work.
+fingerprinting alone, no CAPTCHA, no JavaScript challenge, no proof-of-work.
 
 **Why browsercore fits:** Pick a profile and the request is indistinguishable
 from that browser at the network layer. The `crawl()` helper walks URL lists
@@ -94,18 +94,18 @@ recorded per-URL without aborting the crawl.
 
 **Why a full browser is overkill:** If the site does not challenge with
 JavaScript, executing JavaScript is pure cost. You would spawn a browser, wait
-for it to load, parse the DOM — when a single `fetch()` with the right
+for it to load, parse the DOM, when a single `fetch()` with the right
 fingerprint gets you the same HTML in a fraction of the time and memory.
 
 ## 6. Lightweight integration and smoke tests in CI
 
 **The scenario:** In CI pipelines, verifying that endpoints return expected
-status codes, headers, and content — with browser-profile-driven requests so the
+status codes, headers, and content, with browser-profile-driven requests so the
 test exercises the same code path a real user would hit.
 
 **Why browsercore fits:** Pure Node, no browser binary to install, no
 `npx playwright install`. `npm install browsersmith` and run. The e2e suite
-itself boots a local fixture server and runs fully offline — the same pattern
+itself boots a local fixture server and runs fully offline; the same pattern
 works in CI.
 
 **Why a full browser is overkill:** Playwright / Puppeteer in CI require
@@ -121,7 +121,7 @@ compressed responses.
 
 **Why browsercore fits:** The compression layer decodes gzip / deflate (zlib +
 raw fallback) / brotli / identity transparently, with browser-tolerant deflate
-handling — it tries zlib-wrapped first, then falls back to raw inflate, exactly
+handling: it tries zlib-wrapped first, then falls back to raw inflate, exactly
 what browsers do. The `accept-encoding` header is profile-accurate.
 
 **Why a full browser is overkill:** You are testing wire-level content
@@ -132,7 +132,7 @@ would have no visibility into the raw bytes or the negotiation.
 
 **The scenario:** Testing that your server correctly handles HTTP/2
 multiplexing, stream priorities, flow control, HPACK header compression,
-SETTINGS exchange, and GOAWAY — and that it falls back to HTTP/1.1 when a
+SETTINGS exchange, and GOAWAY, and that it falls back to HTTP/1.1 when a
 client does not support h2.
 
 **Why browsercore fits:** The `@browsercore/http2` package is a full HTTP/2

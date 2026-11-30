@@ -7,7 +7,7 @@ underlying `@browsercore/*` packages.
 ## Top-level functions
 
 ```ts
-/** One-shot convenience fetch — creates a default client, issues the request, closes. */
+/** One-shot convenience fetch: creates a default client, issues the request, closes. */
 function fetch(input: string, options?: FetchOptions, platform?: Platform): Promise<FetchResponse>;
 
 /** Build a reusable FetchClient with connection pooling + defaults. */
@@ -33,7 +33,7 @@ interface FetchClientOptions {
     readonly proxy?: ProxyConfig;           // HTTP CONNECT or SOCKS5/5h
     readonly timeoutMs?: number;            // default 30_000
     readonly idleTimeoutMs?: number;        // default 30_000
-    readonly retryOnStaleConnection?: boolean; // default true — resend on a dead reused connection
+    readonly retryOnStaleConnection?: boolean; // default true: resend on a dead reused connection
     readonly trustAnchors?: readonly Uint8Array[];  // client-level anchors; verification is on by default
     readonly tls?: TlsPolicy;               // certificate-verification policy (see below)
     readonly platform?: Platform;           // default: the lazy wiring view
@@ -56,14 +56,14 @@ interface TlsPolicy {
 
 Threaded verbatim onto every TLS connection the client dials. Verification is
 on by default: a `certificateVerification` left unset resolves to `"chrome"`,
-verifying against the runtime's own root program (`platform.trust.rootStore()`
-— the Node store, not Chrome's) or the anchors you supply. `"none"` skips
+verifying against the runtime's own root program (`platform.trust.rootStore()`,
+the Node store, not Chrome's) or the anchors you supply. `"none"` skips
 every certificate check and rejects anchors beside it; `"custom"` runs the
-same engine with each sub-policy overridable. Invalid policies — a key
-outside the certificate surface, or `"none"` carrying anchors — raise
+same engine with each sub-policy overridable. Invalid policies (a key
+outside the certificate surface, or `"none"` carrying anchors) raise
 `FetchConfigError` at `createClient`, before any I/O. Anchor precedence:
 `tls.certificatePolicy.trustAnchors` > `tls.trustAnchors` > the client-level
-`trustAnchors` option > the runtime root store. Client-level only — no
+`trustAnchors` option > the runtime root store. Client-level only; no
 per-request override.
 
 ## Per-request options
@@ -139,8 +139,9 @@ interface CrawlResult {
 ## Browser profiles
 
 ```ts
-const CHROME_140: ProfileId;    // "chrome-140" — headline Chrome
-const FIREFOX_128: ProfileId;   // "firefox-128" — Firefox
+const CHROME_140: ProfileId;    // "chrome-140": headline Chrome
+const FIREFOX_128: ProfileId;   // "firefox-128": Firefox
+
 const PROFILES: { "chrome-140": ProfileId; "firefox-128": ProfileId };
 
 function getProfile(id: ProfileId): BrowserProfile;   // throws UnknownProfileError

@@ -1,8 +1,8 @@
 # What is browsercore?
 
 **browsercore** (published on npm as `browsersmith`) is a TypeScript HTTP
-client that makes network requests look *exactly* like Chrome or Firefox —
-at the byte level. It composes a full networking stack (TLS, HTTP/2,
+client that makes network requests look *exactly* like Chrome or Firefox at
+the byte level. It composes a full networking stack (TLS, HTTP/2,
 HTTP/1.1, cookies, compression) behind a single `fetch()` call whose wire
 footprint matches a real browser so closely that bot-detection services let
 the request through.
@@ -18,13 +18,13 @@ Bot-detection services (Cloudflare, Datadome, Akamai, PerimeterX,
 fingerprint.com) do not guess whether you are a browser. They *measure* three
 concrete signals:
 
-1. **The TLS ClientHello** — the cipher suites, extensions, supported
+1. **The TLS ClientHello**: the cipher suites, extensions, supported
    versions, key-share groups, signature algorithms, and their exact order.
    This structure is hashed into a JA3 or JA4 fingerprint.
-2. **The HTTP/2 SETTINGS frame** — the first frame after the connection
+2. **The HTTP/2 SETTINGS frame**: the first frame after the connection
    preface advertises window sizes, frame limits, and table sizes as a single
    tuple that is unique to each browser version.
-3. **The HTTP/1.1 header order** — the sequence in which `User-Agent`,
+3. **The HTTP/1.1 header order**: the sequence in which `User-Agent`,
    `Accept`, `Accept-Language`, and friends appear.
 
 A typical Node HTTP client announces itself at every one of those layers: its
@@ -75,11 +75,11 @@ const res = await fetch("https://example.com", { profile: "chrome-140" });
 console.log(res.status, await res.text());
 ```
 
-One `fetch()` call is the whole pitch. Everything else — connection pooling,
-cookie persistence, crawling, redirect policies — builds on that foundation.
+One `fetch()` call is the whole pitch. Everything else (connection pooling,
+cookie persistence, crawling, redirect policies) builds on that foundation.
 
 ## Where to go next
 
-- [Quickstart](quickstart.md) — make your first request in five minutes.
-- [When to use browsercore](when-to-use-browsercore.md) — the two-minute rule for choosing this over a full browser.
-- [When not to use browsercore](when-not-to-use-browsercore.md) — what browsercore cannot do, plainly stated.
+- [Quickstart](quickstart.md): make your first request in five minutes.
+- [When to use browsercore](when-to-use-browsercore.md): the two-minute rule for choosing this over a full browser.
+- [When not to use browsercore](when-not-to-use-browsercore.md): what browsercore cannot do, plainly stated.

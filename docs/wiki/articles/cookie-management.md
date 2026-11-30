@@ -2,7 +2,7 @@
 
 `@browsercore/cookies` is an RFC 6265-compliant cookie library: parsing, a jar,
 domain/path/Secure/expiry matching, RFC 6265bis SameSite enforcement, CHIPS
-partitioning, and JSON persistence. It performs no I/O of its own —
+partitioning, and JSON persistence. It performs no I/O of its own:
 `serializeJar`/`deserializeJar` convert to and from JSON strings, and the
 caller reads and writes the file (e.g. with `node:fs`). Higher layers
 (`http1`, `http2`, `fetch`) compose through its exports.
@@ -65,7 +65,7 @@ export interface Cookie {
 }
 ```
 
-Cookies are immutable values — the jar replaces them wholesale on update.
+Cookies are immutable values; the jar replaces them wholesale on update.
 
 ## Matching rules
 

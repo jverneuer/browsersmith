@@ -2,7 +2,7 @@
 
 browsercore is a networking client, not a browser. It has no JavaScript
 engine, no DOM, no rendering, and no user-facing UI. Those are intentional
-design choices — they are what make it fast, lightweight, and free of the
+design choices: they are what make it fast, lightweight, and free of the
 telltales that headless browsers leak. But they also mean there are scenarios
 where browsercore is the wrong tool.
 
@@ -15,7 +15,7 @@ below, browsercore alone will not solve it.
 ## Single-Page Applications (SPAs)
 
 browsercore cannot render JavaScript. Many modern sites ship an empty HTML
-shell — `<div id="root"></div>` — and fetch data and markup client-side via
+shell, `<div id="root"></div>`, and fetch data and markup client-side via
 `fetch()` or XHR inside a bundled JS application. browsercore receives the
 shell and has no way to execute the code that populates it. The content you
 want simply never arrives.
@@ -52,7 +52,7 @@ behind a "load more" button, and multi-step wizards are out of scope.
 
 ## Authenticated sessions behind a login wall (no pre-existing cookies)
 
-browsercore can persist and replay cookies via its jar — but it cannot acquire
+browsercore can persist and replay cookies via its jar, but it cannot acquire
 them from a JavaScript login flow. If logging in requires evaluating JS to
 compute a CSRF token, solving a challenge, or submitting a form that depends
 on client-side logic, browsercore cannot complete the authentication.
@@ -70,7 +70,7 @@ once, export the cookies into browsercore's jar via `createCookieJar` /
 ## WebGL / Canvas / WebAudio fingerprinting
 
 Some advanced bot detectors probe the client's WebGL renderer string, Canvas
-fingerprint, or WebAudio stack. browsercore does not implement any of these —
+fingerprint, or WebAudio stack. browsercore does not implement any of these;
 it has no GPU stack, no audio stack, no canvas. A detector that expects a
 response to those probes will see silence, which itself is a signal of a
 non-browser client.
@@ -81,7 +81,7 @@ probes naturally.
 ## Extension-mode access to your real browser sessions
 
 BrowserKit's extension mode (Playwriter) attaches to your running Chrome
-profile — the one with your logged-in LinkedIn, your Gmail, your internal
+profile, the one with your logged-in LinkedIn, your Gmail, your internal
 tools. browsercore cannot attach to or drive your existing browser. It manages
 its own cookie jar from scratch.
 
@@ -126,7 +126,7 @@ you cannot get it to negotiate TLS 1.3, browsercore will not connect.
 browsercore requires Node >= 26 and is ESM-only (`"type": "module"`). There is
 no browser build, no Deno support documented. The default backends depend on
 Node built-ins (`node:net`, `node:crypto`, `node:zlib`) behind provider
-interfaces — the interfaces are swappable, but the shipped implementations are
+interfaces: the interfaces are swappable, but the shipped implementations are
 Node-only. If you run in a non-Node runtime, browsercore is not an option.
 
 ---
@@ -134,7 +134,7 @@ Node-only. If you run in a non-Node runtime, browsercore is not an option.
 ## The rule of thumb
 
 If the thing you need requires **rendering, JavaScript, pixels, or a human at
-the keyboard**, browsercore cannot do it. That is not a flaw — it is the
+the keyboard**, browsercore cannot do it. That is not a flaw; it is the
 trade-off that lets browsercore run a hundred concurrent requests in a single
 Node process with no browser binary. Use the right tool for the job, and reach
 for browsercore when the job is "make an HTTP request that looks exactly like

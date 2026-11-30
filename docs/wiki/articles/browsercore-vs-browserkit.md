@@ -9,7 +9,7 @@ fingerprints. They are built for different audiences solving different problems.
 ## One sentence each
 
 - **browsercore** makes HTTP requests whose TLS ClientHello, HTTP/2 SETTINGS,
-  and header order mirror a specific browser profile — hash-pinned against
+  and header order mirror a specific browser profile, hash-pinned against
   goldens recorded from a real Chrome 146 (Chrome
   itself shuffles extension order per handshake).
 - **BrowserKit** lets AI agents (Cursor, Claude Desktop, custom clients)
@@ -24,21 +24,21 @@ fingerprints. They are built for different audiences solving different problems.
 | **Core value** | Pass bot detection via TLS / HTTP fingerprinting | Reuse your real logged-in sessions for AI agents |
 | **JavaScript** | None | Full (real browser underneath) |
 | **DOM / rendering** | None | Full |
-| **Auth model** | Programmatic cookie jar (`createCookieJar`, `serializeJar`/`deserializeJar`) | Your real browser sessions — headless Patchright by default, real Chrome via "extension mode" (Playwriter) |
-| **Protocol signals** | Match to the chosen profile's canonical form (chrome-140, firefox-128, …) — JA4 hash-pinned against real-Chrome goldens; Chrome itself permutes extension order per connection | Whatever the real browser emits (because it *is* a real browser) |
+| **Auth model** | Programmatic cookie jar (`createCookieJar`, `serializeJar`/`deserializeJar`) | Your real browser sessions: headless Patchright by default, real Chrome via "extension mode" (Playwriter) |
+| **Protocol signals** | Match to the chosen profile's canonical form (chrome-140, firefox-128, …), JA4 hash-pinned against real-Chrome goldens; Chrome itself permutes extension order per connection | Whatever the real browser emits (because it *is* a real browser) |
 | **Memory footprint** | One Node process, no browser | Full Chromium/Chrome instance per adapter |
 | **Startup time** | Milliseconds | Seconds per browser boot |
-| **Throughput** | High — pooled connections, hundreds of concurrent requests | Low — one browser per adapter, requests serialized |
+| **Throughput** | High: pooled connections, hundreds of concurrent requests | Low: one browser per adapter, requests serialized |
 | **Primary consumer** | Crawler / scraper / automation author | AI agent (Cursor, Claude Desktop, custom MCP client) |
-| **MCP server** | No | Yes — each adapter runs as a dedicated HTTP MCP server on its own port |
+| **MCP server** | No | Yes: each adapter runs as a dedicated HTTP MCP server on its own port |
 | **Screenshots** | No | Yes |
-| **User interaction** | No | Yes — watch/pause modes, human-in-the-loop for login and 2FA |
+| **User interaction** | No | Yes: watch/pause modes, human-in-the-loop for login and 2FA |
 | **Extension-mode access to your real Chrome** | No | Yes |
 
 ## What BrowserKit does that browsercore cannot
 
 BrowserKit's reason to exist is **access to your authenticated sessions**. Its
-extension mode (Playwriter) attaches to your real Chrome profile — the one with
+extension mode (Playwriter) attaches to your real Chrome profile, the one with
 your logged-in LinkedIn, your Gmail, your company's internal tools. An AI agent
 can then drive those sessions through structured tools like `get_person_profile`
 or `search_people`.
@@ -55,16 +55,16 @@ browsercore's reason to exist is **high-throughput, browser-profile-driven reque
 without a browser**. A single Node process running browsercore can sustain
 hundreds of concurrent requests against a target, with connection pooling,
 cookie persistence, and polite concurrency controls via `crawl()`. BrowserKit
-spins up one browser per adapter and serializes requests through it — it is not
+spins up one browser per adapter and serializes requests through it; it is not
 built for throughput.
 
 browsercore also gives you **deterministic protocol control**. You pick a
 profile (`"chrome-140"`, `"firefox-128"`) and the TLS ClientHello, ALPN,
-HTTP/2 SETTINGS, and header ordering mirror that profile — hash-pinned
+HTTP/2 SETTINGS, and header ordering mirror that profile, hash-pinned
 against goldens recorded from a real Chrome 146 (the in-repo
 `testing/captures/` files are synthetic structural fixtures, not
 browser recordings). BrowserKit delegates all of that
-to whatever browser binary it drives — you get real signals, but not
+to whatever browser binary it drives: you get real signals, but not
 version-pinned, testable ones.
 
 ## When to pick which
@@ -94,7 +94,7 @@ They can, in sequence. A practical pattern:
 2. Export those cookies into browsercore's jar (`createCookieJar`, then
    `setCookie` for each, or `deserializeJar` from a serialized snapshot).
 3. Use browsercore to run high-volume, browser-profile-driven requests against the
-   same site — the cookie jar carries the authenticated state, and the network
+   same site: the cookie jar carries the authenticated state, and the network
    fingerprint carries the browser identity.
 
 This splits the problem cleanly: BrowserKit handles the human-in-the-loop

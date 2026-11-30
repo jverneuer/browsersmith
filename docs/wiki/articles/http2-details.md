@@ -1,7 +1,7 @@
 # HTTP/2 Details
 
 `@browsercore/http2` is a full HTTP/2 framing implementation over any duplex
-byte stream. It knows nothing about TLS, TCP, or DNS — it composes over the
+byte stream. It knows nothing about TLS, TCP, or DNS: it composes over the
 `@browsercore/transport` `Transport` interface. Browsercore seeds its SETTINGS
 from the selected browser profile so the connection preface matches that
 browser's real frame layout.
@@ -20,7 +20,7 @@ profile. The handshake completes when the peer's SETTINGS ACK arrives, or
 throws `SettingsAckTimeoutError` after the configurable timeout (default
 `5000ms`, via `Http2Options.settingsAckTimeoutMs`).
 
-## SETTINGS — profile-seeded
+## SETTINGS: profile-seeded
 
 `fetch/src/profile.ts` translates the profile's named settings to the wire's
 numeric identifiers (RFC 9113 §6.5.1):
@@ -33,15 +33,15 @@ numeric identifiers (RFC 9113 §6.5.1):
 | `initialWindowSize` | `0x4` (INITIAL_WINDOW_SIZE) | 6291456 | 131072 | 4194304 |
 | `maxFrameSize` | `0x5` (MAX_FRAME_SIZE) | not sent | 16384 | not sent |
 
-Chrome (and Edge) deliberately omit MAX_CONCURRENT_STREAMS and MAX_FRAME_SIZE —
+Chrome (and Edge) deliberately omit MAX_CONCURRENT_STREAMS and MAX_FRAME_SIZE:
 16384 is the RFC 9113 default, so advertising it would diverge from the real
 chrome-140 SETTINGS frame (`1:65536;2:0;4:6291456;6:262144`). Firefox sends
 MAX_FRAME_SIZE but never MAX_CONCURRENT_STREAMS (firefox-133 oracle capture).
 Safari sends the smallest frame: only ENABLE_PUSH, INITIAL_WINDOW_SIZE and
-MAX_CONCURRENT_STREAMS (ids 2, 4, 3 on 17.x; plus 8/9 on 18.x) — no
+MAX_CONCURRENT_STREAMS (ids 2, 4, 3 on 17.x; plus 8/9 on 18.x), no
 HEADER_TABLE_SIZE, no MAX_FRAME_SIZE.
 
-The mapping lives in `profileHttp2Settings()` — the profile uses the human-readable
+The mapping lives in `profileHttp2Settings()`: the profile uses the human-readable
 `Http2Settings` names; the wire uses the numeric keys from the `Http2Settings`
 const object in `http2/src/types.ts`. `enablePush` is a boolean in the profile but
 becomes `0` or `1` on the wire.
@@ -67,9 +67,9 @@ reserved + streamId(31)`. `FRAME_HEADER_LENGTH = 9` and the default max payload
 is `DEFAULT_MAX_FRAME_SIZE = 16384` (16 KiB).
 
 The `Frame` discriminated union (`http2/src/types.ts`) covers all ten RFC 7540
-frame types — `DATA (0x0)`, `HEADERS (0x1)`, `PRIORITY (0x2)`,
+frame types: `DATA (0x0)`, `HEADERS (0x1)`, `PRIORITY (0x2)`,
 `RST_STREAM (0x3)`, `SETTINGS (0x4)`, `PUSH_PROMISE (0x5)`, `PING (0x6)`,
-`GOAWAY (0x7)`, `WINDOW_UPDATE (0x8)`, `CONTINUATION (0x9)` — with a
+`GOAWAY (0x7)`, `WINDOW_UPDATE (0x8)`, `CONTINUATION (0x9)`, with a
 per-variant payload shape.
 
 ## Stream multiplexing + flow control
@@ -126,7 +126,7 @@ export interface Http2Response {
 
 The `fetch` layer (`fetch/src/dispatch.ts`) maps pseudo-headers: `:method`,
 `:path`, `:scheme`, `:authority`. HTTP/2 leaves `content-encoding` bodies
-compressed — `dispatchHttp2()` decompresses via the compression layer using the
+compressed; `dispatchHttp2()` decompresses via the compression layer using the
 response's `content-encoding` header.
 
 ## Known limitations
