@@ -45,9 +45,9 @@ JA3 hash:   fb519300321e7e157792ac8d3a77e9ee
 
 Breakdown:
 - `771` = TLS 1.2 (record version, negotiated to 772 = TLS 1.3)
-- `4865-4866-4867-49195-...` = 15 cipher suites. Chrome's GREASE value `0x4a4a` (19018) appears first but is included verbatim, the list here starts with the non-GREASE ciphers because the JA3 implementation used to produce this string placed GREASE in its own position.
+- `4865-4866-4867-49195-...` = 15 non-GREASE cipher suites; the ClientHello also carries a GREASE suite ahead of them, which this oracle string omits.
 
-The Chrome 131 GREASE cipher value is `0x4a4a` = 19018. The JA3 string does include it as the first cipher entry. The example above is simplified, but actual JA3 strings from real implementations include the GREASE value.
+The gold string above is the tls.peet.ws oracle's GREASE-free JA3; `@browsercore/testing`'s `computeJa3` keeps GREASE, so the digest depends on the implementation.
 
 ### Golden Example: Firefox 133
 

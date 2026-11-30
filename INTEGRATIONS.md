@@ -112,6 +112,7 @@ export async function scrapePrice(url: string) {
 ```ts
 // A drop-in browsercore-backed fetch MCP server (TypeScript).
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { z } from 'zod';
 import { createClient, PROFILES } from 'browsersmith';
 
 const client = createClient({ profile: PROFILES['chrome-140'] });

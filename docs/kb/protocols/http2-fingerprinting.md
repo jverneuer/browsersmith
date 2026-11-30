@@ -91,35 +91,38 @@ The chrome-140 frame matches chrome-131 byte for byte: `1:65536;2:0;4:6291456;6:
 
 ### Firefox 133
 
-**Order:** `3,4` (MAX_CONCURRENT_STREAMS, INITIAL_WINDOW_SIZE)
+**Order:** `1,2,4,5` (HEADER_TABLE_SIZE, ENABLE_PUSH, INITIAL_WINDOW_SIZE, MAX_FRAME_SIZE)
 
 | Setting ID | Name | Value |
 |---|---|---|
-| 3 | MAX_CONCURRENT_STREAMS | 100 (0x64) |
+| 1 | HEADER_TABLE_SIZE | 65536 (0x10000) |
+| 2 | ENABLE_PUSH | 0 |
 | 4 | INITIAL_WINDOW_SIZE | 131072 (0x20000) |
+| 5 | MAX_FRAME_SIZE | 16384 (0x4000) |
 
 **Golden hex dump (firefox-133 SETTINGS.bin):**
 ```
-00000000: 0000 0c04 0000 0000 0000 0300 0000 6400  ..............d.
-00000010: 0400 0200 00                             .....
+00 00 18 04 00 00 00 00 00 00 01 00 01 00 00 00 02 00 00 00 00 00 04 00 02 00 00 00 05 00 00 40 00
 ```
 
 **Parse:**
-- Setting 3: MAX_CONCURRENT_STREAMS = 100
-- Setting 4: INITIAL_WINDOW_SIZE = 131072 (0x20000)
+- Length `0x18` = 24 bytes / 4 settings
+- `00 01 00 01 00 00` = HEADER_TABLE_SIZE (1) = 65536
+- `00 02 00 00 00 00` = ENABLE_PUSH (2) = 0
+- `00 04 00 02 00 00` = INITIAL_WINDOW_SIZE (4) = 131072
+- `00 05 00 00 40 00` = MAX_FRAME_SIZE (5) = 16384
 
-**Akamai fingerprint:** `3:100;4:131072|12517377|0|m,p,a,s`
+**Akamai fingerprint:** `1:65536;2:0;4:131072;5:16384|12517377|0|m,p,a,s`
 
-### Safari 17 / 18.0 / 18.4
+### Safari 17
 
-**Order:** `2,3,4,9` or `2,3,4,6,9` (varies by version)
+**Order:** `2,4,3` (ENABLE_PUSH, INITIAL_WINDOW_SIZE, MAX_CONCURRENT_STREAMS)
 
 | Setting ID | Name | Value |
 |---|---|---|
 | 2 | ENABLE_PUSH | 0 |
-| 3 | MAX_CONCURRENT_STREAMS | 100 |
-| 4 | INITIAL_WINDOW_SIZE | 2097152 (0x200000) or 1048576 |
-| 9 | NO_RFC7540_PRIORITIES | 1 (Safari 18.0+) |
+| 3 | MAX_CONCURRENT_STREAMS | 100 (0x64) |
+| 4 | INITIAL_WINDOW_SIZE | 4194304 (0x400000) |
 
 **Golden hex dump (safari-17 SETTINGS.bin):**
 ```
@@ -130,15 +133,23 @@ The chrome-140 frame matches chrome-131 byte for byte: `1:65536;2:0;4:6291456;6:
 **Parse:**
 - Length: `0x000012` = 18 bytes (3 settings)
 - Setting 2: ENABLE_PUSH = 0
-- Setting 4: INITIAL_WINDOW_SIZE = 0x00400000 = 4194304... wait. `00 40 00 00` = 0x00400000 = 4194304.
+- Setting 4: INITIAL_WINDOW_SIZE = 0x00400000 = 4194304
 - Setting 3: MAX_CONCURRENT_STREAMS = 100
 
-**Akamai fingerprint:** `2:0;3:100;4:4194304|10420225|0|m,s,a,p`
+**Akamai fingerprint:** `2:0;3:100;4:4194304|10485760|0|m,s,p,a`
 
-**Safari 18.0+** adds `9:1` (NO_RFC7540_PRIORITIES):
-```
-Akamai: 2:0;3:100;4:2097152;9:1|10420225|0|m,s,a,p
-```
+### Safari 18.0 / 18.4
+
+**Order:** `2,3,4,9`
+
+| Setting ID | Name | Value |
+|---|---|---|
+| 2 | ENABLE_PUSH | 0 |
+| 3 | MAX_CONCURRENT_STREAMS | 100 |
+| 4 | INITIAL_WINDOW_SIZE | 2097152 (0x200000) |
+| 9 | NO_RFC7540_PRIORITIES | 1 |
+
+**Akamai fingerprint:** `2:0;3:100;4:2097152;9:1|10420225|0|m,s,a,p`
 
 ---
 
@@ -165,9 +176,10 @@ WINDOW_UPDATE frame:
 | Chrome 133 | 15663105 | `0x00EF0001` |
 | Chrome 140 | 15663105 | `0x00EF0001` |
 | Firefox 133 | 12517377 | `0x00BF0001` → `00 bf 00 01` |
-| Safari 17/18 | 10420225 | `0x009F0001` → `00 9f 00 01` |
+| Safari 17 | 10485760 | `0x00A00000` → `00 a0 00 00` |
+| Safari 18 | 10420225 | `0x009F0001` → `00 9f 00 01` |
 
-**Pattern:** All browsers use the form `0x00XF0001` where `XF` varies. This is `(N * 16777216) + 1` for Chrome (15 = 0xEF), Firefox (11 = 0xBF), Safari (9 = 0x9F).
+**Pattern:** Chrome, Firefox and Safari 18 send `0x00XF0001`, where `XF` is a per-browser constant (Chrome `0xEF`, Firefox `0xBF`, Safari 18 `0x9F`): the increment is `XF * 65536 + 1`. Safari 17 sends `0x00A00000` (10485760).
 
 `15663105 = 0x00EF0001 = 14*1048576 + 15*65536 + 1`. Each browser uses its own constant here.
 
@@ -224,7 +236,8 @@ The order of HTTP/2 pseudo-headers in the first HEADERS frame is a fingerprint s
 |---|---|---|
 | Chrome | `:method, :authority, :scheme, :path` | `m,a,s,p` (MASP) |
 | Firefox | `:method, :path, :authority, :scheme` | `m,p,a,s` (MPAS) |
-| Safari | `:method, :scheme, :authority, :path` | `m,s,a,p` (MSAP) |
+| Safari 17 | `:method, :scheme, :path, :authority` | `m,s,p,a` (MSPA) |
+| Safari 18+ | `:method, :scheme, :authority, :path` | `m,s,a,p` (MSAP) |
 
 **Golden example: Chrome 131 HEADERS:**
 ```
@@ -264,7 +277,7 @@ The order of HTTP/2 pseudo-headers in the first HEADERS frame is a fingerprint s
 | chrome-140 | `1:65536;2:0;4:6291456;6:262144\|15663105\|0\|m,a,s,p` | `52d84b11737d980aef856699f885ca86` |
 | firefox-128 | `1:65536;2:0;4:131072;5:16384\|12517377\|0\|m,p,a,s` | `6ea73faa8fc5aac76bded7bd238f6433` |
 | firefox-133 | `1:65536;2:0;4:131072;5:16384\|12517377\|0\|m,p,a,s` | `6ea73faa8fc5aac76bded7bd238f6433` |
-| safari-17 | `2:0;3:100;4:2097152;9:1\|10420225\|0\|m,s,a,p` | `c52879e43202aeb92740be6e8c86ea96` |
+| safari-17 | `2:0;3:100;4:4194304\|10485760\|0\|m,s,p,a` | `959a7e813b79b909a1a0b00a38e8bba3` |
 | safari-180 | `2:0;3:100;4:2097152;9:1\|10420225\|0\|m,s,a,p` | `62317f06028f316631c157c720223e33` |
 | safari-184 | `2:0;3:100;4:2097152;9:1\|10420225\|0\|m,s,a,p` | `62317f06028f316631c157c720223e33` |
 
@@ -272,7 +285,7 @@ The order of HTTP/2 pseudo-headers in the first HEADERS frame is a fingerprint s
 
 ## HTTP/2 GREASE Settings (Chrome 133+)
 
-Starting with Chrome 133, Chrome sends a GREASE SETTINGS frame before the real SETTINGS frame. This is analogous to TLS GREASE, it prevents middleboxes from rejecting unknown SETTINGS IDs.
+Starting with Chrome 133, Chrome sends a GREASE SETTINGS frame before the real SETTINGS frame. This is analogous to TLS GREASE: it prevents middleboxes from rejecting unknown SETTINGS IDs.
 
 The GREASE SETTINGS frame has a random setting ID from the GREASE ID set (`0x?a?a` × `0x?a?a` as a 16-bit ID, e.g., `0x0a0a`, `0x1a1a`, etc.) with a random value.
 

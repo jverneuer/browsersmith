@@ -22,8 +22,8 @@ Format: Each setting is 6 bytes: 2-byte ID + 4-byte value.
 | Browser | SETTINGS Order | Values |
 |---------|---------------|--------|
 | Chrome | 1, 2, 4, 6 | HEADER_TABLE_SIZE=65536, ENABLE_PUSH=0, INITIAL_WINDOW_SIZE=6291456, MAX_HEADER_LIST_SIZE=262144 |
-| Firefox | 3, 4 | MAX_CONCURRENT_STREAMS=100, INITIAL_WINDOW_SIZE=131072 |
-| Safari | 1, 2, 4, 5 | HEADER_TABLE_SIZE=65536, ENABLE_PUSH=0, INITIAL_WINDOW_SIZE=4194304, MAX_FRAME_SIZE=16384 |
+| Firefox | 1, 2, 4, 5 | HEADER_TABLE_SIZE=65536, ENABLE_PUSH=0, INITIAL_WINDOW_SIZE=131072, MAX_FRAME_SIZE=16384 |
+| Safari | 2, 4, 3 | ENABLE_PUSH=0, INITIAL_WINDOW_SIZE=4194304, MAX_CONCURRENT_STREAMS=100 |
 
 ### 2. WINDOW_UPDATE
 Chrome sends a connection-level WINDOW_UPDATE immediately after SETTINGS ACK, raising the window from 65535 to 15728640 (increment = 15663105). Firefox and Safari use different values.
@@ -46,10 +46,10 @@ The order of regular HTTP headers in the HEADERS frame, HPACK-encoded.
 ## Fingerprint String Format
 
 ```
-settings|window_update|streams|header_order
+settings|window_update|priority_frames|pseudo_header_order
 ```
 
-Example: `1:65536;2:0;4:6291456|15663105|1000:1:0:...|user-agent,accept,...`
+Example: `1:65536;2:0;4:6291456;6:262144|15663105|0|m,a,s,p`
 
 ## Detection Risk for browsercore
 

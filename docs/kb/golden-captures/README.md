@@ -16,7 +16,7 @@ Ideally a golden capture is a **record of the actual bytes** that a real browser
 | firefox-133 | 1797 bytes | 33 bytes | **REAL**, from curl_cffi |
 | safari-17 | 517 bytes | 27 bytes | **REAL**, from curl_cffi |
 
-**Critical gap:** None of the real captures exists in this repository: the table's REAL rows refer to captures from the archived `@browsercore/testing` repository (curl_cffi captures, not browser recordings), and only the three synthetic stubs are checked in under `testing/captures/` here.
+**Critical gap:** None of the real captures exists in this repository: the table's REAL rows refer to captures from the separate `@browsercore/testing` repository (curl_cffi captures, not browser recordings), and only the three synthetic stubs are checked in under `testing/captures/` here.
 
 ## Index
 

@@ -65,4 +65,4 @@ When adding protocol research:
 
 ---
 
-*Last updated: 2026-08-06: initial build from 20-agent audit of 26+ impersonation libraries*
+*Last updated: 2026-08-06 (initial build from 20-agent audit of 26+ impersonation libraries)*

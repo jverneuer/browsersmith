@@ -1,7 +1,7 @@
 # browsercore testing assets
 
-Golden packet captures and reference data absorbed from the (now-archived)
-standalone `@browsercore/testing` repository. Provenance matters here: **every
+Golden packet captures and reference data absorbed from the standalone
+`@browsercore/testing` repository. Provenance matters here: **every
 `.bin` currently checked in under `captures/` is a hand-authored synthetic
 fixture, not a recording.** Hex-dump them and it is obvious: each
 `client_hello.bin` is 96 bytes with a sequential filler `client_random`
@@ -12,7 +12,7 @@ carrying SETTINGS ids `[3, 4]` with values `100` and `65536`, whereas the real
 Chrome 140 frame sends ids `[1, 2, 4, 6]` (`65536;0;6291456;262144`). None of
 these files was recorded from a real browser, and none is `curl-impersonate`
 output. `curl-impersonate` (and `curl_cffi`) captures are the *methodology* the
-real captures in the archived repository (chrome-131, firefox-133, safari-17)
+real captures in the separate `@browsercore/testing` repository (chrome-131, firefox-133, safari-17)
 were produced with. The local `tests/golden-fingerprint.test.ts` uses the stubs
 as structural fixtures and cross-checks the profile definitions against the
 fingerprint properties a detector keys on (suite names, key-share groups,
@@ -60,9 +60,10 @@ There are two distinct capture sets, and which feeds what matters:
   to compute JA3/JA4 over our built ClientHello and pin them against the
   Chrome 146 gold (see that test's header).
 
-## Origin / archival note
+## Origin / repository note
 
 These assets were moved here from `github.com/jverneuer/browsercore-testing`.
-That standalone repo is being archived; its useful contents (captures, golden
-loader, fingerprint math) now live as the `@browsercore/testing` npm package
-(runtime) and this directory (data). Do not split them again.
+That standalone repo is a separate, active repository; its useful contents
+(captures, golden loader, fingerprint math) now live as the
+`@browsercore/testing` npm package (runtime) and this directory (data). Do not
+split them again.

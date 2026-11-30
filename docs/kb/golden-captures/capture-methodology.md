@@ -40,7 +40,7 @@ The probe scripts ship in the published `@browsercore/testing` package under
 `captures/_probe/`; they use curl_cffi to capture:
 
 ```bash
-python node_modules/@browsercore/testing/captures/_probe/probe.py --target chrome131 --output captures/_probe/output/
+python node_modules/@browsercore/testing/captures/_probe/probe.py
 ```
 
 ## Capture Process
