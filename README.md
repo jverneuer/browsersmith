@@ -507,7 +507,7 @@ npx vitest run --coverage   # coverage report (≥94% threshold)
 
 ## Coverage
 
-Each package enforces a 94% coverage threshold (statements, branches, functions, lines).
+CI enforces a 93% coverage floor (statements, branches, functions, lines); individual packages set their own thresholds in `vitest.config.ts` (this repo: 94%).
 
 ## Coding Standards
 

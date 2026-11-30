@@ -97,7 +97,7 @@ Deeper background: [PACKAGES.md](PACKAGES.md), the [architecture doc](docs/archi
 
 ### Tests & coverage
 
-Tests use vitest, living in `tests/`. CI enforces each repo's coverage gate (≈93–94% statements/branches/functions/lines, see the repo's `vitest.config.ts`). A behavior change should come with a test; if the gate dips, either cover the new code or the PR won't merge. If you're unsure how to test something, open the PR anyway and ask. That's a solvable problem, not a rejection.
+Tests use vitest, living in `tests/`. CI enforces a 93% coverage floor (statements/branches/functions/lines) across every repo; this repo's local threshold is 94% (see `vitest.config.ts`). A behavior change should come with a test; if the gate dips, either cover the new code or the PR won't merge. If you're unsure how to test something, open the PR anyway and ask. That's a solvable problem, not a rejection.
 
 ### Code style
 

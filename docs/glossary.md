@@ -26,7 +26,7 @@ Generate Random Extensions And Sustain Extensibility (RFC 8701): reserved "garba
 
 ### JA3
 
-Salesforce's TLS fingerprint (2017): an MD5 of five comma-joined ClientHello fields: version, cipher list, extension list, supported groups, EC point formats. Bot detectors compare the hash against known-browser whitelists; browsersmith's `@browsercore/tls` matches the target browser. See [bot-detection.md](./bot-detection.md).
+Salesforce's TLS fingerprint (2017): an MD5 of five comma-joined ClientHello fields (version, cipher list, extension list, supported groups, EC point formats). Bot detectors compare the hash against known-browser whitelists; browsersmith's `@browsercore/tls` matches the target browser. See [bot-detection.md](./bot-detection.md).
 
 ### JA4
 
