@@ -81,7 +81,7 @@ SETTINGS frame:
 - `00 04 00 60 00 00` = INITIAL_WINDOW_SIZE (4) = 0x00600000 = 6291456
 - `00 06 00 04 00 00` = MAX_HEADER_LIST_SIZE (6) = 0x00040000 = 262144
 
-The wire order is `1,2,4,6`. The Akamai fingerprint string for Chrome 131 is `1:65536;2:0;4:6291456;6:262144|15663105|0|m,a,s,p`, which lists the same settings sorted by ID. The subset is the critical signal because Akamai sorts the IDs, though some WAFs also check wire order.
+The wire order is `1,2,4,6`, and the Akamai fingerprint preserves it: `1:65536;2:0;4:6291456;6:262144|15663105|0|m,a,s,p`. Akamai does not sort IDs, so a reordered SETTINGS frame changes the fingerprint.
 
 ### Chrome 140 SETTINGS
 
@@ -136,9 +136,23 @@ The chrome-140 frame matches chrome-131 byte for byte: `1:65536;2:0;4:6291456;6:
 - Setting 4: INITIAL_WINDOW_SIZE = 0x00400000 = 4194304
 - Setting 3: MAX_CONCURRENT_STREAMS = 100
 
-**Akamai fingerprint:** `2:0;3:100;4:4194304|10485760|0|m,s,p,a`
+**Akamai fingerprint:** `2:0;4:4194304;3:100|10485760|0|m,s,p,a`
 
-### Safari 18.0 / 18.4
+### Safari 18.0
+
+**Order:** `2,3,4,8,9`
+
+| Setting ID | Name | Value |
+|---|---|---|
+| 2 | ENABLE_PUSH | 0 |
+| 3 | MAX_CONCURRENT_STREAMS | 100 |
+| 4 | INITIAL_WINDOW_SIZE | 2097152 (0x200000) |
+| 8 | ENABLE_CONNECT_PROTOCOL | 1 |
+| 9 | NO_RFC7540_PRIORITIES | 1 |
+
+**Akamai fingerprint:** `2:0;3:100;4:2097152;:1;9:1|10420225|0|m,s,a,p`
+
+### Safari 18.4
 
 **Order:** `2,3,4,9`
 
@@ -189,7 +203,7 @@ WINDOW_UPDATE frame:
 
 ## PRIORITY Frame
 
-After SETTINGS and WINDOW_UPDATE, Chrome sends a PRIORITY frame for stream 1 to express stream priority.
+Chrome carries stream priority on the request HEADERS frame (PRIORITY flag `0x20` plus a 5-byte block); the captured preface sends no separate PRIORITY frame.
 
 ```
 PRIORITY frame:
@@ -208,7 +222,7 @@ The PRIORITY frame payload (5 bytes) encodes:
 - Byte 0: Exclusive flag (bit 7) + Dep Stream ID (bits 0-6 of first byte, plus next 3 bytes)
 - Byte 4: Weight (0-255, where 256 is expressed as 0xFF)
 
-For Chrome:
+Chrome's HEADERS priority block:
 - Exclusive = 1 (stream depends exclusively on root)
 - Dep Stream = 0
 - Weight = 256 (0xFF)
@@ -277,9 +291,9 @@ The order of HTTP/2 pseudo-headers in the first HEADERS frame is a fingerprint s
 | chrome-140 | `1:65536;2:0;4:6291456;6:262144\|15663105\|0\|m,a,s,p` | `52d84b11737d980aef856699f885ca86` |
 | firefox-128 | `1:65536;2:0;4:131072;5:16384\|12517377\|0\|m,p,a,s` | `6ea73faa8fc5aac76bded7bd238f6433` |
 | firefox-133 | `1:65536;2:0;4:131072;5:16384\|12517377\|0\|m,p,a,s` | `6ea73faa8fc5aac76bded7bd238f6433` |
-| safari-17 | `2:0;3:100;4:4194304\|10485760\|0\|m,s,p,a` | `959a7e813b79b909a1a0b00a38e8bba3` |
-| safari-180 | `2:0;3:100;4:2097152;9:1\|10420225\|0\|m,s,a,p` | `62317f06028f316631c157c720223e33` |
-| safari-184 | `2:0;3:100;4:2097152;9:1\|10420225\|0\|m,s,a,p` | `62317f06028f316631c157c720223e33` |
+| safari-17 | `2:0;4:4194304;3:100\|10485760\|0\|m,s,p,a` | `959a7e813b79b909a1a0b00a38e8bba3` |
+| safari-180 | `2:0;3:100;4:2097152;:1;9:1\|10420225\|0\|m,s,a,p` | `62317f06028f316631c157c720223e43` |
+| safari-184 | `2:0;3:100;4:2097152;9:1\|10420225\|0\|m,s,a,p` | `c52879e43202aeb92740be6e8c86ea96` |
 
 ---
 
@@ -340,11 +354,11 @@ This signal is used by advanced WAFs for secondary fingerprinting.
 
 Beyond the frame contents, the timing and ordering of frames can be a fingerprint signal:
 
-- Chrome: SETTINGS → WINDOW_UPDATE → PRIORITY → HEADERS (all sent immediately, back-to-back)
-- Firefox: SETTINGS → WINDOW_UPDATE → HEADERS (no explicit PRIORITY frame)
+- Chrome: SETTINGS → WINDOW_UPDATE → HEADERS (priority on the HEADERS frame; all sent immediately, back-to-back)
+- Firefox: SETTINGS → WINDOW_UPDATE → HEADERS
 - Safari: SETTINGS → WINDOW_UPDATE → HEADERS
 
-The absence of an explicit PRIORITY frame in Firefox and Safari is reflected in the Akamai fingerprint's third component (`0`).
+No captured profile sends an explicit PRIORITY frame, so the Akamai fingerprint's third component is `0` for Chrome, Firefox and Safari; the priority block rides on the HEADERS frame.
 
 ---
 
@@ -354,7 +368,7 @@ The absence of an explicit PRIORITY frame in Firefox and Safari is reflected in 
 
 2. **WINDOW_UPDATE must be sent** for Chrome and Safari. The increment value must match the target browser exactly.
 
-3. **Pseudo-header order is MASP for Chrome, MPAS for Firefox, MSAP for Safari.** This is checked by the Akamai fingerprint's fourth component.
+3. **Pseudo-header order is MASP for Chrome, MPAS for Firefox, MSPA for Safari 17 and MSAP for Safari 18+.** This is checked by the Akamai fingerprint's fourth component.
 
 4. **HPACK encoding must not reorder headers.** The pseudo-headers must appear in the specified order in the header block.
 
