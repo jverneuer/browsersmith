@@ -62,7 +62,7 @@ diverge from the real SETTINGS frame).
 - **Safari**: `safari-17`. Distinct cipher order (prioritizes AES-GCM over
   ChaCha20), smaller HTTP/2 SETTINGS window (4194304 vs Chrome's 6291456).
 - **Edge**: `edge-120` / `edge-128`. Chromium-based, so TLS fingerprint is close
-  to Chrome's, differs in the `sec-ch-ua` brand list (includes
+  to Chrome's but differs in the `sec-ch-ua` brand list (includes
   `"Microsoft Edge"`) and user-agent string.
 
 The curated starter constants live in `browsercore/src/profiles.ts`:

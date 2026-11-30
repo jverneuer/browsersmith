@@ -141,7 +141,6 @@ interface CrawlResult {
 ```ts
 const CHROME_140: ProfileId;    // "chrome-140": headline Chrome
 const FIREFOX_128: ProfileId;   // "firefox-128": Firefox
-
 const PROFILES: { "chrome-140": ProfileId; "firefox-128": ProfileId };
 
 function getProfile(id: ProfileId): BrowserProfile;   // throws UnknownProfileError

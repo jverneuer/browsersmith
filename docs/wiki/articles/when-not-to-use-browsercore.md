@@ -15,7 +15,7 @@ below, browsercore alone will not solve it.
 ## Single-Page Applications (SPAs)
 
 browsercore cannot render JavaScript. Many modern sites ship an empty HTML
-shell, `<div id="root"></div>`, and fetch data and markup client-side via
+shell (`<div id="root"></div>`) and fetch data and markup client-side via
 `fetch()` or XHR inside a bundled JS application. browsercore receives the
 shell and has no way to execute the code that populates it. The content you
 want simply never arrives.

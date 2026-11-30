@@ -38,7 +38,7 @@ Each article reads from:
 - `fetch/src/`: `index.ts`, `client.ts`, `dispatch.ts`, `profile.ts`, `errors.ts`, `types.ts`, `pool.ts`, `response.ts`, `redirect.ts`, `tls-adapter.ts`, `url.ts`
 - `transport/src/`: `index.ts`, `types.ts`, `errors.ts`, `transport.ts`
 - `testing/src/`: `index.ts`, `fingerprint/{ja3,ja4}.ts`, `golden/golden.ts`
-- `testing/captures/`: `chrome-140/`, `firefox-128/`, `safari-17/`, `chrome-131/`, `firefox-133/`
+- `testing/captures/`: `chrome-140/`, `firefox-128/`
 - `browsercore/src/`: `index.ts`, `profiles.ts`, `crawl.ts`
 
 ## Conventions

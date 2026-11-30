@@ -1,7 +1,7 @@
 # captures/: in-repo golden packet storage
 
 Storage for golden packet captures used by `@browsercore/testing` for serialization
-and packet-capture comparison (docs/TEST-SUITE.md, Categories 2, 3, 6, 14).
+and packet-capture comparison (Categories 2, 3, 6, 14).
 
 **Provenance of the files currently checked in:** all three `.bin` files here
 (chrome-140 and firefox-128 TLS ClientHello, chrome-140 HTTP/2 SETTINGS) are
