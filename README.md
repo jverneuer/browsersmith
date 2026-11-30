@@ -353,8 +353,10 @@ memoized `systemTrustAnchors()` adapter (the default `createPlatform()` call
 reuses it; a `trust: { rootStore }` option replaces it wholesale). The store
 is the runtime's own root program — Node's bundled Mozilla store plus any
 `NODE_EXTRA_CA_CERTS` additions — not Chrome's. Certificate verification
-policy is caller-supplied: connections stay hostname-only unless the caller
-opts in via the `tls` option or the client-level `trustAnchors` option
+policy is caller-supplied: by default the TLS layer checks the hostname and
+the signature algorithms only (no certificate-path validation); the caller
+opts into path validation via the `tls` option or the client-level
+`trustAnchors` option
 (see [Certificate verification (opt-in)](#certificate-verification-opt-in)).
 
 ### `browsersmith/core`, the runtime-free entry
@@ -439,9 +441,9 @@ the bundle entirely.
 ### Layer 1 (protocol primitives)
 | Package | Depends on | Purpose |
 |---------|------------|---------|
-| **@browsercore/tls** [![npm version](https://img.shields.io/npm/v/@browsercore/tls)](https://www.npmjs.com/package/@browsercore/tls) [![CI](https://img.shields.io/github/actions/workflow/status/jverneuer/browsercore-tls/ci.yml?label=ci)](https://github.com/jverneuer/browsercore-tls/actions/workflows/ci.yml) | transport, contracts | TLS 1.3 client — TLS 1.2 is advertised in `supported_versions` but not implemented (a server negotiating TLS 1.2 is rejected); JA3/JA4 |
+| **@browsercore/tls** [![npm version](https://img.shields.io/npm/v/@browsercore/tls)](https://www.npmjs.com/package/@browsercore/tls) [![CI](https://img.shields.io/github/actions/workflow/status/jverneuer/browsercore-tls/ci.yml?label=ci)](https://github.com/jverneuer/browsercore-tls/actions/workflows/ci.yml) | crypto, transport, contracts | TLS 1.3 client (RFC 8446) with an RFC 5246 TLS 1.2 fallback the server may select — six ECDHE AEAD suites (ECDHE_RSA / ECDHE_ECDSA × AES-128-GCM / AES-256-GCM / ChaCha20-Poly1305); JA3/JA4 |
 | **@browsercore/http1** [![npm version](https://img.shields.io/npm/v/@browsercore/http1)](https://www.npmjs.com/package/@browsercore/http1) [![CI](https://img.shields.io/github/actions/workflow/status/jverneuer/browsercore-http1/ci.yml?label=ci)](https://github.com/jverneuer/browsercore-http1/actions/workflows/ci.yml) | transport, contracts | HTTP/1.1 client |
-| **@browsercore/http2** [![npm version](https://img.shields.io/npm/v/@browsercore/http2)](https://www.npmjs.com/package/@browsercore/http2) [![CI](https://img.shields.io/github/actions/workflow/status/jverneuer/browsercore-http2/ci.yml?label=ci)](https://github.com/jverneuer/browsercore-http2/actions/workflows/ci.yml) | transport, contracts | HTTP/2 framing, HPACK, stream multiplexing |
+| **@browsercore/http2** [![npm version](https://img.shields.io/npm/v/@browsercore/http2)](https://www.npmjs.com/package/@browsercore/http2) [![CI](https://img.shields.io/github/actions/workflow/status/jverneuer/browsercore-http2/ci.yml?label=ci)](https://github.com/jverneuer/browsercore-http2/actions/workflows/ci.yml) | crypto, transport, contracts, zod | HTTP/2 framing, HPACK, stream multiplexing |
 | **@browsercore/proxy** [![npm version](https://img.shields.io/npm/v/@browsercore/proxy)](https://www.npmjs.com/package/@browsercore/proxy) [![CI](https://img.shields.io/github/actions/workflow/status/jverneuer/browsercore-proxy/ci.yml?label=ci)](https://github.com/jverneuer/browsercore-proxy/actions/workflows/ci.yml) | contracts | HTTP CONNECT + SOCKS5/5h proxy tunnels |
 | **@browsercore/profiles** [![npm version](https://img.shields.io/npm/v/@browsercore/profiles)](https://www.npmjs.com/package/@browsercore/profiles) [![CI](https://img.shields.io/github/actions/workflow/status/jverneuer/browsercore-profiles/ci.yml?label=ci)](https://github.com/jverneuer/browsercore-profiles/actions/workflows/ci.yml) | contracts | Browser fingerprint definitions |
 | **@browsercore/platform-workers** [![npm version](https://img.shields.io/npm/v/@browsercore/platform-workers)](https://www.npmjs.com/package/@browsercore/platform-workers) [![CI](https://img.shields.io/github/actions/workflow/status/jverneuer/browsercore-platform-workers/ci.yml?label=ci)](https://github.com/jverneuer/browsercore-platform-workers/actions/workflows/ci.yml) | contracts | Cloudflare Workers platform adapter: browser-profile-driven TLS on Workers (pure-noble crypto, cloudflare:sockets shim) |
@@ -450,8 +452,7 @@ the bundle entirely.
 | Package | Depends on | Purpose |
 |---------|------------|---------|
 | **@browsercore/quic** [![npm version](https://img.shields.io/npm/v/@browsercore/quic)](https://www.npmjs.com/package/@browsercore/quic) [![CI](https://img.shields.io/github/actions/workflow/status/jverneuer/browsercore-quic/ci.yml?label=ci)](https://github.com/jverneuer/browsercore-quic/actions/workflows/ci.yml) | crypto, tls, contracts | QUIC transport (RFC 9000) |
-| **@browsercore/fetch** [![npm version](https://img.shields.io/npm/v/@browsercore/fetch)](https://www.npmjs.com/package/@browsercore/fetch) [![CI](https://img.shields.io/github/actions/workflow/status/jverneuer/browsercore-fetch/ci.yml?label=ci)](https://github.com/jverneuer/browsercore-fetch/actions/workflows/ci.yml) | http1, http2, profiles, contracts | Composes layers into `fetch()` API |
-| **@browsercore/crawlee** [![npm version](https://img.shields.io/npm/v/@browsercore/crawlee)](https://www.npmjs.com/package/@browsercore/crawlee) [![CI](https://img.shields.io/github/actions/workflow/status/jverneuer/browsercore-crawlee/ci.yml?label=ci)](https://github.com/jverneuer/browsercore-crawlee/actions/workflows/ci.yml) | crawlee, fetch | Crawlee HttpClient adapter: wire-level browser impersonation inside Crawlee |
+| **@browsercore/fetch** [![npm version](https://img.shields.io/npm/v/@browsercore/fetch)](https://www.npmjs.com/package/@browsercore/fetch) [![CI](https://img.shields.io/github/actions/workflow/status/jverneuer/browsercore-fetch/ci.yml?label=ci)](https://github.com/jverneuer/browsercore-fetch/actions/workflows/ci.yml) | tls, http1, http2, proxy, crypto, cookies, compression, profiles, transport, contracts | Composes layers into `fetch()` API |
 
 ### Layer 3
 | Package | Depends on | Purpose |
@@ -462,6 +463,7 @@ the bundle entirely.
 | Package | Purpose |
 |---------|---------|
 | **browsersmith** [![npm version](https://img.shields.io/npm/v/browsersmith)](https://www.npmjs.com/package/browsersmith) [![CI](https://img.shields.io/github/actions/workflow/status/jverneuer/browsersmith/ci.yml?label=ci)](https://github.com/jverneuer/browsersmith/actions/workflows/ci.yml) | Composition root + customer-facing entrypoint, `crawl()` helper |
+| **@browsercore/crawlee** [![npm version](https://img.shields.io/npm/v/@browsercore/crawlee)](https://www.npmjs.com/package/@browsercore/crawlee) [![CI](https://img.shields.io/github/actions/workflow/status/jverneuer/browsercore-crawlee/ci.yml?label=ci)](https://github.com/jverneuer/browsercore-crawlee/actions/workflows/ci.yml) | Crawlee HttpClient adapter — depends on `browsersmith`, `@browsercore/fetch`, `@browsercore/transport` (peer `@crawlee/http-client`); wire-level browser impersonation inside Crawlee |
 | **@browsercore/devtools** [![npm version](https://img.shields.io/npm/v/@browsercore/devtools)](https://www.npmjs.com/package/@browsercore/devtools) [![CI](https://img.shields.io/github/actions/workflow/status/jverneuer/browsercore-devtools/ci.yml?label=ci)](https://github.com/jverneuer/browsercore-devtools/actions/workflows/ci.yml) | Packet inspector, visualizers, CLI |
 | **@browsercore/testing** [![npm version](https://img.shields.io/npm/v/@browsercore/testing)](https://www.npmjs.com/package/@browsercore/testing) [![CI](https://img.shields.io/github/actions/workflow/status/jverneuer/browsercore-testing/ci.yml?label=ci)](https://github.com/jverneuer/browsercore-testing/actions/workflows/ci.yml) | Golden captures, protocol verification |
 | **@browsercore/dev** [![npm version](https://img.shields.io/npm/v/@browsercore/dev)](https://www.npmjs.com/package/@browsercore/dev) [![CI](https://img.shields.io/github/actions/workflow/status/jverneuer/browsercore-dev/build.yml?label=ci)](https://github.com/jverneuer/browsercore-dev/actions/workflows/build.yml) | Shared build, lint, test, coverage tooling |
