@@ -180,12 +180,15 @@ try {
 }
 ```
 
-## Certificate verification (opt-in)
+## Certificate verification
 
-With no `certificateVerification` configured, the TLS layer checks the
-hostname and the signature algorithms only — no certificate-path validation.
+By default every HTTPS connection is verified Chrome-style against the
+platform's root store, or against the anchors you supply: a
+`certificateVerification` left unset resolves to `"chrome"`.
+`tls: { certificateVerification: "none" }` skips verification, and
+`"custom"` runs the same engine with your own sub-policy.
 
-The `tls` option opts in. It is a policy object carried on `createClient()`
+The `tls` option is a policy object carried on `createClient()`
 (and on every `crawl()`), threaded verbatim onto every TLS connection the
 client dials (direct or proxied — TLS always terminates at the origin). It
 carries three fields:
@@ -352,12 +355,11 @@ frozen array of raw DER root certificates, served from the same lazy,
 memoized `systemTrustAnchors()` adapter (the default `createPlatform()` call
 reuses it; a `trust: { rootStore }` option replaces it wholesale). The store
 is the runtime's own root program — Node's bundled Mozilla store plus any
-`NODE_EXTRA_CA_CERTS` additions — not Chrome's. Certificate verification
-policy is caller-supplied: by default the TLS layer checks the hostname and
-the signature algorithms only (no certificate-path validation); the caller
-opts into path validation via the `tls` option or the client-level
-`trustAnchors` option
-(see [Certificate verification (opt-in)](#certificate-verification-opt-in)).
+`NODE_EXTRA_CA_CERTS` additions — not Chrome's. By default every HTTPS
+connection is verified Chrome-style against this store, or against the
+anchors you supply; `tls: { certificateVerification: "none" }` skips
+verification and `"custom"` takes a sub-policy
+(see [Certificate verification](#certificate-verification)).
 
 ### `browsersmith/core`, the runtime-free entry
 
@@ -420,7 +422,7 @@ the bundle entirely.
 | Service | Node adapter | Contract |
 |---------|-------------|----------|
 | **network** | `network/node/{net,dns,udp}.ts` | `Network { tcp, dns, udp: UdpSocketFactory }` |
-| **trust** | `network/node/trust-anchors.ts` (`systemTrustAnchors`, lazy + memoized) | `Trust { rootStore }` — DER roots (Node's bundled Mozilla store + `NODE_EXTRA_CA_CERTS`) for the `trustAnchors` option and `platform.trust` |
+| **trust** | `network/node/trust-anchors.ts` (`systemTrustAnchors`, lazy + memoized) | `Trust { rootStore }` — DER roots (Node's bundled Mozilla store + `NODE_EXTRA_CA_CERTS`), the default anchor source behind Chrome-style verification |
 | **crypto** | `crypto/node/node-crypto-provider.ts` | `Crypto { provider }` |
 | **compression** | `compression/node/compression.ts` | `Compression` |
 | **events** | `events/node/event-provider.ts` (lazy singleton) | `EventProvider` |

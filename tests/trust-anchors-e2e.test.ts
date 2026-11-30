@@ -1,11 +1,12 @@
 /**
- * End-to-end proof for opt-in certificate verification (subset B3).
+ * End-to-end proof for certificate verification (subset B3).
  *
- * fetch 0.2.29 accepts `FetchClientOptions.trustAnchors` (raw DER roots); the
- * default stays HOSTNAME-ONLY. browsersmith's `createClient` spreads its
- * options through to the stack, and `systemTrustAnchors()` (the composition
- * root's Node-store adapter) hands out DER roots. This file drives the REAL
- * stack — real default platform, real TLS 1.3 over loopback TCP against
+ * A `tls.certificateVerification` left unset verifies like `"chrome"`: fetch
+ * 0.3.0 resolves the default and requires anchors, which browsersmith supplies
+ * through its injected platform (`trust.rootStore()`, backed by the
+ * composition root's Node-store adapter `systemTrustAnchors()`). This file
+ * drives the REAL stack — real default platform, real TLS 1.3 over loopback
+ * TCP against
  * `node:https`/`node:http2` servers presenting the REAL committed certificate
  * bytes from `tests/fixtures/tls-chains/` (regenerate with the committed
  * generate.sh; the tests never invoke openssl).
@@ -57,7 +58,7 @@ import { rootCertificates } from "node:tls";
 import type { DnsResolver, IPAddress } from "@browsercore/contracts";
 import type { FetchClient } from "@browsercore/fetch";
 import { createClient, type ClientInit } from "../src/client.js";
-import { nodeDns } from "../src/wiring.js";
+import { createPlatform, nodeDns } from "../src/wiring.js";
 import { systemTrustAnchors } from "../src/platform/network/node/trust-anchors.js";
 import { FetchError, FetchTimeoutError } from "../src/index.js";
 
@@ -387,11 +388,14 @@ describe("systemTrustAnchors — the Node root store as DER", () => {
     });
 });
 
-describe("e2e — opt-in certificate verification over real loopback TLS", () => {
-    it("(i) DEFAULT stays hostname-only: a self-signed certificate for localhost serves 200", async () => {
-        // This pins the documented default (no anchors → hostname check only;
-        // the SAN DNS:localhost passes, the self-signature is never checked).
-        // Tightening it is a maintainer decision, not a refactor's.
+describe("e2e — certificate verification over real loopback TLS", () => {
+    it("(i) DEFAULT verifies Chrome-style: a self-signed certificate for localhost is REJECTED", async () => {
+        // The documented default is Chrome-style verification against the
+        // runtime root store: browsersmith injects its platform, whose
+        // `trust.rootStore()` is Node's bundled Mozilla roots. None of those
+        // anchors a throwaway self-signed certificate, so the handshake fails
+        // with the typed self-signed reason — the default is no longer
+        // hostname-only.
         const server = await bounded(
             startLoopbackHttpsServer({
                 certificateChain: [readFixture("self-signed.pem")],
@@ -401,20 +405,25 @@ describe("e2e — opt-in certificate verification over real loopback TLS", () =>
         );
         const client = createLoopbackClient();
         try {
-            const response = await bounded(client.fetch(server.url), "self-signed default fetch");
-            expect(response.status).toBe(200);
-            expect(await bounded(response.text(), "body read")).toBe(LOOPBACK_BODY);
+            const rejection = await bounded(
+                rejectionOf(client.fetch(server.url)),
+                "self-signed default fetch",
+            );
+            const certificateError = expectTlsCertificateError(rejection);
+            expect(certificateError.reason).toBe("self-signed");
         } finally {
             await bounded(client.close(), "client close");
             await bounded(server.close(), "server close");
         }
     });
 
-    it("(ii) trustAnchors=[root] builds the root-omitted leaf+intermediate path to 200", async () => {
+    it("(ii) DEFAULT certificateVerification + trustAnchors=[root] builds the root-omitted leaf+intermediate path to 200", async () => {
         // The server presents LEAF + INTERMEDIATE ONLY (the real-world shape —
-        // roots are never sent). 200 proves path building to the anchor works
-        // through the whole stack: browsersmith adapter → fetch 0.2.29 →
-        // tls 0.4.19 path builder → real signature verification via the Node
+        // roots are never sent). `certificateVerification` is left ABSENT, so
+        // the default `"chrome"` runs against the caller-supplied anchor — the
+        // positive default case. 200 proves path building to the anchor works
+        // through the whole stack: browsersmith adapter → fetch 0.3.0 →
+        // tls 0.5.0 path builder → real signature verification via the Node
         // crypto provider.
         const server = await bounded(
             startLoopbackHttpsServer({
@@ -546,12 +555,12 @@ describe("e2e — opt-in certificate verification over real loopback TLS", () =>
     it("(vii) trustAnchors=systemTrustAnchors() enforces the Node store: a throwaway self-signed certificate is REJECTED", async () => {
         // The system store is Node's bundled Mozilla roots (+ any
         // NODE_EXTRA_CA_CERTS additions); none of them anchors a throwaway
-        // self-signed certificate, so enforcement must reject it with the
-        // cannot-anchor reason. A POSITIVE system-store case is impossible
-        // offline: no publicly-trusted certificate exists for a loopback
-        // name we control, so this negative case is the only end-to-end
-        // proof available that the system store is actually APPLIED — with
-        // verification off, this same server returns 200 (case (i)).
+        // self-signed certificate, so enforcement rejects it with the typed
+        // self-signed reason. A POSITIVE system-store case is impossible
+        // offline: no publicly-trusted certificate exists for a loopback name
+        // we control. The default resolves this same store through the injected
+        // platform (case (i)); passing it explicitly pins the client-level
+        // anchor route.
         const server = await bounded(
             startLoopbackHttpsServer({
                 certificateChain: [readFixture("self-signed.pem")],
@@ -566,7 +575,7 @@ describe("e2e — opt-in certificate verification over real loopback TLS", () =>
                 "system-store fetch",
             );
             const certificateError = expectTlsCertificateError(rejection);
-            expect(certificateError.reason).toBe("no-issuer");
+            expect(certificateError.reason).toBe("self-signed");
         } finally {
             await bounded(client.close(), "client close");
             await bounded(server.close(), "server close");
@@ -578,6 +587,31 @@ describe("e2e — opt-in certificate verification over real loopback TLS", () =>
         const client = createLoopbackClient({ trustAnchors: [ROOT_DER] });
         try {
             const response = await bounded(client.fetch(server.url), "plain http fetch");
+            expect(response.status).toBe(200);
+            expect(await bounded(response.text(), "body read")).toBe(LOOPBACK_BODY);
+        } finally {
+            await bounded(client.close(), "client close");
+            await bounded(server.close(), "server close");
+        }
+    });
+
+    it("(ix) DEFAULT certificateVerification anchors on the platform root store to 200", async () => {
+        // The default anchor source is `platform.trust.rootStore()`: browsersmith
+        // injects its wiring view, and a caller who replaces only the trust
+        // bundle gets that store anchored with NO tls option at all — the
+        // second positive default route beside the client-level anchors in
+        // case (ii).
+        const server = await bounded(
+            startLoopbackHttpsServer({
+                certificateChain: [readFixture("leaf.pem"), readFixture("intermediate.pem")],
+                privateKeyPem: readFixture("leaf-key.pem"),
+            }),
+            "chain server start",
+        );
+        const anchoredPlatform = createPlatform({ trust: { rootStore: () => [ROOT_DER] } });
+        const client = createClient({ dns: loopbackDns, platform: anchoredPlatform });
+        try {
+            const response = await bounded(client.fetch(server.url), "platform-store anchored fetch");
             expect(response.status).toBe(200);
             expect(await bounded(response.text(), "body read")).toBe(LOOPBACK_BODY);
         } finally {

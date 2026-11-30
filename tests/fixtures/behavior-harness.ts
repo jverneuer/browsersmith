@@ -10,6 +10,7 @@ import { connect as connectNet } from "node:net";
 import { NodeEventProvider } from "../../src/platform/events/node/event-provider.js";
 import { LoopbackTransport, loopbackTransportFactory } from "./fake-transport.js";
 import { startBehaviorServer, stopBehaviorServer } from "./behavior-server.js";
+import { FIXTURE_ROOT_DER } from "./tls-fixtures.js";
 
 export interface BehaviorHarness {
     readonly client: FetchClient;
@@ -22,6 +23,9 @@ export async function setupBehavior(): Promise<BehaviorHarness> {
     const client = createClient({
         events: new NodeEventProvider(),
         transportFactory: loopbackTransportFactory(port),
+        // The verifying default needs an anchor source; see harness.ts for why
+        // the fixture CA is the one supplied here.
+        trustAnchors: [FIXTURE_ROOT_DER],
     });
     return {
         client,

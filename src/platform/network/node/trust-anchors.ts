@@ -19,8 +19,9 @@
  * WHY this lives in the composition root: `node:tls` and `node:fs` are Node
  * built-ins, and browsersmith is the only package in the stack allowed to
  * import them (see .claude/code-standards.md §21). The exported DER anchors
- * are consumed through the `trustAnchors` option of `@browsercore/fetch`
- * 0.2.29 (opt-in certificate verification) — the anchors themselves are
+ * are the default anchor source for `@browsercore/fetch`'s Chrome-style
+ * verification (`platform.trust.rootStore()`), and are also handed to it
+ * through the `trustAnchors` option — the anchors themselves are
  * protocol-agnostic bytes, but collecting them from a runtime store is a
  * runtime adapter's job.
  *
@@ -61,8 +62,9 @@ let systemAnchors: readonly Uint8Array[] | undefined;
  * block (never a view into a shared bundle). The SAME frozen array comes
  * back on every later call.
  *
- * The primary consumer is the opt-in `trustAnchors` option of
- * `browsersmith.createClient`:
+ * The primary consumer is the default anchor source browsersmith's
+ * `createClient` reaches through `platform.trust.rootStore()`; the same
+ * store can also be supplied explicitly:
  *
  * ```ts
  * import { createClient, systemTrustAnchors } from "browsersmith";

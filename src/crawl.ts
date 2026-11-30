@@ -97,9 +97,9 @@ export interface CrawlOptions {
      * performs no certificate-path validation (tracked in
      * jverneuer/browsercore-quic#72).
      *
-     * Defaults to `undefined` — no certificate-path validation: the hostname
-     * check plus the signature-algorithm sweep, exactly as without the
-     * option.
+     * Defaults to `undefined` — the client's own default applies, which is
+     * Chrome-style verification against the platform's root store (or the
+     * anchors supplied through this option).
      */
     readonly tls?: TlsPolicy;
 }

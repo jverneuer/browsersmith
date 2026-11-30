@@ -18,6 +18,7 @@ import {
     type FixtureState,
 } from "./bot-server.js";
 import { loopbackTransportFactory } from "./fake-transport.js";
+import { FIXTURE_ROOT_DER } from "./tls-fixtures.js";
 
 /** The Chrome User-Agent the tests impersonate. */
 export const CHROME_UA =
@@ -58,6 +59,11 @@ export async function setupHarness(options?: {
         cookieJar: jar,
         events: new NodeEventProvider(),
         transportFactory: loopbackTransportFactory(port),
+        // The verifying default needs an anchor source; the fixture CA is what
+        // a caller pinning this test PKI would supply. The fake transport
+        // carries no TLS, so the anchors configure the policy without a
+        // handshake ever consulting them.
+        trustAnchors: [FIXTURE_ROOT_DER],
     });
     const baseUrl = `http://localhost:${port}`;
 

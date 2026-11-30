@@ -13,6 +13,7 @@ import { createClient } from "@browsercore/fetch";
 import { setupHarness, fetchPath, withBrowserHeaders, BOT_UA, type Harness } from "./fixtures/harness.js";
 import { loopbackTransportFactory } from "./fixtures/fake-transport.js";
 import { ACCEPTED_USER_AGENTS } from "./fixtures/bot-server.js";
+import { FIXTURE_ROOT_DER } from "./fixtures/tls-fixtures.js";
 import { NodeEventProvider } from "../src/platform/events/node/event-provider.js";
 
 describe("e2e: crawler-detection defeat", () => {
@@ -75,6 +76,10 @@ describe("e2e: crawler-detection defeat", () => {
         const botClient = createClient({
             events: new NodeEventProvider(),
             transportFactory: loopbackTransportFactory(h.port),
+            // Same anchor source as the harness client (see fixtures/harness.ts):
+            // the verifying default needs one, and this fake transport carries
+            // no TLS.
+            trustAnchors: [FIXTURE_ROOT_DER],
         });
         const res = await botClient.fetch(`${h.baseUrl}/`, {
             headers: { "user-agent": BOT_UA },

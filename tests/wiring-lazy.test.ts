@@ -190,25 +190,33 @@ describe("wiring — systemTrustAnchors defers the Node root store", () => {
      * The same laziness contract as the platform view, for the other deferred
      * read the wiring surface exports: `systemTrustAnchors()` (the
      * `node:tls`/`node:fs` root-store adapter). Importing ANY entry must not
-     * touch `rootCertificates`; the FIRST call performs the read exactly
-     * once; later calls neither re-read nor reconvert (memoized).
+     * touch `rootCertificates`; the FIRST default use performs the read
+     * exactly once; later calls neither re-read nor reconvert (memoized).
      */
-    it("import reads nothing; the first call reads the root store exactly once; the second call does not re-read", async () => {
-        // The adapter module is already in this file's registry (a static
-        // import of wiring.js above pulls it in) — its INITIALIZATION ran
-        // without touching the store, and no test before this point called
-        // systemTrustAnchors, so the counter is still at zero here.
-        expect(rootStoreReads.count).toBe(0);
-        // First evaluation of the main entry in this module registry — an
-        // import-time store read (an eagerly-destructured rootCertificates or
-        // a top-level conversion) would be counted here.
+    it("import reads nothing; the first default use reads the store exactly once; later calls do not re-read", async () => {
+        // Fresh module registry so the adapter's memoization starts cold —
+        // earlier proofs in this file build clients through the default
+        // platform, which under the verifying default has already read the
+        // store. Measured from here: importing adds no read, the first default
+        // client use performs exactly one, and memoization holds after it.
+        vi.resetModules();
+        const beforeImport = rootStoreReads.count;
+        // An import-time store read (an eagerly-destructured rootCertificates
+        // or a top-level conversion) would be counted here.
         const entry = await import("../src/index.js");
-        expect(rootStoreReads.count).toBe(0);
+        expect(rootStoreReads.count, "importing the entry must not read the root store").toBe(beforeImport);
+
+        // A client built under the default policy resolves its anchors from
+        // platform.trust.rootStore() — the first such use reads the store.
+        entry.createClient();
+        expect(rootStoreReads.count, "the first default use must read the root store exactly once").toBe(beforeImport + 1);
+        entry.createClient();
+        expect(rootStoreReads.count, "memoization must not re-read on a second default use").toBe(beforeImport + 1);
+
         const anchors = entry.systemTrustAnchors();
         expect(anchors.length).toBeGreaterThan(0);
-        expect(rootStoreReads.count, "the first call must read the root store exactly once").toBe(1);
         expect(entry.systemTrustAnchors()).toBe(anchors);
-        expect(rootStoreReads.count, "memoization must not re-read the root store").toBe(1);
+        expect(rootStoreReads.count, "the memoized adapter must not re-read the root store").toBe(beforeImport + 1);
     });
 
     it("the platform's trust bundle rides the memoized adapter: reading it, and calling rootStore(), reads the store no further", () => {
