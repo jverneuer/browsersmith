@@ -20,7 +20,7 @@ Eight protocol-level building blocks. None depend on `fetch` or `browsersmith`; 
 
 ### `@browsercore/tls` [![npm](https://img.shields.io/npm/v/@browsercore/tls)](https://www.npmjs.com/package/@browsercore/tls)
 
-**Responsibility:** Pure-TypeScript TLS 1.3 client — handshake, record layer, RFC 8446 §7.1 key schedule, X.509 validation. Key shares: X25519, secp256r1, secp384r1. No `node:crypto`, no native bindings. Not implemented: TLS 1.2 — it is advertised in `supported_versions`, but a server that negotiates a TLS 1.2 cipher suite is rejected — PSK / 0-RTT offering, and mTLS. NewSessionTicket is half-implemented: received tickets ARE parsed, the resumption PSK is derived and tickets are cached per server name (`TlsConnection.getResumptionTicket()`), but the client never OFFERS a PSK — no `pre_shared_key` extension in the ClientHello and no `early_data`. HelloRetryRequest and cert compression (`compress_certificate`, RFC 8879, brotli) ARE implemented.
+**Responsibility:** Pure-TypeScript TLS 1.3 client — handshake, record layer, RFC 8446 §7.1 key schedule, X.509 validation. Key shares: X25519, secp256r1, secp384r1. No `node:crypto`, no native bindings. The server-negotiated TLS 1.2 fallback runs the full RFC 5246 flight (six ECDHE AEAD suites); not implemented are 0-RTT early data and mTLS. Received NewSessionTickets ARE parsed, the resumption PSK is derived and tickets are cached per server name (`TlsConnection.getResumptionTicket()`); supplying one via `resumptionTicket` makes the ClientHello offer it as the single `pre_shared_key` identity, while `early_data` (0-RTT) is never sent. HelloRetryRequest and cert compression (`compress_certificate`, RFC 8879, brotli) ARE implemented.
 
 **Depends on:** `contracts`, `crypto`, `transport`.
 
