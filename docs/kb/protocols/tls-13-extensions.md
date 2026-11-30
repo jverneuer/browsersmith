@@ -1,4 +1,4 @@
-# TLS 1.3 Extensions — Fingerprint Reference
+# TLS 1.3 Extensions: Fingerprint Reference
 
 TLS extensions are the primary signal in JA3/JA4 fingerprints. Each extension has a 2-byte type code, and the order in which they appear (for pre-permutation Chrome) or the set (for post-permutation) distinguishes browsers.
 
@@ -90,7 +90,7 @@ GREASE (Generate Random Extensions And Sustain Extensibility) reserves extension
 | Firefox | **0** | — |
 | Safari 18.4 | 1 (e.g., `0x9a9a`) | First |
 
-**Golden example — Chrome 131 extensions:**
+**Golden example: Chrome 131 extensions:**
 ```
 [0]: GREASE (0x5a5a)  ← GREASE
 [1]: compress_certificate (27)
@@ -184,7 +184,7 @@ Lists the signature algorithms the client supports.
 
 ## Compress Certificate Extension (Type 27)
 
-RFC 8879 — Certificate compression algorithms.
+RFC 8879: Certificate compression algorithms.
 
 | Browser | Algorithms |
 |---|---|
@@ -196,7 +196,7 @@ RFC 8879 — Certificate compression algorithms.
 
 ## ALPS Extension (Type 17513 / 17613)
 
-Application-Layer Protocol Settings — lets the client tell the server which protocols it supports at the application layer.
+Application-Layer Protocol Settings: lets the client tell the server which protocols it supports at the application layer.
 
 - Chrome sends ALPS with value `h2`.
 - Firefox and Safari do not send ALPS.
@@ -207,7 +207,7 @@ This is a strong Chrome-specific signal.
 
 ## Delegated Credentials Extension (Type 34)
 
-draft-ietf-tls-subcerts — Allows a server to delegate certificate authentication.
+draft-ietf-tls-subcerts: Allows a server to delegate certificate authentication.
 
 - Firefox sends this (with a list of signature algorithms).
 - Chrome and Safari do not.
@@ -216,7 +216,7 @@ draft-ietf-tls-subcerts — Allows a server to delegate certificate authenticati
 
 ## Record Size Limit Extension (Type 28)
 
-RFC 8449 — Limits the size of TLS records.
+RFC 8449: Limits the size of TLS records.
 
 - Firefox sends this with value `0x4001` (16385 bytes).
 - Chrome and Safari do not.
@@ -225,7 +225,7 @@ RFC 8449 — Limits the size of TLS records.
 
 ## Padding Extension (Type 21)
 
-RFC 7685 — Pads the ClientHello to a minimum size to avoid size-based fingerprinting.
+RFC 7685: Pads the ClientHello to a minimum size to avoid size-based fingerprinting.
 
 - Chrome sends this with a variable-length payload (zeros).
 - Safari sends this with a large payload (394 bytes in golden capture).
@@ -235,13 +235,13 @@ RFC 7685 — Pads the ClientHello to a minimum size to avoid size-based fingerpr
 
 ## Extended Master Secret (Type 23)
 
-RFC 7627 — All browsers send this with empty data. Required for TLS 1.3.
+RFC 7627: All browsers send this with empty data. Required for TLS 1.3.
 
 ---
 
 ## Session Ticket Extension (Type 35)
 
-RFC 5077 — Allows session resumption.
+RFC 5077: Allows session resumption.
 
 - Chrome sends this with empty data (supports tickets).
 - Firefox sends this with empty data.
@@ -253,11 +253,11 @@ The absence of session_ticket in Safari is a fingerprint signal.
 
 ## Renegotiation Info Extension (Type 65281)
 
-RFC 5746 — All browsers send this with a single byte `00`.
+RFC 5746: All browsers send this with a single byte `00`.
 
 ---
 
-## Extension Ordering — Per-Browser Reference
+## Extension Ordering: Per-Browser Reference
 
 ### Chrome 99–107 (Pre-Permutation)
 
@@ -370,12 +370,9 @@ c0 13            ← TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA (0xc013)
 c0 14            ← TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA (0xc014)
 00 9c            ← TLS_RSA_WITH_AES_128_GCM_SHA256 (0x009c)
 00 9d            ← TLS_RSA_WITH_AES_256_GCM_SHA384 (0x009d)
-00 2f            ← TLS_RSA_WITH_AES_128_GCM_SHA256 (0x002f) — duplicate
+00 2f            ← TLS_RSA_WITH_AES_128_GCM_SHA256 (0x002f), duplicate
 00 35            ← TLS_RSA_WITH_AES_256_CBC_SHA (0x0035)
 01 00            ← Extensions length: 0x0100 (256 bytes)
-06 67            ← First extension type: 0x0667 → 1639? No, let me recheck...
-
-Actually: 0x0033 = key_share (51), so let me parse the extension start:
 00 33            ← Extension type: key_share (51)
 04 ef            ← Extension length: 0x04ef (1263 bytes)
 ```
@@ -392,7 +389,7 @@ Actually: 0x0033 = key_share (51), so let me parse the extension start:
 
 4. **Firefox's FFDHE groups** (`ffdhe2048`, `ffdhe3072`) must be in the supported_groups extension. Chrome and Safari omit these.
 
-5. **Chrome 131+ sends X25519MLKEM768** (post-quantum) in key_share and supported_groups. This is a newer signal — older Chrome profiles do not send it.
+5. **Chrome 131+ sends X25519MLKEM768** (post-quantum) in key_share and supported_groups. This is a newer signal: older Chrome profiles do not send it.
 
 6. **ECH extension (type 65037)** is sent by Chrome even when ECH is not being used (the extension is present with placeholder data). This is part of Chrome's anti-fingerprinting strategy.
 
@@ -400,10 +397,10 @@ Actually: 0x0033 = key_share (51), so let me parse the extension start:
 
 ## References
 
-- [RFC 8446 §4.2](https://datatracker.ietf.org/doc/html/rfc8446#section-4.2) — TLS 1.3 extensions
-- [RFC 8701](https://datatracker.ietf.org/doc/html/rfc8701) — GREASE
-- [RFC 8879](https://datatracker.ietf.org/doc/html/rfc8879) — Certificate compression
-- [RFC 8449](https://datatracker.ietf.org/doc/html/rfc8449) — Record size limit
-- [RFC 7685](https://datatracker.ietf.org/doc/html/rfc7685) — Padding
-- [draft-ietf-tls-subcerts](https://datatracker.ietf.org/doc/html/draft-ietf-tls-subcerts) — Delegated credentials
-- [FoxIO-LLC/ja4](https://github.com/FoxIO-LLC/ja4) — Extension handling in JA4
+- [RFC 8446 §4.2](https://datatracker.ietf.org/doc/html/rfc8446#section-4.2): TLS 1.3 extensions
+- [RFC 8701](https://datatracker.ietf.org/doc/html/rfc8701): GREASE
+- [RFC 8879](https://datatracker.ietf.org/doc/html/rfc8879): Certificate compression
+- [RFC 8449](https://datatracker.ietf.org/doc/html/rfc8449): Record size limit
+- [RFC 7685](https://datatracker.ietf.org/doc/html/rfc7685): Padding
+- [draft-ietf-tls-subcerts](https://datatracker.ietf.org/doc/html/draft-ietf-tls-subcerts): Delegated credentials
+- [FoxIO-LLC/ja4](https://github.com/FoxIO-LLC/ja4): Extension handling in JA4

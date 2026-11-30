@@ -5,7 +5,7 @@ How to create golden captures that prove wire-level fingerprint accuracy.
 ## Trusted Capture Sources
 
 ### 1. curl-impersonate (Recommended)
-curl-impersonate is the closest practical approximation, not a perfect one: it uses BoringSSL (Chrome's TLS library) with patched extension ordering, so its output matches Chrome's canonical pre-permutation shape — but Chrome permutes extension order per handshake and randomizes GREASE codepoints per connection, so no fixed-order producer is byte-identical to a real Chrome connection.
+curl-impersonate is the closest practical approximation, not a perfect one: it uses BoringSSL (Chrome's TLS library) with patched extension ordering, so its output matches Chrome's canonical pre-permutation shape, but Chrome permutes extension order per handshake and randomizes GREASE codepoints per connection, so no fixed-order producer is byte-identical to a real Chrome connection.
 
 ```bash
 # Capture Chrome 140 ClientHello
@@ -13,7 +13,7 @@ curl_chrome140 https://tls.peet.ws/api/all --dump-traffic /tmp/chrome140.dump
 # Parse the hex dump to extract TLS records
 ```
 
-**Verification:** Check the JA3/JA4 on tls.peet.ws — it should match the target browser.
+**Verification:** Check the JA3/JA4 on tls.peet.ws: it should match the target browser.
 
 ### 2. curl_cffi
 Python wrapper for curl-impersonate. Can capture programmatically:
@@ -70,8 +70,8 @@ Before storing as a golden, mask fields that change per-connection:
 
 ### Step 4: Verify Against Oracle
 Submit the capture to an oracle service:
-- tls.peet.ws — returns JA3, JA4, and parsed ClientHello fields
-- ja3.zone — JA3 database
+- tls.peet.ws: returns JA3, JA4, and parsed ClientHello fields
+- ja3.zone: JA3 database
 
 Compare the oracle's parsed fields against the expected browser profile.
 
@@ -113,11 +113,11 @@ Parse the ClientHello and compare individual fields:
 
 ## Common Pitfalls
 
-1. **GREASE randomization** — Chrome randomizes GREASE codepoints per-connection. Must normalize before comparison.
-2. **client_random** — always changes. Must be masked.
-3. **Session ID** — empty for full handshake, non-empty for resumption.
-4. **Supported versions** — Chrome GREASEs this extension with a random 0x?a?a version.
-5. **Timestamp in RSA keys** — if the capture includes server certificate, the timestamp changes.
+1. **GREASE randomization**: Chrome randomizes GREASE codepoints per-connection. Must normalize before comparison.
+2. **client_random**: always changes. Must be masked.
+3. **Session ID**: empty for full handshake, non-empty for resumption.
+4. **Supported versions**: Chrome GREASEs this extension with a random 0x?a?a version.
+5. **Timestamp in RSA keys**: if the capture includes server certificate, the timestamp changes.
 
 ## Verification Checklist
 
@@ -133,9 +133,9 @@ Parse the ClientHello and compare individual fields:
 
 ## References
 
-- [curl-impersonate](https://github.com/lwthiker/curl-impersonate) — trusted capture source
-- [curl_cffi](https://github.com/lexiforest/curl_cffi) — Python capture tool
-- [tls.peet.ws](https://tls.peet.ws) — TLS fingerprint oracle
-- [JA3 specification](https://github.com/salesforce/ja3) — fingerprint format
-- [JA4 specification](https://github.com/FoxIO-LLC/ja4) — next-gen fingerprint format
-- [browsercore testing package](../../../testing/) — existing captures and comparison tools
+- [curl-impersonate](https://github.com/lwthiker/curl-impersonate): trusted capture source
+- [curl_cffi](https://github.com/lexiforest/curl_cffi): Python capture tool
+- [tls.peet.ws](https://tls.peet.ws): TLS fingerprint oracle
+- [JA3 specification](https://github.com/salesforce/ja3): fingerprint format
+- [JA4 specification](https://github.com/FoxIO-LLC/ja4): next-gen fingerprint format
+- [browsercore testing package](../../../testing/): existing captures and comparison tools

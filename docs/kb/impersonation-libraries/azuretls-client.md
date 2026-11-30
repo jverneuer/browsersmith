@@ -33,7 +33,7 @@ OS TCP/IP stack
 | Edge | Supported |
 | Custom | Via fingerprint overrides |
 
-Unlike tls-client's 100+ named profiles, azuretls-client uses **Chrome as the default** and allows overrides via fingerprint signals. This is a simpler model that prioritizes ease of use over comprehensive profile coverage.
+Unlike tls-client's 100+ named profiles, azuretls-client uses **Chrome as the default** and allows overrides via fingerprint signals. This is a simpler model that prioritizes ease of use over profile coverage.
 
 ## API Surface
 
@@ -159,7 +159,7 @@ The fact that it's a named type (`OrderedHeaders` rather than `map[string]string
 
 ### 2. Chrome by Default
 
-azuretls-client mimics Chrome by default, with no profile configuration needed. This "batteries included" approach makes it easy to get started — you get a working browser fingerprint without needing to choose a profile. This contrasts with tls-client's approach of requiring an explicit profile selection.
+azuretls-client mimics Chrome by default, with no profile configuration needed. This "batteries included" approach makes it easy to get started: you get a working browser fingerprint without needing to choose a profile. This contrasts with tls-client's approach of requiring an explicit profile selection.
 
 ### 3. Proxy Chaining
 
@@ -180,16 +180,16 @@ The API is designed to be a drop-in replacement for `net/http`:
 
 ## What browsercore Can Learn
 
-- **OrderedHeaders as a first-class type** — azuretls-client's `OrderedHeaders` type is a good model for how to represent header ordering in a typed way. browsercore's `@browsercore/profiles` could benefit from a similar explicit type for header ordering.
-- **Chrome by default** — the "batteries included" approach (mimic Chrome by default, no config needed) is more ergonomic than requiring explicit profile selection. browsercore could offer a default profile that's "latest Chrome" for callers who don't need specific version control.
-- **Proxy chaining** — the `->` proxy chaining syntax is a simple but useful feature for IP rotation. browsercore's proxy support could adopt a similar chaining mechanism.
-- **Simplicity vs. coverage** — azuretls-client trades profile coverage for ease of use. browsercore's comprehensive profile system (10+ browser versions) is more thorough, but azuretls-client's "just works" approach is a good reminder that ease of use matters.
+- **OrderedHeaders as a first-class type**: azuretls-client's `OrderedHeaders` type is a good model for how to represent header ordering in a typed way. browsercore's `@browsercore/profiles` could benefit from a similar explicit type for header ordering.
+- **Chrome by default**: the "batteries included" approach (mimic Chrome by default, no config needed) is more ergonomic than requiring explicit profile selection. browsercore could offer a default profile that's "latest Chrome" for callers who don't need specific version control.
+- **Proxy chaining**: the `->` proxy chaining syntax is a simple but useful feature for IP rotation. browsercore's proxy support could adopt a similar chaining mechanism.
+- **Simplicity vs. coverage**: azuretls-client trades profile coverage for ease of use. browsercore's profile system (10+ browser versions) is more thorough, but azuretls-client's "just works" approach is a good reminder that ease of use matters.
 
 ## Key Source Files
 
 | File | Purpose |
 |------|---------|
-| `session.go` | Main `Session` type — HTTP client with browser defaults |
+| `session.go` | Main `Session` type: HTTP client with browser defaults |
 | `request.go` | Request type and methods |
 | `response.go` | Response type |
 | `ordered_headers.go` | `OrderedHeaders` type definition and methods |

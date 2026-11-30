@@ -41,7 +41,7 @@ DataDome uses a multi-layered approach combining wire-level protocol fingerprint
 
 ## Detection Risk for browsercore
 
-**HIGH** — DataDome is known for aggressive cross-layer consistency checks. A Chrome JA3 with Firefox HTTP/2 SETTINGS would be immediately flagged.
+**HIGH**: DataDome is known for aggressive cross-layer consistency checks. A Chrome JA3 with Firefox HTTP/2 SETTINGS would be immediately flagged.
 
 ## What browsercore Must Fix
 

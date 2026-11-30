@@ -62,7 +62,7 @@ Carries the browser's TLS fingerprint into the WebSocket handshake.
 
 ## What browsercore Can Learn
 
-- The HTTP/3 fingerprint control surface is the most comprehensive in any library
+- The HTTP/3 fingerprint control surface covers more than any other library
 - The managed fingerprint API model (remote updates) is worth considering for browsercore's profiles
 - The auto-download pattern for native binaries is a pragmatic solution for FFI-based tools
 

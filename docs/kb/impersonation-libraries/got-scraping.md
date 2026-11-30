@@ -7,7 +7,7 @@
 
 ## Overview
 
-got-scraping is a **higher-level scraping library** that extends `got` (a popular Node.js HTTP client) with browser-like defaults for web scraping. It generates browser-like headers and considers TLS/JA3 considerations when paired with `header-generator`. It sits at a higher abstraction level than CycleTLS or browsercore — it doesn't provide raw TLS control but focuses on the headers, cookies, and behavioral signals that matter for scraping anti-bot systems.
+got-scraping is a **higher-level scraping library** that extends `got` (a popular Node.js HTTP client) with browser-like defaults for web scraping. It generates browser-like headers and considers TLS/JA3 considerations when paired with `header-generator`. It sits at a higher abstraction level than CycleTLS or browsercore: it doesn't provide raw TLS control but focuses on the headers, cookies, and behavioral signals that matter for scraping anti-bot systems.
 
 ## Architecture
 
@@ -144,26 +144,26 @@ got-scraping has built-in proxy support with proxy rotation, session binding (ke
 
 ### 4. Higher-Level Abstraction
 
-Unlike CycleTLS or browsercore, got-scraping operates at the HTTP layer. It doesn't provide raw TLS control — it focuses on the headers and behaviors that matter for scraping anti-bot systems. This makes it easier to use but less powerful for sites that do deep TLS fingerprinting.
+Unlike CycleTLS or browsercore, got-scraping operates at the HTTP layer. It doesn't provide raw TLS control: it focuses on the headers and behaviors that matter for scraping anti-bot systems. This makes it easier to use but weaker for sites that do deep TLS fingerprinting.
 
 ## What browsercore Can Learn
 
-- **header-generator as a separate concern** — got-scraping's separation of header generation (`header-generator`) from HTTP transport (`got`) is a clean architecture. browsercore's `@browsercore/profiles` package follows a similar pattern (profile data is separate from protocol logic), but the explicit `headerGeneratorOptions` API makes it easy to configure per-request.
-- **Behavioral fingerprinting** — got-scraping's focus on behavioral signals (cookie handling, redirect following, retry patterns) is a reminder that fingerprinting extends beyond wire-level signals. browsercore's `crawl()` helper already handles cookies and redirects, but more behavioral signals (request timing, mouse movements) could be added.
-- **The higher-level approach** — got-scraping is designed for ease of use, not maximum fingerprint fidelity. browsercore occupies the opposite end of the spectrum (maximum fidelity, more configuration). There's a middle ground that combines browsercore's TLS fidelity with got-scraping's ease of use.
-- **Integration with separate TLS libraries** — got-scraping's pattern of being paired with a separate TLS library (CycleTLS) suggests that browsercore could be used as the TLS engine behind a higher-level scraping API.
+- **header-generator as a separate concern**: got-scraping's separation of header generation (`header-generator`) from HTTP transport (`got`) is a clean architecture. browsercore's `@browsercore/profiles` package follows a similar pattern (profile data is separate from protocol logic), but the explicit `headerGeneratorOptions` API makes it easy to configure per-request.
+- **Behavioral fingerprinting**: got-scraping's focus on behavioral signals (cookie handling, redirect following, retry patterns) is a reminder that fingerprinting extends beyond wire-level signals. browsercore's `crawl()` helper already handles cookies and redirects, but more behavioral signals (request timing, mouse movements) could be added.
+- **The higher-level approach**: got-scraping is designed for ease of use, not maximum fingerprint fidelity. browsercore occupies the opposite end of the spectrum (maximum fidelity, more configuration). There's a middle ground that combines browsercore's TLS fidelity with got-scraping's ease of use.
+- **Integration with separate TLS libraries**: got-scraping's pattern of being paired with a separate TLS library (CycleTLS) suggests that browsercore could be used as the TLS engine behind a higher-level scraping API.
 
 ## Key Source Files
 
 | File | Purpose |
 |------|---------|
-| `src/index.ts` | Main entry point — exports `gotScraping` |
-| `src/index.ts` | `gotScraping` — extends `got` with browser-like defaults |
+| `src/index.ts` | Main entry point: exports `gotScraping` |
+| `src/index.ts` | `gotScraping`: extends `got` with browser-like defaults |
 | `src/agent.ts` | HTTP agent with browser-like settings |
 | `src/context.ts` | Request context (headers, cookies, options) |
 | `src/hooks.ts` | got hooks for header generation, proxy, retries |
 | `src/response.ts` | Response processing |
-| `header-generator/src/index.ts` | `headerGenerator` — generates browser-like headers |
+| `header-generator/src/index.ts` | `headerGenerator`: generates browser-like headers |
 | `header-generator/src/data/` | Browser header data per version/device/os |
 | `header-generator/src/browser-headers.ts` | Header generation logic per browser |
 
@@ -171,8 +171,8 @@ Unlike CycleTLS or browsercore, got-scraping operates at the HTTP layer. It does
 
 - [GitHub](https://github.com/apify/got-scraping)
 - [npm](https://www.npmjs.com/package/got-scraping)
-- [header-generator](https://github.com/apify/header-generator) — separate header generation library
-- [got](https://github.com/sindresorhus/got) — underlying HTTP client
+- [header-generator](https://github.com/apify/header-generator): separate header generation library
+- [got](https://github.com/sindresorhus/got): underlying HTTP client
 - [apify docs](https://docs.apify.com/sdk-js/docs/guides/got-scraping)
 - [Header generation](https://github.com/apify/got-scraping/blob/master/src/index.ts)
 - [Browser header data](https://github.com/apify/header-generator/tree/master/src/data)

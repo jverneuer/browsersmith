@@ -58,10 +58,10 @@ For suspicious clients, Cloudflare serves JavaScript challenges that check:
 
 ## What browsercore Must Fix
 
-1. **TLS fingerprint consistency** — JA4 must match the claimed browser
-2. **HTTP/2 fingerprint** — SETTINGS, WINDOW_UPDATE, pseudo-headers must match
-3. **Cross-layer consistency** — `sec-ch-ua` version must match TLS profile version
-4. **Header order** — must match the claimed browser
+1. **TLS fingerprint consistency**: JA4 must match the claimed browser
+2. **HTTP/2 fingerprint**: SETTINGS, WINDOW_UPDATE, pseudo-headers must match
+3. **Cross-layer consistency**: `sec-ch-ua` version must match TLS profile version
+4. **Header order**: must match the claimed browser
 
 ## Cross-Layer Consistency Checks
 

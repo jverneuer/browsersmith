@@ -152,7 +152,7 @@ let emulation = EmulationOption::default()
 - Header case preservation (HTTP/1 headers retain original case)
 
 ### HTTP/1.1
-- Header case sensitivity (preserves original case — critical for WAF bypass)
+- Header case sensitivity (preserves original case, critical for WAF bypass)
 - Custom header ordering
 - User-Agent per profile
 - Accept-Language per profile
@@ -161,7 +161,7 @@ let emulation = EmulationOption::default()
 
 ### 1. BoringSSL Backend (Not rustls)
 
-wreq's most important architectural decision is **replacing rustls with BoringSSL**. rustls (Rust's default TLS library) produces ClientHellos that are structurally different from real browsers — its cipher suite ordering, extension set, and GREASE behavior don't match Chrome or Firefox. BoringSSL is Google's fork of OpenSSL used by Chrome, so with the right configuration it produces ClientHellos matching Chrome's canonical shape — outside the per-connection randomization (extension permutation, GREASE codepoints) that distinguishes every real Chrome connection. This makes wreq the only Rust HTTP client that can truly impersonate browsers at the TLS level.
+wreq's most important architectural decision is **replacing rustls with BoringSSL**. rustls (Rust's default TLS library) produces ClientHellos that are structurally different from real browsers: its cipher suite ordering, extension set, and GREASE behavior don't match Chrome or Firefox. BoringSSL is Google's fork of OpenSSL used by Chrome, so with the right configuration it produces ClientHellos matching Chrome's canonical shape, outside the per-connection randomization (extension permutation, GREASE codepoints) that distinguishes every real Chrome connection. This makes wreq the only Rust HTTP client that can truly impersonate browsers at the TLS level.
 
 ### 2. Header Case Sensitivity Preservation
 
@@ -169,7 +169,7 @@ Most HTTP/1.1 libraries normalize headers to `Title-Case` (e.g., `accept-languag
 
 ### 3. `wreq-util` Emulation Crate
 
-The `wreq-util` crate is a separate, reusable package that provides the 100+ browser emulation profiles. It can be used independently of wreq — any Rust HTTP client that supports a BoringSSL backend can consume these profiles.
+The `wreq-util` crate is a separate, reusable package that provides the 100+ browser emulation profiles. It can be used independently of wreq: any Rust HTTP client that supports a BoringSSL backend can consume these profiles.
 
 ### 4. Tower Middleware Integration
 
@@ -181,19 +181,19 @@ wreq supports both `tokio` and `async-std` runtimes, unlike reqwest which is tok
 
 ## What browsercore Can Learn
 
-- **The BoringSSL insight** — the fundamental reason wreq can impersonate browsers while reqwest cannot is the TLS backend. browsercore's pure-TypeScript TLS implementation is the equivalent approach: building TLS from scratch to match BoringSSL's exact behavior. wreq validates this architectural choice.
-- **Header case sensitivity as a fingerprint signal** — wreq's emphasis on header case preservation is a reminder that fingerprint signals go beyond TLS. browsercore already handles this, but wreq shows it's a critical WAF bypass signal.
-- **Emulation crate separation** — the `wreq-util` crate's separation of profiles from the HTTP client is a clean architecture that browsercore's `@browsercore/profiles` package mirrors.
-- **GREASE with permute extensions** — wreq's GREASE implementation (including the `permute_extensions` flag for Chrome 110+) is a good reference for browsercore's GREASE handling.
-- **Tower middleware pattern** — wreq's middleware integration shows how to make an impersonation HTTP client composable with the broader ecosystem.
+- **The BoringSSL insight**: the fundamental reason wreq can impersonate browsers while reqwest cannot is the TLS backend. browsercore's pure-TypeScript TLS implementation is the equivalent approach: building TLS from scratch to match BoringSSL's exact behavior. wreq validates this architectural choice.
+- **Header case sensitivity as a fingerprint signal**: wreq's emphasis on header case preservation is a reminder that fingerprint signals go beyond TLS. browsercore already handles this, but wreq shows it's a critical WAF bypass signal.
+- **Emulation crate separation**: the `wreq-util` crate's separation of profiles from the HTTP client is a clean architecture that browsercore's `@browsercore/profiles` package mirrors.
+- **GREASE with permute extensions**: wreq's GREASE implementation (including the `permute_extensions` flag for Chrome 110+) is a good reference for browsercore's GREASE handling.
+- **Tower middleware pattern**: wreq's middleware integration shows how to make an impersonation HTTP client composable with the broader ecosystem.
 
 ## Key Source Files
 
 | File | Purpose |
 |------|---------|
-| `wreq/src/client.rs` | Main `Client` type — reqwest fork with BoringSSL backend |
+| `wreq/src/client.rs` | Main `Client` type: reqwest fork with BoringSSL backend |
 | `wreq/src/emulation.rs` | Emulation profile integration |
-| `wreq-util/src/lib.rs` | `wreq-util` crate — emulation profile definitions |
+| `wreq-util/src/lib.rs` | `wreq-util` crate: emulation profile definitions |
 | `wreq-util/src/chrome.rs` | Chrome emulation profiles |
 | `wreq-util/src/firefox.rs` | Firefox emulation profiles |
 | `wreq-util/src/safari.rs` | Safari emulation profiles |
@@ -210,7 +210,7 @@ wreq supports both `tokio` and `async-std` runtimes, unlike reqwest which is tok
 - [GitHub](https://github.com/0x676e67/wreq)
 - [wreq-util crate](https://crates.io/crates/wreq-util)
 - [crates.io](https://crates.io/crates/wreq)
-- [cloudflare/boring](https://github.com/cloudflare/boring) — BoringSSL bindings
-- [hyper-boring](https://github.com/0x676e67/hyper-boring) — BoringSSL hyper fork
+- [cloudflare/boring](https://github.com/cloudflare/boring): BoringSSL bindings
+- [hyper-boring](https://github.com/0x676e67/hyper-boring): BoringSSL hyper fork
 - [Emulation enum](https://github.com/0x676e67/wreq/blob/master/wreq-util/src/emulation.rs)
 - [Chrome profiles](https://github.com/0x676e67/wreq/blob/master/wreq-util/src/chrome.rs)

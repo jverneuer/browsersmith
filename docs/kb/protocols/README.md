@@ -41,7 +41,7 @@ HTTP/3 (if negotiated)
 
 ## Golden Capture Ground Truth
 
-All fingerprint values in these files are validated against byte-level golden captures in `testing/captures/` — real ClientHello and SETTINGS bytes extracted from `curl-impersonate` connections. See [`../golden-captures/`](../golden-captures/) for the capture methodology and reference data.
+The byte-level reference captures ship in the published `@browsercore/testing` package (curl_cffi captures). This repository's `testing/captures/` holds only the synthetic chrome-140 and firefox-128 stubs. See [`../golden-captures/`](../golden-captures/) for the capture methodology and reference data.
 
 ## Detection Risk Levels
 
@@ -54,4 +54,4 @@ All fingerprint values in these files are validated against byte-level golden ca
 
 ---
 
-*Last updated: 2026-08-06 — validated against golden captures: chrome-131, chrome-140, firefox-128, firefox-133, safari-17, safari-180, safari-184*
+*Last updated: 2026-08-06 (validated against golden captures: chrome-131, chrome-140, firefox-128, firefox-133, safari-17, safari-180, safari-184)*

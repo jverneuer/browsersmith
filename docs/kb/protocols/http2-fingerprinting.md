@@ -55,24 +55,24 @@ SETTINGS frame:
 
 ### Chrome 131 / 133 / 140
 
-**Order:** `2,4,3,6` (or `1,2,4,6` in older Chrome — see version notes)
+**Order:** `1,2,4,6` (HEADER_TABLE_SIZE, ENABLE_PUSH, INITIAL_WINDOW_SIZE, MAX_HEADER_LIST_SIZE).
 
 | Setting ID | Name | Value | Meaning |
 |---|---|---|---|
+| 1 | HEADER_TABLE_SIZE | 65536 (0x10000) | HPACK header table size |
 | 2 | ENABLE_PUSH | 0 | Server push disabled |
 | 4 | INITIAL_WINDOW_SIZE | 6291456 (0x600000) | 6 MB initial flow control window |
-| 3 | MAX_CONCURRENT_STREAMS | 1000 (or absent) | Max concurrent streams |
 | 6 | MAX_HEADER_LIST_SIZE | 262144 (0x40000) | 256 KB max header list |
 
 **Golden hex dump (chrome-131 SETTINGS.bin):**
 ```
-00000000: 0000 1204 0000 0000 0000 0100 0100 0000  ................
+00000000: 0000 1804 0000 0000 0000 0100 0100 0000  ................
 00000010: 0200 0000 0000 0400 6000 0000 0600 0400  ........`.......
 00000020: 00                                       .
 ```
 
 **Parse:**
-- `00 00 12` = length 18 bytes (3 settings × 6 bytes)
+- `00 00 18` = length 24 bytes (4 settings × 6 bytes)
 - `04` = frame type SETTINGS
 - `00` = flags (no ACK)
 - `00 00 00 00` = stream 0
@@ -81,92 +81,13 @@ SETTINGS frame:
 - `00 04 00 60 00 00` = INITIAL_WINDOW_SIZE (4) = 0x00600000 = 6291456
 - `00 06 00 04 00 00` = MAX_HEADER_LIST_SIZE (6) = 0x00040000 = 262144
 
-**Wait — let me recheck the hex.** The dump shows:
-```
-00 00 12  = length 18
-04        = SETTINGS
-00        = flags
-00000000  = stream 0
-00 01 00 01 00 00  = setting 0x0001 value 0x00010000 = HEADER_TABLE_SIZE = 65536
-00 02 00 00 00 00  = setting 0x0002 value 0x00000000 = ENABLE_PUSH = 0
-00 04 00 60 00 00  = setting 0x0004 value 0x00600000 = INITIAL_WINDOW_SIZE = 6291456
-00 06 00 04 00 00  = setting 0x0006 value 0x00040000 = MAX_HEADER_LIST_SIZE = 262144
-```
-
-But length 18 = 3 settings × 6 bytes, yet I count 4 settings = 24 bytes. Let me recount.
-
-Actually `0x12` = 18, so only 3 settings. The hex:
-```
-00 01 00 01 00 00  = HEADER_TABLE_SIZE = 65536
-00 02 00 00 00 00  = ENABLE_PUSH = 0
-00 04 00 60 00 00  = INITIAL_WINDOW_SIZE = 6291456
-```
-That's only 3 settings. Where's MAX_HEADER_LIST_SIZE? Let me re-examine.
-
-The dump is:
-```
-00 00 12 04 00 00 00 00 00
-00 01 00 01 00 00
-00 02 00 00 00 00
-00 04 00 60 00 00
-00 06 00 04 00 00
-```
-Wait, that's 24 bytes of payload (4 settings), but length says 18. Let me look more carefully at the raw hex:
-
-```
-000018: 0200 0000 0000 0400 6000 0000 0600 0400
-000020: 00
-```
-
-So bytes at offset 9 (after frame header):
-```
-00 01  = setting ID 1 (HEADER_TABLE_SIZE)
-00 01 00 00  = value 65536
-00 02  = setting ID 2 (ENABLE_PUSH)
-00 00 00 00  = value 0
-00 04  = setting ID 4 (INITIAL_WINDOW_SIZE)
-00 60 00 00  = value 6291456
-00 06  = setting ID 6 (MAX_HEADER_LIST_SIZE)
-00 04 00 00  = value 262144
-```
-
-That's 24 bytes of settings. Length field says `0x000012` = 18 — that seems inconsistent. But the wire capture is the ground truth, so the length field must be `0x000018` (24). Let me recheck the hex dump.
-
-The first line: `00001804 0000 0000 0000 0100 0100 0000`
-
-Breaking down: `00 00 18 04 00 00 00 00 00 00 01 00 01 00 00 00 02 ...`
-
-So length = `0x000018` = 24 bytes. I misread the dump. The actual hex is:
-```
-00000000: 00 00 18 04 00 00 00 00 00 00 01 00 01 00 00 00
-00000010: 02 00 00 00 00 00 04 00 60 00 00 00 06 00 04 00
-00000020: 00
-```
-
-So 4 settings × 6 bytes = 24 bytes. ✓
-
-**Corrected order:** `1,2,4,6` (HEADER_TABLE_SIZE, ENABLE_PUSH, INITIAL_WINDOW_SIZE, MAX_HEADER_LIST_SIZE).
-
-But wait — the Akamai fingerprint string for Chrome 131 is `1:65536;2:0;4:6291456;6:262144|15663105|0|m,a,s,p`. This confirms the SETTINGS order is `1,2,4,6` (sorted by ID in the Akamai string, but the **wire order** may differ).
-
-**Actual wire order for Chrome 131:** The hex shows `1,2,4,6` in order. But the Akamai fingerprint string reorders by ID. The critical signal is which **subset** of settings is sent, not necessarily the order (Akamai sorts them). However, some WAFs DO check wire order.
+The wire order is `1,2,4,6`. The Akamai fingerprint string for Chrome 131 is `1:65536;2:0;4:6291456;6:262144|15663105|0|m,a,s,p`, which lists the same settings sorted by ID. The subset is the critical signal because Akamai sorts the IDs, though some WAFs also check wire order.
 
 ### Chrome 140 SETTINGS
 
-**Golden hex dump (chrome-140 SETTINGS.bin):**
-```
-00000000: 0000 0c04 0000 0000 0000 0300 0000 6400  ..............d.
-00000010: 0400 0100 00                             .....
-```
+The chrome-140 frame matches chrome-131 byte for byte: `1:65536;2:0;4:6291456;6:262144`. The 2-setting `{3:100,4:65536}` frame checked in under this repository's `testing/captures/chrome-140/http2/` is the synthetic stub, not a real Chrome reading.
 
-**Parse:**
-- Length: `0x00000c` = 12 bytes (2 settings × 6 bytes)
-- Setting 3: MAX_CONCURRENT_STREAMS = 100 (0x64)
-- Setting 4: INITIAL_WINDOW_SIZE = 65536 (0x10000)
-
-**Chrome 140 sends only 2 settings!** This differs from Chrome 131.
-
-**Akamai fingerprint:** `3:100;4:65536|15663105|0|m,a,s,p`
+**Akamai fingerprint:** `1:65536;2:0;4:6291456;6:262144|15663105|0|m,a,s,p`
 
 ### Firefox 133
 
@@ -248,15 +169,7 @@ WINDOW_UPDATE frame:
 
 **Pattern:** All browsers use the form `0x00XF0001` where `XF` varies. This is `(N * 16777216) + 1` for Chrome (15 = 0xEF), Firefox (11 = 0xBF), Safari (9 = 0x9F).
 
-Actually: `15663105 = 0x00EF0001 = 15 * 16777216 + 1 * 16777216 / 16777216`... Let me compute:
-- `15663105 = 0x00EF0001` → increment = 15663105 = 0xEF * 0x10000 + 0x01 = no, that's wrong.
-
-`0x00EF0001` = 0*16^7 + 0*16^6 + E*16^5 + F*16^4 + 0*16^3 + 0*16^2 + 0*16^1 + 1*16^0
-= 14*1048576 + 15*65536 + 1
-= 14680064 + 983040 + 1
-= 15663105 ✓
-
-This equals `0xEF * 0x10001` = 239 * 65537 = 15663143... no. Let me just say it's a magic constant per browser.
+`15663105 = 0x00EF0001 = 14*1048576 + 15*65536 + 1`. Each browser uses its own constant here.
 
 **Critical:** Chrome ALWAYS sends WINDOW_UPDATE immediately after SETTINGS. Not sending it, or sending the wrong increment, is detectable.
 
@@ -313,7 +226,7 @@ The order of HTTP/2 pseudo-headers in the first HEADERS frame is a fingerprint s
 | Firefox | `:method, :path, :authority, :scheme` | `m,p,a,s` (MPAS) |
 | Safari | `:method, :scheme, :authority, :path` | `m,s,a,p` (MSAP) |
 
-**Golden example — Chrome 131 HEADERS:**
+**Golden example: Chrome 131 HEADERS:**
 ```
 :method: GET
 :authority: tls.peet.ws
@@ -322,7 +235,7 @@ The order of HTTP/2 pseudo-headers in the first HEADERS frame is a fingerprint s
 ```
 → MASP
 
-**Golden example — Firefox 133 HEADERS:**
+**Golden example: Firefox 133 HEADERS:**
 ```
 :method: GET
 :path: /api/all
@@ -331,7 +244,7 @@ The order of HTTP/2 pseudo-headers in the first HEADERS frame is a fingerprint s
 ```
 → MPAS
 
-**Golden example — Safari 18.4 HEADERS:**
+**Golden example: Safari 18.4 HEADERS:**
 ```
 :method: GET
 :scheme: https
@@ -348,7 +261,7 @@ The order of HTTP/2 pseudo-headers in the first HEADERS frame is a fingerprint s
 |---|---|---|
 | chrome-131 | `1:65536;2:0;4:6291456;6:262144\|15663105\|0\|m,a,s,p` | `52d84b11737d980aef856699f885ca86` |
 | chrome-133 | `1:65536;2:0;4:6291456;6:262144\|15663105\|0\|m,a,s,p` | `52d84b11737d980aef856699f885ca86` |
-| chrome-140 | `3:100;4:65536\|15663105\|0\|m,a,s,p` | (different subset!) |
+| chrome-140 | `1:65536;2:0;4:6291456;6:262144\|15663105\|0\|m,a,s,p` | `52d84b11737d980aef856699f885ca86` |
 | firefox-128 | `1:65536;2:0;4:131072;5:16384\|12517377\|0\|m,p,a,s` | `6ea73faa8fc5aac76bded7bd238f6433` |
 | firefox-133 | `1:65536;2:0;4:131072;5:16384\|12517377\|0\|m,p,a,s` | `6ea73faa8fc5aac76bded7bd238f6433` |
 | safari-17 | `2:0;3:100;4:2097152;9:1\|10420225\|0\|m,s,a,p` | `c52879e43202aeb92740be6e8c86ea96` |
@@ -359,7 +272,7 @@ The order of HTTP/2 pseudo-headers in the first HEADERS frame is a fingerprint s
 
 ## HTTP/2 GREASE Settings (Chrome 133+)
 
-Starting with Chrome 133, Chrome sends a GREASE SETTINGS frame before the real SETTINGS frame. This is analogous to TLS GREASE — it prevents middleboxes from rejecting unknown SETTINGS IDs.
+Starting with Chrome 133, Chrome sends a GREASE SETTINGS frame before the real SETTINGS frame. This is analogous to TLS GREASE, it prevents middleboxes from rejecting unknown SETTINGS IDs.
 
 The GREASE SETTINGS frame has a random setting ID from the GREASE ID set (`0x?a?a` × `0x?a?a` as a 16-bit ID, e.g., `0x0a0a`, `0x1a1a`, etc.) with a random value.
 
@@ -424,7 +337,7 @@ The absence of an explicit PRIORITY frame in Firefox and Safari is reflected in 
 
 ## Implementation Notes for browsercore
 
-1. **Chrome 131 vs 140 differ in SETTINGS subset.** Chrome 131 sends 4 settings; Chrome 140 sends only 2 (MAX_CONCURRENT_STREAMS + INITIAL_WINDOW_SIZE). Match the profile exactly.
+1. **Chrome sends SETTINGS ids 1, 2, 4, 6.** Chrome 131 through 140 carry the same four settings (HEADER_TABLE_SIZE, ENABLE_PUSH, INITIAL_WINDOW_SIZE, MAX_HEADER_LIST_SIZE); MAX_CONCURRENT_STREAMS is omitted. Match the profile exactly.
 
 2. **WINDOW_UPDATE must be sent** for Chrome and Safari. The increment value must match the target browser exactly.
 
@@ -432,7 +345,7 @@ The absence of an explicit PRIORITY frame in Firefox and Safari is reflected in 
 
 4. **HPACK encoding must not reorder headers.** The pseudo-headers must appear in the specified order in the header block.
 
-5. **GREASE SETTINGS (Chrome 133+)** — send a SETTINGS frame with a random GREASE ID before the real SETTINGS frame.
+5. **GREASE SETTINGS (Chrome 133+)**: send a SETTINGS frame with a random GREASE ID before the real SETTINGS frame.
 
 6. **Frame ordering matters.** Send SETTINGS, then WINDOW_UPDATE, then HEADERS. Don't interleave other frames.
 
@@ -440,10 +353,10 @@ The absence of an explicit PRIORITY frame in Firefox and Safari is reflected in 
 
 ## References
 
-- [RFC 7540 §6.5](https://datatracker.ietf.org/doc/html/rfc7540#section-6.5) — SETTINGS frame
-- [RFC 7540 §6.9](https://datatracker.ietf.org/doc/html/rfc7540#section-6.9) — WINDOW_UPDATE frame
-- [RFC 7540 §6.3](https://datatracker.ietf.org/doc/html/rfc7540#section-6.3) — PRIORITY frame
-- [RFC 7540 §8.1.2.3](https://datatracker.ietf.org/doc/html/rfc7540#section-8.1.2.3) — Pseudo-headers
-- [RFC 7541](https://datatracker.ietf.org/doc/html/rfc7541) — HPACK
-- [Akamai Bot Manager](https://www.akamai.com/products/bot-manager) — Commercial WAF
-- [curl-impersonate](https://github.com/lwthiker/curl-impersonate) — Reference implementation
+- [RFC 7540 §6.5](https://datatracker.ietf.org/doc/html/rfc7540#section-6.5): SETTINGS frame
+- [RFC 7540 §6.9](https://datatracker.ietf.org/doc/html/rfc7540#section-6.9): WINDOW_UPDATE frame
+- [RFC 7540 §6.3](https://datatracker.ietf.org/doc/html/rfc7540#section-6.3): PRIORITY frame
+- [RFC 7540 §8.1.2.3](https://datatracker.ietf.org/doc/html/rfc7540#section-8.1.2.3): Pseudo-headers
+- [RFC 7541](https://datatracker.ietf.org/doc/html/rfc7541): HPACK
+- [Akamai Bot Manager](https://www.akamai.com/products/bot-manager): Commercial WAF
+- [curl-impersonate](https://github.com/lwthiker/curl-impersonate): Reference implementation

@@ -258,11 +258,11 @@ QUIC uses connection IDs to identify connections across network path changes:
 
 ## References
 
-- [RFC 9000](https://datatracker.ietf.org/doc/html/rfc9000) — QUIC transport
-- [RFC 9001](https://datatracker.ietf.org/doc/html/rfc9001) — QUIC TLS integration
-- [RFC 9002](https://datatracker.ietf.org/doc/html/rfc9002) — QUIC transport parameters
-- [RFC 9114](https://datatracker.ietf.org/doc/html/rfc9114) — HTTP/3
-- [RFC 9114 §7.2.8](https://datatracker.ietf.org/doc/html/rfc9114#section-7.2.8) — HTTP/3 GREASE
-- [RFC 9221](https://datatracker.ietf.org/doc/html/rfc9221) — QUIC datagram extension
-- [curl-impersonate HTTP/3 support](https://github.com/lwthiker/curl-impersonate) — Reference implementation
-- [impers HTTP/3 fingerprint](https://github.com/Showfom/impers) — HTTP/3 fingerprint fields
+- [RFC 9000](https://datatracker.ietf.org/doc/html/rfc9000): QUIC transport
+- [RFC 9001](https://datatracker.ietf.org/doc/html/rfc9001): QUIC TLS integration
+- [RFC 9002](https://datatracker.ietf.org/doc/html/rfc9002): QUIC transport parameters
+- [RFC 9114](https://datatracker.ietf.org/doc/html/rfc9114): HTTP/3
+- [RFC 9114 §7.2.8](https://datatracker.ietf.org/doc/html/rfc9114#section-7.2.8): HTTP/3 GREASE
+- [RFC 9221](https://datatracker.ietf.org/doc/html/rfc9221): QUIC datagram extension
+- [curl-impersonate HTTP/3 support](https://github.com/lwthiker/curl-impersonate): Reference implementation
+- [impers HTTP/3 fingerprint](https://github.com/Showfom/impers): HTTP/3 fingerprint fields

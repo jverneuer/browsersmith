@@ -30,7 +30,7 @@ Kasada uses a **cryptographic challenge** approach combined with protocol finger
 
 ## Detection Risk for browsercore
 
-**HIGH** — Kasada's cryptographic challenges are expensive to bypass, but the protocol-level checks are standard.
+**HIGH**: Kasada's cryptographic challenges are expensive to bypass, but the protocol-level checks are standard.
 
 ## What browsercore Must Fix
 

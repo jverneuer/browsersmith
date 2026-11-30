@@ -124,7 +124,7 @@ await session.get(url, { ja3: CHROME_JA3 });
 
 ### 1. JA4R (Raw JA4) Format Support
 
-CycleTLS is one of the few libraries that explicitly supports **JA4R** — the raw, unhashed form of JA4. While JA3 is a simple comma-separated string of numbers, JA4 is a structured format that mixes human-readable text with hashed segments. JA4R goes further by providing the raw, structured data before hashing. This gives callers **precise control** over individual fingerprint components without needing to reverse-engineer the hash.
+CycleTLS is one of the few libraries that explicitly supports **JA4R**, the raw, unhashed form of JA4. While JA3 is a simple comma-separated string of numbers, JA4 is a structured format that mixes human-readable text with hashed segments. JA4R goes further by providing the raw, structured data before hashing. This gives callers **precise control** over individual fingerprint components without needing to reverse-engineer the hash.
 
 ### 2. Go Subprocess Architecture
 
@@ -147,24 +147,24 @@ Instead of named browser profiles, CycleTLS uses JA3 strings as the primary iden
 
 ## What browsercore Can Learn
 
-- **JA4R support** — JA4R is the most precise way to specify a TLS fingerprint. browsercore should consider supporting JA4R as an import/export format for profiles, allowing callers to verify their profiles against external JA4R references.
-- **WebSocket fingerprint continuity** — the practice of carrying the TLS fingerprint into the WebSocket handshake is important. browsercore's HTTP/3 and WebSocket support should maintain fingerprint consistency across protocol upgrades.
-- **Go subprocess pattern** — the subprocess architecture (Go core + Node.js bindings) is an alternative to browsercore's pure-TypeScript approach. It trades performance for access to Go's mature TLS fingerprinting ecosystem.
-- **JA3/JA4 as profile identifiers** — using fingerprint strings as profile identifiers is a more precise approach than named profiles, but it shifts the burden of correctness to the caller. browsercore's named profiles with versioned constants (`CHROME_140`) are more ergonomic but less precise.
-- **QUIC fingerprinting** — CycleTLS's QUIC fingerprinting support shows that fingerprint signals extend beyond TLS into the QUIC transport layer. browsercore's QUIC implementation should account for this.
+- **JA4R support**: JA4R is the most precise way to specify a TLS fingerprint. browsercore should consider supporting JA4R as an import/export format for profiles, allowing callers to verify their profiles against external JA4R references.
+- **WebSocket fingerprint continuity**: the practice of carrying the TLS fingerprint into the WebSocket handshake is important. browsercore's HTTP/3 and WebSocket support should maintain fingerprint consistency across protocol upgrades.
+- **Go subprocess pattern**: the subprocess architecture (Go core + Node.js bindings) is an alternative to browsercore's pure-TypeScript approach. It trades performance for access to Go's mature TLS fingerprinting ecosystem.
+- **JA3/JA4 as profile identifiers**: using fingerprint strings as profile identifiers is a more precise approach than named profiles, but it shifts the burden of correctness to the caller. browsercore's named profiles with versioned constants (`CHROME_140`) are more ergonomic but less precise.
+- **QUIC fingerprinting**: CycleTLS's QUIC fingerprinting support shows that fingerprint signals extend beyond TLS into the QUIC transport layer. browsercore's QUIC implementation should account for this.
 
 ## Key Source Files
 
 | File | Purpose |
 |------|---------|
-| `cycletls.go` | Go core — main entry point, HTTP client, TLS config |
-| `main.go` | Go subprocess entry point — reads JSON from stdin, writes JSON to stdout |
-| `src/index.ts` | Node.js bindings — spawns Go subprocess, communicates via JSON |
+| `cycletls.go` | Go core: main entry point, HTTP client, TLS config |
+| `main.go` | Go subprocess entry point: reads JSON from stdin, writes JSON to stdout |
+| `src/index.ts` | Node.js bindings: spawns Go subprocess, communicates via JSON |
 | `src/websocket.ts` | WebSocket support with TLS impersonation |
 | `src/sse.ts` | SSE / streaming support |
 | `src/cycle.ts` | Main CycleTLS session type |
 | `src/types.ts` | TypeScript types for request/response |
-| `package.json` | Node.js package config — includes prebuilt Go binaries |
+| `package.json` | Node.js package config: includes prebuilt Go binaries |
 | `dist/` | Compiled Node.js bindings |
 
 ## References
@@ -174,5 +174,5 @@ Instead of named browser profiles, CycleTLS uses JA3 strings as the primary iden
 - [Go core](https://github.com/Danny-Dasilva/CycleTLS/blob/main/cycletls.go)
 - [Node.js bindings](https://github.com/Danny-Dasilva/CycleTLS/blob/main/src/index.ts)
 - [WebSocket support](https://github.com/Danny-Dasilva/CycleTLS/blob/main/src/websocket.ts)
-- [utls](https://github.com/refraction-networking/utls) — underlying TLS engine
-- [tls-client](https://github.com/bogdanfinn/tls-client) — underlying HTTP client
+- [utls](https://github.com/refraction-networking/utls): underlying TLS engine
+- [tls-client](https://github.com/bogdanfinn/tls-client): underlying HTTP client

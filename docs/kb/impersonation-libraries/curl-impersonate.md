@@ -67,7 +67,7 @@ OS TCP/IP stack
 - Record size limit (Firefox)
 - Key shares limit
 - Permute extensions (Chrome 110+)
-- ECH (Encrypted Client Hello) — Chrome 119+
+- ECH (Encrypted Client Hello): Chrome 119+
 - Signed certificate timestamps / OCSP status request
 
 ### HTTP/2 (Akamai)
@@ -128,8 +128,8 @@ CURLOPT_HTTP3_PSEUDO_HEADERS_ORDER
 
 | File | Purpose |
 |------|---------|
-| `chrome/patches/curl-impersonate.patch` | Main Chrome/Edge/Safari patch — complete TLS+HTTP/2 spec |
-| `firefox/patches/curl-impersonate.patch` | Firefox patch — NSS-specific TLS config |
+| `chrome/patches/curl-impersonate.patch` | Main Chrome/Edge/Safari patch: complete TLS+HTTP/2 spec |
+| `firefox/patches/curl-impersonate.patch` | Firefox patch: NSS-specific TLS config |
 | `tests/signatures/chrome.yaml` | Golden fingerprints for Chrome versions |
 | `tests/signatures/firefox.yaml` | Golden fingerprints for Firefox versions |
 | `tests/signatures/safari.yaml` | Golden fingerprints for Safari versions |
@@ -141,11 +141,11 @@ CURLOPT_HTTP3_PSEUDO_HEADERS_ORDER
 
 ## Unique Techniques
 
-1. **Impersonate the packet, not the fingerprint** — they make the ClientHello *structurally identical* to Chrome's, so the JA3 hash is a side effect, not a target. This is why browsercore's philosophy (profile → wire bytes) aligns with theirs.
+1. **Impersonate the packet, not the fingerprint**: they make the ClientHello *structurally identical* to Chrome's, so the JA3 hash is a side effect, not a target. This is why browsercore's philosophy (profile → wire bytes) aligns with theirs.
 
-2. **Static GREASE values** — unlike real Chrome which randomizes GREASE codepoints per-connection, curl-impersonate uses static GREASE. browsercore shares this limitation.
+2. **Static GREASE values**: unlike real Chrome which randomizes GREASE codepoints per-connection, curl-impersonate uses static GREASE. browsercore shares this limitation.
 
-3. **BoringSSL dependency** — the Chrome build uses BoringSSL (not OpenSSL), which is what Chrome actually uses. This is what makes a structurally faithful ClientHello possible at the C level — though per-connection randomization (extension permutation, GREASE codepoints) still separates any fixed output from one specific Chrome connection.
+3. **BoringSSL dependency**: the Chrome build uses BoringSSL (not OpenSSL), which is what Chrome actually uses. This is what makes a structurally faithful ClientHello possible at the C level, though per-connection randomization (extension permutation, GREASE codepoints) still separates any fixed output from one specific Chrome connection.
 
 ## What browsercore Can Learn
 
@@ -157,7 +157,7 @@ CURLOPT_HTTP3_PSEUDO_HEADERS_ORDER
 
 - [Original repo](https://github.com/lwthiker/curl-impersonate)
 - [Maintained fork](https://github.com/lexiforest/curl-impersonate)
-- [Chrome patch](https://github.com/lwthiker/curl-impersonate/blob/main/chrome/patches/curl-impersonate.patch) — the single most important file for browsercore
+- [Chrome patch](https://github.com/lwthiker/curl-impersonate/blob/main/chrome/patches/curl-impersonate.patch): the single most important file for browsercore
 - [Firefox patch](https://github.com/lwthiker/curl-impersonate/blob/main/firefox/patches/curl-impersonate.patch)
 - [Chrome signatures](https://github.com/lwthiker/curl-impersonate/blob/main/tests/signatures/chrome.yaml)
 - [Firefox signatures](https://github.com/lwthiker/curl-impersonate/blob/main/tests/signatures/firefox.yaml)

@@ -134,10 +134,10 @@ Python-Tls-Client ships **pre-compiled `.so`/`.dylib`/`.dll` binaries** for all 
 
 ### 2. `requests`-Inspired API
 
-The API is modeled after Python's `requests` library — the most popular HTTP library in Python. This makes it easy for Python developers to adopt:
-- `session.get(url)` — familiar syntax
-- `response.status_code`, `response.text`, `response.json()` — familiar response object
-- `session.post(url, json=...)` — familiar request methods
+The API is modeled after Python's `requests` library, the most popular HTTP library in Python. This makes it easy for Python developers to adopt:
+- `session.get(url)`: familiar syntax
+- `response.status_code`, `response.text`, `response.json()`: familiar response object
+- `session.post(url, json=...)`: familiar request methods
 
 ### 3. Per-Request Profile Override
 
@@ -153,23 +153,23 @@ Like `requests.Session`, the Python-Tls-Client session persists cookies, headers
 
 ## What browsercore Can Learn
 
-- **The `requests`-inspired API** — making the API familiar to Python developers is a strong usability pattern. browsercore's API is designed for TypeScript ergonomics, but the principle of mirroring the ecosystem's most popular HTTP library applies.
-- **Per-request profile override** — the ability to override the browser profile on a per-request basis within a persistent session is useful for multi-target scenarios. browsercore could support this via a per-request profile override in its `crawl()` helper.
-- **Pre-built binaries for all platforms** — shipping pre-compiled binaries removes the installation barrier. browsercore's pure-TypeScript approach avoids this problem entirely, but the pattern is worth noting for any future native components.
-- **Session persistence model** — the `requests.Session` model (cookies, headers, and state persisted across requests) is a good pattern for browsercore's `crawl()` helper, which already maintains a shared client and cookie jar.
+- **The `requests`-inspired API**: making the API familiar to Python developers is a strong usability pattern. browsercore's API is designed for TypeScript ergonomics, but the principle of mirroring the ecosystem's most popular HTTP library applies.
+- **Per-request profile override**: the ability to override the browser profile on a per-request basis within a persistent session is useful for multi-target scenarios. browsercore could support this via a per-request profile override in its `crawl()` helper.
+- **Pre-built binaries for all platforms**: shipping pre-compiled binaries removes the installation barrier. browsercore's pure-TypeScript approach avoids this problem entirely, but the pattern is worth noting for any future native components.
+- **Session persistence model**: the `requests.Session` model (cookies, headers, and state persisted across requests) is a good pattern for browsercore's `crawl()` helper, which already maintains a shared client and cookie jar.
 
 ## Key Source Files
 
 | File | Purpose |
 |------|---------|
-| `tls_client/__init__.py` | Package entry point — exports `Session` |
-| `tls_client/session.py` | `Session` type — wraps Go tls-client via CFFI |
-| `tls_client/response.py` | `Response` type — `requests`-inspired response object |
+| `tls_client/__init__.py` | Package entry point: exports `Session` |
+| `tls_client/session.py` | `Session` type: wraps Go tls-client via CFFI |
+| `tls_client/response.py` | `Response` type: `requests`-inspired response object |
 | `tls_client/cookies.py` | Cookie handling |
 | `tls_client/profiles.py` | Browser profile definitions |
 | `tls_client/settings.py` | Session settings (proxy, timeout, redirects) |
 | `tls_client/build/` | Pre-built Go binaries (.so/.dylib/.dll) |
-| `setup.py` / `pyproject.toml` | Package configuration — includes prebuilt binaries in wheel |
+| `setup.py` / `pyproject.toml` | Package configuration: includes prebuilt binaries in wheel |
 
 ## References
 
@@ -178,4 +178,4 @@ Like `requests.Session`, the Python-Tls-Client session persists cookies, headers
 - [Session type](https://github.com/FlorianREGAZ/Python-Tls-Client/blob/main/tls_client/session.py)
 - [Response type](https://github.com/FlorianREGAZ/Python-Tls-Client/blob/main/tls_client/response.py)
 - [Pre-built binaries](https://github.com/FlorianREGAZ/Python-Tls-Client/tree/main/tls_client/build)
-- [Go tls-client](https://github.com/bogdanfinn/tls-client) — underlying Go library
+- [Go tls-client](https://github.com/bogdanfinn/tls-client): underlying Go library

@@ -68,9 +68,9 @@ c.perform()
 ## Unique Features
 
 ### Fingerprint Management System
-- `Fingerprint` dataclass — structured representation of every fingerprint signal
-- `FingerprintManager` — loads fingerprints from `~/.config/impersonate/fingerprints.json`
-- Remote update — `curl-cffi update` pulls latest from `api.impersonate.pro`
+- `Fingerprint` dataclass: structured representation of every fingerprint signal
+- `FingerprintManager`: loads fingerprints from `~/.config/impersonate/fingerprints.json`
+- Remote update: `curl-cffi update` pulls latest from `api.impersonate.pro`
 
 ### Custom Fingerprint Support
 ```python

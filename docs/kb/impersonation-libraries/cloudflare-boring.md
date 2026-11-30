@@ -7,7 +7,7 @@
 
 ## Overview
 
-cloudflare/boring provides **safe Rust bindings to BoringSSL** — Google's fork of OpenSSL used by Chrome. It's the foundational TLS library that all Rust-based browser impersonation tools (wreq, rquest) build on. It exposes three crates: `boring` (raw BoringSSL bindings), `tokio-boring` (async I/O integration), and `hyper-boring` (HTTP layer integration). It provides fine-grained ClientHello control, supports FIPS and post-quantum (ML-KEM), and is the Rust equivalent of what `utls` is for Go.
+cloudflare/boring provides **safe Rust bindings to BoringSSL**, Google's fork of OpenSSL used by Chrome. It's the foundational TLS library that all Rust-based browser impersonation tools (wreq, rquest) build on. It exposes three crates: `boring` (raw BoringSSL bindings), `tokio-boring` (async I/O integration), and `hyper-boring` (HTTP layer integration). It provides fine-grained ClientHello control, supports FIPS and post-quantum (ML-KEM), and is the Rust equivalent of what `utls` is for Go.
 
 ## Architecture
 
@@ -35,7 +35,7 @@ OS TCP/IP stack
 
 ## Browser Coverage
 
-cloudflare/boring is a **TLS engine, not a browser profile library**. It provides the primitives to build any browser's ClientHello — the actual browser coverage depends on the consumer (wreq, rquest). By itself, it can produce any ClientHello that BoringSSL supports, which includes all major browsers since BoringSSL is Chrome's TLS library.
+cloudflare/boring is a **TLS engine, not a browser profile library**. It provides the primitives to build any browser's ClientHello, and the actual browser coverage depends on the consumer (wreq, rquest). By itself, it can produce any ClientHello that BoringSSL supports, which includes all major browsers since BoringSSL is Chrome's TLS library.
 
 ## API Surface
 
@@ -59,7 +59,7 @@ connector.set_sigalgs_list("ecdsa_secp256r1_sha256:rsa_pss_rsae_sha256:...")?;
 connector.set_alpn_protos(b"\x02h2\x08http/1.1")?;
 
 // GREASE
-// BoringSSL handles GREASE internally — enabled by default
+// BoringSSL handles GREASE internally: enabled by default
 
 // Session tickets
 connector.set_session_cache_mode(boring::ssl::SslSessionCacheMode::Client)?;
@@ -152,14 +152,14 @@ let resp = client.get("https://example.com".parse()?).await?;
 
 ### 1. BoringSSL, Not OpenSSL or rustls
 
-The fundamental value of cloudflare/boring is that it wraps **BoringSSL** — the exact TLS library that Chrome uses. This means:
+The fundamental value of cloudflare/boring is that it wraps **BoringSSL**, the exact TLS library that Chrome uses. This means:
 - ClientHellos produced by BoringSSL are **structurally identical** to Chrome's
 - The same cipher suites, extension ordering, GREASE behavior, and key exchange logic
-- No need to reverse-engineer Chrome's TLS behavior — just use Chrome's TLS library
+- No need to reverse-engineer Chrome's TLS behavior: just use Chrome's TLS library
 
 This is what distinguishes it from:
-- **OpenSSL** — different cipher suite ordering, different extension handling, different GREASE behavior
-- **rustls** — Rust's native TLS library, produces structurally different ClientHellos (no GREASE, different cipher suite preferences, different extension set)
+- **OpenSSL**: different cipher suite ordering, different extension handling, different GREASE behavior
+- **rustls**: Rust's native TLS library, produces structurally different ClientHellos (no GREASE, different cipher suite preferences, different extension set)
 
 ### 2. Post-Quantum Cryptography (ML-KEM)
 
@@ -184,26 +184,26 @@ cloudflare/boring supports **ECH** (Encrypted Client Hello, formerly ESNI), a TL
 
 ## What browsercore Can Learn
 
-- **The BoringSSL insight is foundational** — the reason cloudflare/boring can produce ClientHellos matching Chrome's canonical shape (byte-for-byte outside the randomised fields) is that it IS Chrome's TLS library; per-connection extension permutation still separates it from any single real Chrome handshake. browsercore's pure-TypeScript TLS implementation is the equivalent approach: building TLS from scratch to match BoringSSL's exact behavior. cloudflare/boring validates this architectural choice.
-- **Post-quantum key exchange (ML-KEM)** — Chrome 131+ includes `X25519Kyber768Draft00` in its supported groups. browsercore's profiles for Chrome 131+ must include this. cloudflare/boring's support for ML-KEM shows that post-quantum cryptography is a new fingerprint signal to track.
-- **Extension ordering control** — the `permute_extensions` flag in cloudflare/boring (which mirrors BoringSSL's `SSL_set_permute_extensions`) is a reference for browsercore's extension ordering logic. Chrome 110+ permutes its TLS extensions, and browsercore should replicate this.
-- **GREASE is handled internally** — BoringSSL handles GREASE automatically, while utls and browsercore must generate GREASE values manually. This is a significant complexity difference between the C/Go and Rust approaches.
-- **QUIC as a fingerprint signal** — cloudflare/boring's QUIC support (via `SSL_set_quic_transport_parameters`) shows that QUIC transport parameters are a fingerprint signal. browsercore's QUIC implementation should account for this.
+- **The BoringSSL insight is foundational**: the reason cloudflare/boring can produce ClientHellos matching Chrome's canonical shape (byte-for-byte outside the randomised fields) is that it IS Chrome's TLS library; per-connection extension permutation still separates it from any single real Chrome handshake. browsercore's pure-TypeScript TLS implementation is the equivalent approach: building TLS from scratch to match BoringSSL's exact behavior. cloudflare/boring validates this architectural choice.
+- **Post-quantum key exchange (ML-KEM)**: Chrome 131+ includes `X25519Kyber768Draft00` in its supported groups. browsercore's profiles for Chrome 131+ must include this. cloudflare/boring's support for ML-KEM shows that post-quantum cryptography is a new fingerprint signal to track.
+- **Extension ordering control**: the `permute_extensions` flag in cloudflare/boring (which mirrors BoringSSL's `SSL_set_permute_extensions`) is a reference for browsercore's extension ordering logic. Chrome 110+ permutes its TLS extensions, and browsercore should replicate this.
+- **GREASE is handled internally**: BoringSSL handles GREASE automatically, while utls and browsercore must generate GREASE values manually. This is a significant complexity difference between the C/Go and Rust approaches.
+- **QUIC as a fingerprint signal**: cloudflare/boring's QUIC support (via `SSL_set_quic_transport_parameters`) shows that QUIC transport parameters are a fingerprint signal. browsercore's QUIC implementation should account for this.
 
 ## Key Source Files
 
 | File | Purpose |
 |------|---------|
-| `boring/src/lib.rs` | Main `boring` crate — safe Rust bindings to BoringSSL |
+| `boring/src/lib.rs` | Main `boring` crate: safe Rust bindings to BoringSSL |
 | `boring/src/ssl/mod.rs` | SSL context, connector, stream types |
-| `boring/src/ssl/connector.rs` | `SslConnector` — configures ClientHello params |
+| `boring/src/ssl/connector.rs` | `SslConnector`: configures ClientHello params |
 | `boring/src/x509/mod.rs` | Certificate types |
 | `boring/src/crypto/mod.rs` | Crypto primitives (hashing, signing) |
 | `tokio-boring/src/lib.rs` | Async I/O wrapper for BoringSSL |
 | `hyper-boring/src/lib.rs` | BoringSSL-backed HTTP client |
 | `hyper-boring/src/connector.rs` | `HttpsConnector` for hyper |
 | `boring-sys/src/lib.rs` | Low-level FFI bindings to BoringSSL C API |
-| `boring-sys/build.rs` | Build script — compiles BoringSSL from source |
+| `boring-sys/build.rs` | Build script: compiles BoringSSL from source |
 | `boring-sys/CMakeLists.txt` | BoringSSL build configuration |
 
 ## References
@@ -215,7 +215,7 @@ cloudflare/boring supports **ECH** (Encrypted Client Hello, formerly ESNI), a TL
 - [docs.rs/boring](https://docs.rs/boring/)
 - [docs.rs/hyper-boring](https://docs.rs/hyper-boring/)
 - [BoringSSL source](https://boringssl.googlesource.com/boringssl/)
-- [wreq](https://github.com/0x676e67/wreq) — consumer of cloudflare/boring
-- [rquest](https://github.com/penumbra-x/rquest) — another consumer
+- [wreq](https://github.com/0x676e67/wreq): consumer of cloudflare/boring
+- [rquest](https://github.com/penumbra-x/rquest): another consumer
 - [hyper-boring connector](https://github.com/cloudflare/boring/blob/main/hyper-boring/src/connector.rs)
 - [SSL connector](https://github.com/cloudflare/boring/blob/main/boring/src/ssl/connector.rs)

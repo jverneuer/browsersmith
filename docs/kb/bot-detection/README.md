@@ -14,13 +14,13 @@ How major WAFs and bot detection services fingerprint clients. Understanding wha
 
 ## Detection Layers (Least to Most Expensive)
 
-1. **TLS fingerprint (JA3/JA4)** — cheapest, checked on every connection
-2. **HTTP/2 fingerprint (Akamai)** — cheap, checked on every request
-3. **HTTP/1.1 header order** — cheap, checked on every request
-4. **Header consistency** — medium (cross-layer: does JA3 match sec-ch-ua?)
-5. **Cookie behavior** — medium (split cookies, cookie jar patterns)
-6. **Behavioral signals** — expensive (mouse movement, timing, navigation)
-7. **JavaScript challenges** — most expensive (canvas, WebGL, WebRTC)
+1. **TLS fingerprint (JA3/JA4)**: cheapest, checked on every connection
+2. **HTTP/2 fingerprint (Akamai)**: cheap, checked on every request
+3. **HTTP/1.1 header order**: cheap, checked on every request
+4. **Header consistency**: medium (cross-layer: does JA3 match sec-ch-ua?)
+5. **Cookie behavior**: medium (split cookies, cookie jar patterns)
+6. **Behavioral signals**: expensive (mouse movement, timing, navigation)
+7. **JavaScript challenges**: most expensive (canvas, WebGL, WebRTC)
 
 ## Priority for browsercore
 

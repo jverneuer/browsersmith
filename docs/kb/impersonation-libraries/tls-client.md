@@ -144,7 +144,7 @@ const response = await client.get("https://example.com");
 
 ### 1. Profile Registry as a First-Class Concept
 
-The `profiles` package is a **typed, versioned registry** of browser fingerprints. Each profile is a struct with complete ClientHello + HTTP/2 config — not just a JA3 hash. This makes it easy to add new browser versions by adding a new struct constant.
+The `profiles` package is a **typed, versioned registry** of browser fingerprints. Each profile is a struct with complete ClientHello + HTTP/2 config, not just a JA3 hash. This makes it easy to add new browser versions by adding a new struct constant.
 
 ### 2. Protocol Racing
 
@@ -164,18 +164,18 @@ Unlike most Go HTTP clients that alphabetize headers, tls-client preserves the e
 
 ## What browsercore Can Learn
 
-- **The profile registry pattern** — a typed, versioned registry of complete browser configs is more maintainable than browsercore's current profile-per-file approach. The `profiles.Chrome_144` naming convention (browser_version) is a clean way to version fingerprints.
-- **Protocol racing** — browsercore's ALPN dispatch is single-protocol per connection. tls-client's protocol racing (attempt HTTP/3, fall back to HTTP/2) is a pragmatic approach that maximizes compatibility while maintaining fingerprints for each protocol.
-- **Per-connection extension randomization** — the `random_tls_extension_order` flag is a simple but effective anti-fingerprinting measure. browsercore could add a similar option to its profile system.
-- **Header ordering as a configurable signal** — tls-client's `SetHeaderOrder` API shows that header ordering is a first-class fingerprint signal, not an afterthought. browsercore already treats it this way, but tls-client's per-request override is a useful pattern.
-- **Multi-language via FFI** — the pattern of maintaining a Go core with language bindings is an alternative to browsercore's pure-TypeScript approach. It trades portability for profile database reuse.
+- **The profile registry pattern**: a typed, versioned registry of complete browser configs is more maintainable than browsercore's current profile-per-file approach. The `profiles.Chrome_144` naming convention (browser_version) is a clean way to version fingerprints.
+- **Protocol racing**: browsercore's ALPN dispatch is single-protocol per connection. tls-client's protocol racing (attempt HTTP/3, fall back to HTTP/2) is a pragmatic approach that maximizes compatibility while maintaining fingerprints for each protocol.
+- **Per-connection extension randomization**: the `random_tls_extension_order` flag is a simple but effective anti-fingerprinting measure. browsercore could add a similar option to its profile system.
+- **Header ordering as a configurable signal**: tls-client's `SetHeaderOrder` API shows that header ordering is a first-class fingerprint signal, not an afterthought. browsercore already treats it this way, but tls-client's per-request override is a useful pattern.
+- **Multi-language via FFI**: the pattern of maintaining a Go core with language bindings is an alternative to browsercore's pure-TypeScript approach. It trades portability for profile database reuse.
 
 ## Key Source Files
 
 | File | Purpose |
 |------|---------|
-| `http_client.go` | Main `HttpClient` type — composes transport, cookie jar, redirect policy |
-| `session.go` | `Session` — higher-level API with persistent state |
+| `http_client.go` | Main `HttpClient` type: composes transport, cookie jar, redirect policy |
+| `session.go` | `Session`: higher-level API with persistent state |
 | `profiles/` | Registry of all browser profiles (`chrome.go`, `firefox.go`, etc.) |
 | `profiles/profiles.go` | Profile type definition and lookup |
 | `custom_chrome.go` | Chrome-specific ClientHello + HTTP/2 config details |

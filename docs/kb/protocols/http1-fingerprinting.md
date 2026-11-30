@@ -300,9 +300,9 @@ Sending any of these in an HTTP/2 HEADERS frame is a protocol violation.
 
 2. **Chrome's sec-ch-ua headers MUST come before user-agent.** This is a Chrome-specific convention.
 
-3. **Firefox MUST send `TE: trailers`** — it's a Firefox-specific signal.
+3. **Firefox MUST send `TE: trailers`**: it's a Firefox-specific signal.
 
-4. **Safari MUST NOT send `upgrade-insecure-requests`** — Safari doesn't implement this.
+4. **Safari MUST NOT send `upgrade-insecure-requests`**: Safari doesn't implement this.
 
 5. **Accept-Encoding must include `zstd` for Chrome 131+ and Firefox 133+.** Safari does not send `zstd`.
 
@@ -316,12 +316,12 @@ Sending any of these in an HTTP/2 HEADERS frame is a protocol violation.
 
 ## References
 
-- [RFC 7230 §3.2](https://datatracker.ietf.org/doc/html/rfc7230#section-3.2) — HTTP/1.1 header fields
-- [RFC 7231 §5.3.2](https://datatracker.ietf.org/doc/html/rfc7231#section-5.3.2) — Accept-Encoding
-- [RFC 7231 §5.3.4](https://datatracker.ietf.org/doc/html/rfc7231#section-5.3.4) — Accept-Language
-- [RFC 7231 §5.3.3](https://datatracker.ietf.org/doc/html/rfc7231#section-5.3.3) — Accept
-- [RFC 7540 §8.1.2.1](https://datatracker.ietf.org/doc/html/rfc7540#section-8.1.2.1) — HTTP/2 pseudo-headers
-- [RFC 7540 §8.1.2.2](https://datatracker.ietf.org/doc/html/rfc7540#section-8.1.2.2) — Connection-specific headers forbidden
-- [Fetch Metadata](https://w3c.github.io/webappsec-fetch-metadata/) — Sec-Fetch-* headers
-- [UA Client Hints](https://wicg.github.io/ua-client-hints/) — sec-ch-ua headers
-- [FoxIO-LLC/ja4](https://github.com/FoxIO-LLC/ja4) — JA4H specification
+- [RFC 7230 §3.2](https://datatracker.ietf.org/doc/html/rfc7230#section-3.2): HTTP/1.1 header fields
+- [RFC 7231 §5.3.2](https://datatracker.ietf.org/doc/html/rfc7231#section-5.3.2): Accept-Encoding
+- [RFC 7231 §5.3.4](https://datatracker.ietf.org/doc/html/rfc7231#section-5.3.4): Accept-Language
+- [RFC 7231 §5.3.3](https://datatracker.ietf.org/doc/html/rfc7231#section-5.3.3): Accept
+- [RFC 7540 §8.1.2.1](https://datatracker.ietf.org/doc/html/rfc7540#section-8.1.2.1): HTTP/2 pseudo-headers
+- [RFC 7540 §8.1.2.2](https://datatracker.ietf.org/doc/html/rfc7540#section-8.1.2.2): Connection-specific headers forbidden
+- [Fetch Metadata](https://w3c.github.io/webappsec-fetch-metadata/): Sec-Fetch-* headers
+- [UA Client Hints](https://wicg.github.io/ua-client-hints/): sec-ch-ua headers
+- [FoxIO-LLC/ja4](https://github.com/FoxIO-LLC/ja4): JA4H specification

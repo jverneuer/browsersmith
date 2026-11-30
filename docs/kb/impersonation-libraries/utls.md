@@ -40,12 +40,12 @@ type ClientHelloSpec struct {
 ```
 
 ### Predefined Hellos
-- `HelloChrome_Auto` — auto-negotiates Chrome version
-- `HelloFirefox_Auto` — auto-negotiates Firefox version
-- `HelloSafari_Auto` — Safari
-- `HelloIOS_Auto` — iOS
-- `HelloRandomized` — random but valid
-- `HelloCustom` — full manual control
+- `HelloChrome_Auto`: auto-negotiates Chrome version
+- `HelloFirefox_Auto`: auto-negotiates Firefox version
+- `HelloSafari_Auto`: Safari
+- `HelloIOS_Auto`: iOS
+- `HelloRandomized`: random but valid
+- `HelloCustom`: full manual control
 
 ### Roller
 A `Roller` automatically cycles through a list of fingerprints, getting a new one per connection via `Roller.GetClientHelloSpec()`.
@@ -71,15 +71,15 @@ Parrots Chrome (58-120+), Firefox (55-120+), Safari, iOS, Android. Because it's 
 
 ## What browsercore Can Learn
 
-- The `ClientHelloSpec` pattern — a fully structured, serializable description of a ClientHello — is a good model for browsercore's profile data
-- The `Roller` pattern — automatic fingerprint rotation — is useful for avoiding fingerprint-based rate limiting
+- The `ClientHelloSpec` pattern, a fully structured, serializable description of a ClientHello, is a good model for browsercore's profile data
+- The `Roller` pattern, automatic fingerprint rotation, is useful for avoiding fingerprint-based rate limiting
 - The GREASE handling (including GREASE in supported_versions and session_id) is more complete than browsercore's current implementation
 
 ## Key Source Files
 
 | File | Purpose |
 |------|---------|
-| `u_conn.go` | UConn — extended tls.Conn with ClientHello control |
+| `u_conn.go` | UConn: extended tls.Conn with ClientHello control |
 | `u_parrots.go` | Predefined browser Hello configs |
 | `grease.go` | GREASE value generation and handling |
 | `u_fingerprinter.go` | ClientHello fingerprinting (for capture/replay) |
