@@ -182,14 +182,8 @@ try {
 
 ## Certificate verification (opt-in)
 
-By default a browsersmith client checks the server's certificate against the
-URL host (the host must appear in the certificate's SAN) and runs the
-signature-algorithm sweep — and nothing more: no certificate-path validation.
-The default hostname matcher is the RFC 6125 one: it falls back to the
-certificate's CommonName when the certificate carries no SAN.
-That default is deliberate: switching chain verification on for everyone
-would break consumers behind TLS-inspecting proxies or with private CAs the
-moment they upgrade.
+With no `certificateVerification` configured, the TLS layer checks the
+hostname and the signature algorithms only — no certificate-path validation.
 
 The `tls` option opts in. It is a policy object carried on `createClient()`
 (and on every `crawl()`), threaded verbatim onto every TLS connection the

@@ -1,6 +1,6 @@
 {
     "name": "browsersmith",
-    "version": "0.0.27",
+    "version": "0.0.28",
     "private": false,
     "description": "Browsersmith — browser-profile-driven TLS + HTTP fingerprints behind a single fetch(), composing the browsercore networking stack.",
     "license": "MIT",
@@ -60,22 +60,22 @@
         "docs": "typedoc"
     },
     "dependencies": {
-        "@browsercore/compression": "^0.2.2",
-        "@browsercore/contracts": "^0.2.8",
-        "@browsercore/cookies": "^0.2.3",
-        "@browsercore/crypto": "^0.2.7",
-        "@browsercore/fetch": "^0.2.32",
-        "@browsercore/http1": "0.2.8",
-        "@browsercore/http2": "^0.2.17",
+        "@browsercore/compression": "^0.2.3",
+        "@browsercore/contracts": "^0.2.11",
+        "@browsercore/cookies": "^0.2.4",
+        "@browsercore/crypto": "^0.2.9",
+        "@browsercore/fetch": "^0.2.36",
+        "@browsercore/http1": "0.2.11",
+        "@browsercore/http2": "^0.2.21",
         "@browsercore/http3": "^0.1.9",
-        "@browsercore/profiles": "^0.2.6",
-        "@browsercore/proxy": "^0.1.4",
+        "@browsercore/profiles": "^0.2.8",
+        "@browsercore/proxy": "^0.1.5",
         "@browsercore/quic": "^0.2.7",
-        "@browsercore/tls": "^0.4.27",
-        "@browsercore/transport": "^0.2.10"
+        "@browsercore/tls": "^0.4.29",
+        "@browsercore/transport": "^0.2.14"
     },
     "devDependencies": {
-        "@browsercore/testing": "^0.2.7",
+        "@browsercore/testing": "^0.2.17",
         "@types/node": "^26.1.2",
         "@vitest/coverage-v8": "^4.1.10",
         "oxlint": "^1.76.0",
@@ -85,16 +85,16 @@
         "vitest": "^4.1.10"
     },
     "overrides": {
-        "@browsercore/compression": "^0.2.2",
-        "@browsercore/contracts": "^0.2.8",
-        "@browsercore/cookies": "^0.2.3",
-        "@browsercore/crypto": "^0.2.7",
-        "@browsercore/fetch": "^0.2.32",
-        "@browsercore/http1": "0.2.8",
-        "@browsercore/http2": "^0.2.17",
-        "@browsercore/profiles": "^0.2.6",
-        "@browsercore/proxy": "^0.1.4",
-        "@browsercore/tls": "^0.4.27",
-        "@browsercore/transport": "^0.2.10"
+        "@browsercore/compression": "^0.2.3",
+        "@browsercore/contracts": "^0.2.11",
+        "@browsercore/cookies": "^0.2.4",
+        "@browsercore/crypto": "^0.2.9",
+        "@browsercore/fetch": "^0.2.36",
+        "@browsercore/http1": "0.2.11",
+        "@browsercore/http2": "^0.2.21",
+        "@browsercore/profiles": "^0.2.8",
+        "@browsercore/proxy": "^0.1.5",
+        "@browsercore/tls": "^0.4.29",
+        "@browsercore/transport": "^0.2.14"
     }
 }
