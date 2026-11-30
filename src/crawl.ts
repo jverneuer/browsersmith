@@ -94,8 +94,11 @@ export interface CrawlOptions {
      * `FetchConfigError` out of `crawl()` before any request starts. The
      * policy applies to the default TCP + TLS path only — the experimental
      * {@link CrawlOptions.http3} path drives `connectQuic` directly and
-     * performs no certificate-path validation (tracked in
-     * jverneuer/browsercore-quic#72).
+     * performs no certificate verification (neither chain validation nor a
+     * hostname check); it keeps working under the verified-by-default stack
+     * only because `@browsercore/quic` passes an explicit unverified
+     * certificate policy, and trust anchors and certificate policies are not
+     * supported on that path.
      *
      * Defaults to `undefined` — the client's own default applies, which is
      * Chrome-style verification against the platform's root store (or the

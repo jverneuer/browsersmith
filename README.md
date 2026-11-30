@@ -299,8 +299,11 @@ return the same frozen array.
 per-request override (each policy or anchor set would need its own
 connection-pool key) — create a second client instead. `crawl(urls, { tls })`
 takes the same policy and threads it into the client it creates; it applies
-to the default TCP + TLS path — the experimental `http3` crawl path performs
-no certificate-path validation (tracked in jverneuer/browsercore-quic#72).
+to the default TCP + TLS path only — the experimental `http3` crawl path
+performs no certificate verification (neither chain validation nor a hostname
+check); it keeps working under the verified-by-default stack only because
+`@browsercore/quic` passes an explicit unverified certificate policy, and
+trust anchors and certificate policies are not supported on that path.
 
 ## Architecture
 

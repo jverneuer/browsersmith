@@ -308,6 +308,25 @@ describe("crawl() — HTTP/3 path", () => {
         expect(quicOpts.handshakeTimeoutMs).toBe(5000);
     });
 
+    it("hands connectQuic no trust anchors or certificate policy (quic installs its unverified policy)", async () => {
+        // quic 0.2.11 resolves an empty anchor list to an explicit unverified
+        // certificate policy; crawl must therefore expose no anchor/policy
+        // surface on the HTTP/3 path, or the verified-by-default stack would
+        // reject the handshake.
+        const h3 = fakeHttp3(200);
+        mockedConnectQuic.mockResolvedValue(fakeQuicConnection());
+        mockedConnectHttp3.mockResolvedValue(h3);
+
+        const factory = vi.fn(async (): Promise<DatagramTransport> => fakeDatagramTransport());
+        await crawl(["https://example.com/"], { http3: factory });
+
+        expect(mockedConnectQuic).toHaveBeenCalledTimes(1);
+        const opts = mockedConnectQuic.mock.calls[0]![0]!;
+        expect(opts).not.toHaveProperty("trustAnchors");
+        expect(opts).not.toHaveProperty("certificatePolicy");
+        expect(opts).not.toHaveProperty("tls");
+    });
+
     it("passes a Uint8Array body through without re-encoding", async () => {
         const h3 = fakeHttp3(200);
         mockedConnectQuic.mockResolvedValue(fakeQuicConnection());

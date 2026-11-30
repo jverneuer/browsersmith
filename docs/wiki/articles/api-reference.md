@@ -34,7 +34,7 @@ interface FetchClientOptions {
     readonly timeoutMs?: number;            // default 30_000
     readonly idleTimeoutMs?: number;        // default 30_000
     readonly retryOnStaleConnection?: boolean; // default true — resend on a dead reused connection
-    readonly trustAnchors?: readonly Uint8Array[];  // legacy opt-in certificate chain verification
+    readonly trustAnchors?: readonly Uint8Array[];  // client-level anchors; verification is on by default
     readonly tls?: TlsPolicy;               // certificate-verification policy (see below)
     readonly platform?: Platform;           // default: the lazy wiring view
     readonly events?: EventProvider;        // required (directly or via platform)
@@ -54,11 +54,10 @@ interface TlsPolicy {
 }
 ```
 
-Threaded verbatim onto every TLS connection the client dials. Without a `tls`
-option (and without `trustAnchors`) there is no certificate-path validation:
-the hostname check plus the signature-algorithm sweep. `"chrome"` verifies
-against the runtime's own root program (`platform.trust.rootStore()` — the
-Node store, not Chrome's) when no anchors are set anywhere; `"none"` skips
+Threaded verbatim onto every TLS connection the client dials. Verification is
+on by default: a `certificateVerification` left unset resolves to `"chrome"`,
+verifying against the runtime's own root program (`platform.trust.rootStore()`
+— the Node store, not Chrome's) or the anchors you supply. `"none"` skips
 every certificate check and rejects anchors beside it; `"custom"` runs the
 same engine with each sub-policy overridable. Invalid policies — a key
 outside the certificate surface, or `"none"` carrying anchors — raise
@@ -253,7 +252,7 @@ import { compareAgainstGolden, computeJa3, computeJa4 } from "@browsercore/testi
 | Request timeout | 30 000 ms | `fetch/src/client.ts` |
 | Idle pool eviction | 30 000 ms | `fetch/src/pool.ts` |
 | Max redirects | 20 | `fetch/src/types.ts` |
-| Certificate-path validation | off (hostname check + signature-algorithm sweep) | opt in via `tls` / `trustAnchors` |
+| Certificate verification | on (`"chrome"` against the runtime's root store or supplied anchors) | default; `"none"` skips, `"custom"` takes a policy |
 | Crawl concurrency | 1 (serial) | `browsercore/src/crawl.ts` |
 | HTTP/2 SETTINGS ACK timeout | 5 000 ms | `http2/src/connection.ts` |
 | HTTP/2 max frame size | 16 384 | `http2/src/frame/frame.ts` |
