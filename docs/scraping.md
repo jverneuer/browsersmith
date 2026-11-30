@@ -4,11 +4,11 @@ The networking layer of a scraper that doesn't get 403'd. Sessions, concurrency,
 
 ## Why scraping needs fingerprint matching
 
-Most bot-protected targets (Cloudflare, Akamai, DataDome, PerimeterX) fingerprint the TLS `ClientHello` and HTTP/2 `SETTINGS` frame, then 403 anything that doesn't match a known browser — before your code sees a response. Stock `fetch`, `undici`, `got`, and `axios` all fail this check. browsersmith ships wire-identical Chrome 140 / Firefox 128 fingerprints, so the request reaches your handler instead of the bot wall. See [bot-detection.md](./bot-detection.md) for the mechanism, [profiles.md](./profiles.md) for what's in a profile.
+Most bot-protected targets (Cloudflare, Akamai, DataDome, PerimeterX) fingerprint the TLS `ClientHello` and HTTP/2 `SETTINGS` frame, then 403 anything that doesn't match a known browser, before your code sees a response. Stock `fetch`, `undici`, `got`, and `axios` all fail this check. browsersmith ships wire-identical Chrome 140 / Firefox 128 fingerprints, so the request reaches your handler instead of the bot wall. See [bot-detection.md](./bot-detection.md) for the mechanism, [profiles.md](./profiles.md) for what's in a profile.
 
 ## The basic scraping loop
 
-`createClient()` is **synchronous** — it returns a stateful client you call `.fetch()` on. One client per target site: it pools connections, shares a cookie jar across requests, and pins a single profile for the session.
+`createClient()` is **synchronous**: it returns a stateful client you call `.fetch()` on. One client per target site: it pools connections, shares a cookie jar across requests, and pins a single profile for the session.
 
 ```ts
 import { createClient, createCookieJar, platform, PROFILES } from "browsersmith";
@@ -65,11 +65,11 @@ for (const r of results) {
 }
 ```
 
-`crawl()` returns `Promise<CrawlResult[]>` — iterate with `for (const r of await crawl(...))`, not `for await`. Failed fetches become `{ ok: false, error }` and don't abort the rest. Full recipe: [examples.md#walking-a-sitemap-with-crawl](./examples.md#walking-a-sitemap-with-crawl).
+`crawl()` returns `Promise<CrawlResult[]>`. Iterate with `for (const r of await crawl(...))`, not `for await`. Failed fetches become `{ ok: false, error }` and don't abort the rest. Full recipe: [examples.md#walking-a-sitemap-with-crawl](./examples.md#walking-a-sitemap-with-crawl).
 
 ## Cookies and sessions
 
-Two patterns. First, persist cookies across runs — for logins that issue long-lived session cookies you'd rather not re-acquire every crawl:
+Two patterns. First, persist cookies across runs: for logins that issue long-lived session cookies you'd rather not re-acquire every crawl:
 
 ```ts
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -95,15 +95,15 @@ Second, use one jar per target domain when crawling multiple sites in one proces
 
 ## Concurrency and politeness
 
-Higher concurrency = faster crawl, higher block risk. `crawl()` caps TOTAL in-flight requests at `concurrency`, so crawling 5 hosts at `concurrency: 3` means up to 3 in-flight requests, no matter how many hosts are queued. For most sites, `concurrency: 2-5` with `delayMs: 200-1000` is the polite zone. Honor `Retry-After` on 429 / 503 — bump `delayMs` and back off.
+Higher concurrency = faster crawl, higher block risk. `crawl()` caps TOTAL in-flight requests at `concurrency`, so crawling 5 hosts at `concurrency: 3` means up to 3 in-flight requests, no matter how many hosts are queued. For most sites, `concurrency: 2-5` with `delayMs: 200-1000` is the polite zone. Honor `Retry-After` on 429 / 503; bump `delayMs` and back off.
 
-Pick one profile per target and stick with it for the session — rotating profiles per request looks like a bot evading detection ([bot-detection.md#patterns-to-avoid](./bot-detection.md#patterns-to-avoid)). And when it's your IP rather than your fingerprint getting flagged, route requests through an HTTP CONNECT or SOCKS5 proxy with the `proxy` option — see [Proxy](../README.md#proxy).
+Pick one profile per target and stick with it for the session. Rotating profiles per request looks like a bot evading detection ([bot-detection.md#patterns-to-avoid](./bot-detection.md#patterns-to-avoid)). And when it's your IP rather than your fingerprint getting flagged, route requests through an HTTP CONNECT or SOCKS5 proxy with the `proxy` option; see [Proxy](../README.md#proxy).
 
 ## When to reach for a real browser
 
-If the target serves a Cloudflare JS challenge, a DataDome captcha, or any client-side fingerprint collection script (`navigator.webdriver`, WebGL vendor, canvas fingerprint, reCAPTCHA), browsersmith alone won't get past it — it doesn't execute JavaScript. Two escape hatches:
+If the target serves a Cloudflare JS challenge, a DataDome captcha, or any client-side fingerprint collection script (`navigator.webdriver`, WebGL vendor, canvas fingerprint, reCAPTCHA), browsersmith alone won't get past it. It doesn't execute JavaScript. Two escape hatches:
 
-- **Pair browsersmith with a headless browser.** Use `puppeteer-extra` + `puppeteer-extra-plugin-stealth` (or Playwright) for the JS-challenge endpoints, browsersmith for everything else. The two are complementary — stealth patches the JS layer, browsersmith patches the network layer.
+- **Pair browsersmith with a headless browser.** Use `puppeteer-extra` + `puppeteer-extra-plugin-stealth` (or Playwright) for the JS-challenge endpoints, browsersmith for everything else. The two are complementary: stealth patches the JS layer, browsersmith patches the network layer.
 - **Use a captcha-solving service** for the rare request that genuinely needs one.
 
 Be honest about limits: no fingerprint beats every detector. Some targets also do IP reputation, behavioral analysis, or TLS-1.2-only JA3 matching that browsersmith does not cover (TLS 1.2 is tracked upstream in browsercore-tls #59). See [bot-detection.md](./bot-detection.md) and [comparison.md#when-to-combine](./comparison.md#when-to-combine).
@@ -112,9 +112,9 @@ Be honest about limits: no fingerprint beats every detector. Some targets also d
 
 browsersmith composes with the usual suspects. The repo's `INTEGRATIONS.md` has per-framework details; the short version:
 
-- **Crawlee** — wire browsersmith in as a `Crawler` transport for URLs that need fingerprint matching. The ready-made client is [`@browsercore/crawlee`](https://www.npmjs.com/package/@browsercore/crawlee) — see [crawlee.md](./crawlee.md).
-- **Firecrawl** — swap the fetch backend.
-- **Cheerio** — `cheerio.load(await res.text())` on any browsersmith response body.
-- **Stagehand / Browser Use** — pair browsersmith with a real browser for JS-heavy targets, browsersmith for the rest.
+- **Crawlee**: wire browsersmith in as a `Crawler` transport for URLs that need fingerprint matching. The ready-made client is [`@browsercore/crawlee`](https://www.npmjs.com/package/@browsercore/crawlee); see [crawlee.md](./crawlee.md).
+- **Firecrawl**: swap the fetch backend.
+- **Cheerio**: `cheerio.load(await res.text())` on any browsersmith response body.
+- **Stagehand / Browser Use**: pair browsersmith with a real browser for JS-heavy targets, browsersmith for the rest.
 
-`crawl()` is just a helper — for retries, queues, dedupe, robots.txt, compose with Crawlee or your own. For the drop-in Crawlee HTTP client, see [crawlee.md](./crawlee.md).
+`crawl()` is just a helper: for retries, queues, dedupe, robots.txt, compose with Crawlee or your own. For the drop-in Crawlee HTTP client, see [crawlee.md](./crawlee.md).

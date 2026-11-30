@@ -10,7 +10,7 @@ The three AEAD (authenticated encryption with associated data) cipher families b
 
 ### ALPN
 
-Application-Layer Protocol Negotiation (RFC 7301) — a TLS extension where the client advertises which application protocols it speaks (`h2`, `http/1.1`) during the handshake. browsersmith's profiles advertise `["h2", "http/1.1"]` to match Chrome and Firefox.
+Application-Layer Protocol Negotiation (RFC 7301): a TLS extension where the client advertises which application protocols it speaks (`h2`, `http/1.1`) during the handshake. browsersmith's profiles advertise `["h2", "http/1.1"]` to match Chrome and Firefox.
 
 ### Cipher suite
 
@@ -18,15 +18,15 @@ A named bundle of key exchange, authentication, encryption, and MAC algorithms (
 
 ### ClientHello
 
-The first message of the TLS handshake (RFC 8446), carrying version, cipher suites, extensions, key shares, and ALPN list. Its byte layout is the entire input to JA3 and JA4 — the load-bearing fingerprint surface. See [architecture.md](./architecture.md#where-the-fingerprint-lives).
+The first message of the TLS handshake (RFC 8446), carrying version, cipher suites, extensions, key shares, and ALPN list. Its byte layout is the entire input to JA3 and JA4: the load-bearing fingerprint surface. See [architecture.md](./architecture.md#where-the-fingerprint-lives).
 
 ### GREASE
 
-Generate Random Extensions And Sustain Extensibility (RFC 8701) — reserved "garbage" values Chrome injects into cipher lists, extensions, and key shares to prevent middlebox ossification. Firefox does not. browsersmith's `chrome-140` profile sets `grease: true`; `firefox-128` sets `grease: false`.
+Generate Random Extensions And Sustain Extensibility (RFC 8701): reserved "garbage" values Chrome injects into cipher lists, extensions, and key shares to prevent middlebox ossification. Firefox does not. browsersmith's `chrome-140` profile sets `grease: true`; `firefox-128` sets `grease: false`.
 
 ### JA3
 
-Salesforce's TLS fingerprint (2017): an MD5 of five comma-joined ClientHello fields — version, cipher list, extension list, supported groups, EC point formats. Bot detectors compare the hash against known-browser whitelists; browsersmith's `@browsercore/tls` matches the target browser. See [bot-detection.md](./bot-detection.md).
+Salesforce's TLS fingerprint (2017): an MD5 of five comma-joined ClientHello fields: version, cipher list, extension list, supported groups, EC point formats. Bot detectors compare the hash against known-browser whitelists; browsersmith's `@browsercore/tls` matches the target browser. See [bot-detection.md](./bot-detection.md).
 
 ### JA4
 
@@ -34,7 +34,7 @@ FoxIO's newer TLS fingerprint (2023): a four-part `a_b_c_d` tag from GREASE-stri
 
 ### Key share
 
-A TLS 1.3 extension (RFC 8446) carrying the client's ephemeral public key for key exchange — X25519, secp256r1, or secp384r1. The set of groups and their order are part of the fingerprint.
+A TLS 1.3 extension (RFC 8446) carrying the client's ephemeral public key for key exchange: X25519, secp256r1, or secp384r1. The set of groups and their order are part of the fingerprint.
 
 ### Named group
 
@@ -52,7 +52,7 @@ A string like `1:65536;2:0;4:6291456;6:262144|15663105|0|m,a,s,p` (chrome-140's)
 
 ### Pseudo-headers
 
-HTTP/2's replacement for the HTTP/1.1 request line (RFC 9113): four headers — `:method`, `:scheme`, `:authority`, `:path` — prefixed with a colon. Their order in HEADERS is part of the Akamai fingerprint; Chrome uses `m,a,s,p`, Firefox uses `m,p,a,s`.
+HTTP/2's replacement for the HTTP/1.1 request line (RFC 9113): four headers (`:method`, `:scheme`, `:authority`, `:path`), each prefixed with a colon. Their order in HEADERS is part of the Akamai fingerprint; Chrome uses `m,a,s,p`, Firefox uses `m,p,a,s`.
 
 ### SETTINGS frame
 
@@ -70,11 +70,11 @@ HTTP/2 flow-control frame (RFC 9113) advertising bytes a receiver will accept on
 
 ### Datagram
 
-A UDP packet — QUIC's underlying transport unit. browsersmith's `@browsercore/quic` consumes a `DatagramTransport` interface (`read`/`write`/`close` over UDP). AWS Lambda blocks UDP egress, so HTTP/3 is unavailable there. See [serverless.md](./serverless.md#http3-caveat).
+A UDP packet: QUIC's underlying transport unit. browsersmith's `@browsercore/quic` consumes a `DatagramTransport` interface (`id` / `send` / `recv` / `close` over UDP). AWS Lambda blocks UDP egress, so HTTP/3 is unavailable there. See [serverless.md](./serverless.md#http3-caveat).
 
 ### HTTP/3
 
-RFC 9114 — HTTP semantics over QUIC instead of TCP. Multiplexed streams with no head-of-line blocking, built-in 0-RTT, and a separate fingerprint surface (transport parameters + QPACK). Experimental in browsersmith. See [architecture.md](./architecture.md#the-http3-path).
+RFC 9114: HTTP semantics over QUIC instead of TCP. Multiplexed streams with no head-of-line blocking, built-in 0-RTT, and a separate fingerprint surface (transport parameters + QPACK). Experimental in browsersmith. See [architecture.md](./architecture.md#the-http3-path).
 
 ### QPACK
 
@@ -82,7 +82,7 @@ HTTP/3's header compression format (RFC 9204), the QUIC-friendly successor to HP
 
 ### QUIC
 
-RFC 9000 — a UDP-based transport combining TLS 1.3, stream multiplexing, congestion control, and 0-RTT resumption. The substrate HTTP/3 runs on. browsersmith implements it in pure TypeScript in `@browsercore/quic`. See [architecture.md](./architecture.md#the-http3-path).
+RFC 9000: a UDP-based transport combining TLS 1.3, stream multiplexing, congestion control, and 0-RTT resumption. The substrate HTTP/3 runs on. browsersmith implements it in pure TypeScript in `@browsercore/quic`. See [architecture.md](./architecture.md#the-http3-path).
 
 ### Transport parameters
 
@@ -96,7 +96,7 @@ Server-side systems that fingerprint HTTP, TLS, and behavioral signals to reject
 
 ### CHIPS
 
-Cookies Having Independent Partitioned State — the `Partitioned` cookie attribute (RFC 6265bis) that scopes a third-party cookie to the top-level site that set it. Supported by Chrome 115+; `@browsercore/cookies` is CHIPS-aware.
+Cookies Having Independent Partitioned State: the `Partitioned` cookie attribute (RFC 6265bis) that scopes a third-party cookie to the top-level site that set it. Supported by Chrome 115+; `@browsercore/cookies` is CHIPS-aware.
 
 ### HTTP/2 fingerprinting
 
@@ -104,8 +104,8 @@ Identifying a client by its HTTP/2 SETTINGS, initial WINDOW_UPDATE, and pseudo-h
 
 ### SameSite
 
-A cookie attribute (RFC 6265bis) — `Strict`, `Lax`, or `None` — controlling whether a cookie is sent on cross-site requests. Modern browsers default to `Lax`; `@browsercore/cookies` parses and enforces the rules.
+A cookie attribute (RFC 6265bis) with values `Strict`, `Lax`, or `None`, controlling whether a cookie is sent on cross-site requests. Modern browsers default to `Lax`; `@browsercore/cookies` parses and enforces the rules.
 
 ### TLS fingerprinting
 
-Identifying a client by hashing its TLS ClientHello bytes — most commonly as JA3 or JA4. The first fingerprinting layer a request hits; browsersmith defeats it by emitting a Chrome- or Firefox-matching ClientHello.
+Identifying a client by hashing its TLS ClientHello bytes, most commonly as JA3 or JA4. The first fingerprinting layer a request hits; browsersmith defeats it by emitting a Chrome- or Firefox-matching ClientHello.

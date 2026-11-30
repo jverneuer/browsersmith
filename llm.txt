@@ -1,6 +1,6 @@
-# browsercore — LLM Usage Guide
+# browsercore: LLM Usage Guide
 
-browsercore (npm: `browsersmith`) is a TypeScript HTTP client that impersonates real browsers at the wire level. Its TLS ClientHello, HTTP/2 SETTINGS, and HTTP/1.1 header ordering are driven by browser profiles. Fingerprints are pinned at hash level against values captured from a real Chrome 146 (JA4 t13d1516h2_8daaf6152771_d8a2da3f94cd and the JA3 normalized extension set in tests/fingerprint-computation.test.ts; the Akamai HTTP/2 components — SETTINGS order, connection WINDOW_UPDATE, pseudo-header order — in tests/impersonation-config.test.ts); HTTP/2 SETTINGS byte-compare exactly against the real chrome-140 SETTINGS capture shipped in the @browsercore/testing package. The emitted extension order is Chrome's canonical pre-permutation order; Chrome itself shuffles extension order on every handshake. It does NOT execute JavaScript, render DOM, or run a browser engine — it is a `fetch()` replacement for bot-detection evasion and browser-accurate HTTP.
+browsercore (npm: `browsersmith`) is a TypeScript HTTP client that impersonates real browsers at the wire level. Its TLS ClientHello, HTTP/2 SETTINGS, and HTTP/1.1 header ordering are driven by browser profiles. Fingerprints are pinned at hash level against values captured from a real Chrome 146 (JA4 t13d1516h2_8daaf6152771_d8a2da3f94cd and the JA3 normalized extension set in tests/fingerprint-computation.test.ts; the Akamai HTTP/2 components (SETTINGS order, connection WINDOW_UPDATE, pseudo-header order) in tests/impersonation-config.test.ts); HTTP/2 SETTINGS byte-compare exactly against the real chrome-140 SETTINGS capture shipped in the @browsercore/testing package. The emitted extension order is Chrome's canonical pre-permutation order; Chrome itself shuffles extension order on every handshake. It does NOT execute JavaScript, render DOM, or run a browser engine. It is a `fetch()` replacement for bot-detection evasion and browser-accurate HTTP.
 
 ## When to use this library
 
@@ -18,7 +18,7 @@ browsercore (npm: `browsersmith`) is a TypeScript HTTP client that impersonates 
 - Tasks needing screenshots, user interaction, or visual inspection
 - Sites behind login walls requiring browser-based auth flows
 - WebSocket connections (not implemented)
-- Production HTTP/3 — it exists only as an experimental opt-in via `crawl(urls, { http3: factory })` with a user-supplied UDP `DatagramTransport` (browsersmith wires no default UDP transport)
+- Production HTTP/3: it exists only as an experimental opt-in via `crawl(urls, { http3: factory })` with a user-supplied UDP `DatagramTransport` (browsersmith wires no default UDP transport)
 - WebGL/Canvas/Font fingerprinting (browsercore does not touch these)
 
 ## Quick start
@@ -27,7 +27,7 @@ browsercore (npm: `browsersmith`) is a TypeScript HTTP client that impersonates 
 import { fetch, platform, PROFILES } from "browsersmith";
 
 // One-shot request with Chrome 140 fingerprint.
-// The 3rd argument (platform) is optional — omit it and browsersmith injects
+// The 3rd argument (platform) is optional: omit it and browsersmith injects
 // its default (lazily assembled) platform; pass one to swap adapters.
 const res = await fetch("https://example.com", {
   profile: PROFILES["chrome-140"],
@@ -35,7 +35,7 @@ const res = await fetch("https://example.com", {
 const html = await res.text();
 
 // Reusable client with cookie persistence (serializeJar/deserializeJar are
-// I/O-free — read/write the file yourself, e.g. with node:fs)
+// I/O-free: read/write the file yourself, e.g. with node:fs)
 import { createClient, deserializeJar, platform, PROFILES, serializeJar } from "browsersmith";
 import { readFileSync, writeFileSync } from "node:fs";
 
@@ -55,30 +55,30 @@ writeFileSync("./cookies.json", serializeJar(jar), "utf8");
 
 ## Core API
 
-### fetch() — one-shot request
+### fetch(): one-shot request
 ```ts
 fetch(url: string, options?: FetchOptions, platform?: Platform): Promise<FetchResponse>
 ```
-Options: `profile`, `headers`, `method`, `body`, `timeoutMs`, `followRedirects`, `maxRedirects`, `cookieJar`, `proxy`, `signal` (AbortSignal). The 3rd `platform` argument is optional — when omitted, browsersmith injects its default (lazily assembled) platform; pass your own Platform to swap adapters.
+Options: `profile`, `headers`, `method`, `body`, `timeoutMs`, `followRedirects`, `maxRedirects`, `cookieJar`, `proxy`, `signal` (AbortSignal). The 3rd `platform` argument is optional. When omitted, browsersmith injects its default (lazily assembled) platform; pass your own Platform to swap adapters.
 
-### createClient() — persistent connection pool
+### createClient(): persistent connection pool
 ```ts
 createClient(options?: FetchClientOptions): FetchClient
 ```
-Returns a `FetchClient` with `.fetch()`, `.close()`. `platform` in the options is optional — when omitted, browsersmith injects its default (lazily assembled) platform; pass your own Platform (or at minimum `events`) to swap adapters. Synchronous — do not await it. Reuses connections and replays cookies from `cookieJar` automatically. Certificate verification is ON by default: an absent `certificateVerification` resolves to `"chrome"`, verifying every HTTPS connection against the runtime's own root program (`platform.trust.rootStore()`, the Node store — not Chrome's) or the anchors you supply. `tls: TlsPolicy` (`certificateVerification: "none" | "chrome" | "custom"`, `certificatePolicy`, `trustAnchors` — raw DER) is threaded verbatim onto every connection; `"none"` skips verification and `"custom"` takes a sub-policy. `tls` is client-level only — no per-request override; invalid policies raise `FetchConfigError` at `createClient`, before any I/O.
+Returns a `FetchClient` with `.fetch()`, `.close()`. `platform` in the options is optional. When omitted, browsersmith injects its default (lazily assembled) platform; pass your own Platform (or at minimum `events`) to swap adapters. Synchronous; do not await it. Reuses connections and replays cookies from `cookieJar` automatically. Certificate verification is ON by default: an absent `certificateVerification` resolves to `"chrome"`, verifying every HTTPS connection against the runtime's own root program (`platform.trust.rootStore()`, the Node store, not Chrome's) or the anchors you supply. `tls: TlsPolicy` (`certificateVerification: "none" | "chrome" | "custom"`, `certificatePolicy`, `trustAnchors`, raw DER) is threaded verbatim onto every connection; `"none"` skips verification and `"custom"` takes a sub-policy. `tls` is client-level only; there is no per-request override, and invalid policies raise `FetchConfigError` at `createClient`, before any I/O.
 
-### crawl() — multi-URL batch fetcher
+### crawl(): multi-URL batch fetcher
 ```ts
 crawl(urls: readonly string[], options?: CrawlOptions): Promise<CrawlResult[]>
 ```
-Await the result array (NOT an async generator — no `for await`). Each `CrawlResult` is `{ url, ok, status?, response?, http3Response?, error? }`; a failed fetch becomes `{ ok: false, error }` and does not abort the crawl. Options: `concurrency`, `delayMs`, `profile`, `cookieJar`, `fetchOptions` (per-request options merged into every call), `timeoutMs`, `tls` (same certificate-verification policy as `createClient` — applies to the TCP+TLS path; the experimental HTTP/3 path performs no certificate verification — neither chain validation nor a hostname check; it works under the verified-by-default stack only because `@browsercore/quic` passes an explicit unverified certificate policy, and trust anchors and certificate policies are not supported on that path), plus experimental `http3` (a `(host, port) => DatagramTransport` factory you supply — one fresh QUIC connection per URL, no pooling). crawl() wires the platform internally; no `platform` argument needed.
+Await the result array (NOT an async generator, no `for await`). Each `CrawlResult` is `{ url, ok, status?, response?, http3Response?, error? }`; a failed fetch becomes `{ ok: false, error }` and does not abort the crawl. Options: `concurrency`, `delayMs`, `profile`, `cookieJar`, `fetchOptions` (per-request options merged into every call), `timeoutMs`, `tls` (same certificate-verification policy as `createClient`, applies to the TCP+TLS path; the experimental HTTP/3 path performs no certificate verification, neither chain validation nor a hostname check; it works under the verified-by-default stack only because `@browsercore/quic` passes an explicit unverified certificate policy, and trust anchors and certificate policies are not supported on that path), plus experimental `http3` (a `(host, port) => DatagramTransport` factory you supply, one fresh QUIC connection per URL, no pooling). crawl() wires the platform internally; no `platform` argument needed.
 
-### PROFILES — built-in browser fingerprints
+### PROFILES: built-in browser fingerprints
 ```ts
-PROFILES["chrome-140"]   // Chrome 140 — the recommended default
+PROFILES["chrome-140"]   // Chrome 140: the recommended default
 PROFILES["firefox-128"]  // Firefox 128
 ```
-Keys are kebab-case strings — dotted access (`PROFILES.CHROME_140`) is a syntax error; use brackets. These two are the curated starters; the full registry (chrome-120/128, edge-120/128, firefox-120/135, safari-17/18) is reachable via `getProfile(id)` / `listProfiles()`.
+Keys are kebab-case strings; dotted access (`PROFILES.CHROME_140`) is a syntax error; use brackets. These two are the curated starters; the full registry (chrome-120/128, edge-120/128, firefox-120/135, safari-17/18) is reachable via `getProfile(id)` / `listProfiles()`.
 
 Each profile produces the full fingerprint triple: TLS ClientHello + HTTP/2 SETTINGS + HTTP/1.1 header order.
 
@@ -102,9 +102,9 @@ All errors extend `FetchError` with a `kind` discriminator:
 | `RedirectError` | `"RedirectError"` | Too many redirects or redirect loop |
 | `ProtocolError` | `"ProtocolError"` | ALPN negotiation failure / protocol violation |
 | `FetchProxyError` | `"FetchProxyError"` | Proxy tunnel failure (wrapped proxy kind on `proxyKind`) |
-| `FetchConfigError` | `"FetchConfigError"` | Invalid client configuration — e.g. a bad `tls` certificate policy or unusable `trustAnchors` — raised at `createClient()` (or out of `crawl()`), before any I/O; the class is not re-exported, match on `err.kind` |
+| `FetchConfigError` | `"FetchConfigError"` | Invalid client configuration (e.g. a bad `tls` certificate policy or unusable `trustAnchors`), raised at `createClient()` (or out of `crawl()`), before any I/O; the class is not re-exported, match on `err.kind` |
 
-There are no `ConnectionError` / `TLSError` exports — connection and TLS failures surface as base `FetchError`s with the lower-level error on `cause`.
+There are no `ConnectionError` / `TLSError` exports. Connection and TLS failures surface as base `FetchError`s with the lower-level error on `cause`.
 
 ```ts
 try {
@@ -179,14 +179,14 @@ for (const productUrl of productUrls) {
 ## Package architecture
 
 browsercore composes independently published `@browsercore/*` packages:
-- `@browsercore/fetch` — the fetch() API
-- `@browsercore/profiles` — fingerprint definitions (pure data)
-- `@browsercore/cookies` — cookie jar
-- `@browsercore/tls` — TLS 1.3 (JA3/JA4 source)
-- `@browsercore/http2` — HTTP/2 client
-- `@browsercore/http1` — HTTP/1.1 client
-- `@browsercore/compression` — gzip/deflate/brotli
-- `@browsercore/crypto` — AEAD, HKDF, X25519, hashing
+- `@browsercore/fetch`: the fetch() API
+- `@browsercore/profiles`: fingerprint definitions (pure data)
+- `@browsercore/cookies`: cookie jar
+- `@browsercore/tls`: TLS 1.3 (JA3/JA4 source)
+- `@browsercore/http2`: HTTP/2 client
+- `@browsercore/http1`: HTTP/1.1 client
+- `@browsercore/compression`: gzip/deflate/brotli
+- `@browsercore/crypto`: AEAD, HKDF, X25519, hashing
 
 All packages follow the provider abstraction pattern and are independently versioned.
 

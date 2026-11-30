@@ -1,10 +1,10 @@
 # Examples & recipes
 
-Copy-pasteable recipes for the common cases. Every snippet is a self-contained TypeScript file — save it as `recipe.ts` and run `npx tsx recipe.ts`. For install and first-request setup, see [getting-started.md](./getting-started.md); for the full profile surface, see [profiles.md](./profiles.md).
+Copy-pasteable recipes for the common cases. Every snippet is a self-contained TypeScript file. Save it as `recipe.ts` and run `npx tsx recipe.ts`. For install and first-request setup, see [getting-started.md](./getting-started.md); for the full profile surface, see [profiles.md](./profiles.md).
 
 ## Basic GET
 
-The simplest case — a one-shot `fetch()` with the `chrome-140` profile, reading the body as text. Use this for ad-hoc requests where you don't need connection reuse. The `platform` argument is optional — omit it and browsersmith injects its default (lazily assembled) platform; pass your own to swap adapters.
+The simplest case: a one-shot `fetch()` with the `chrome-140` profile, reading the body as text. Use this for ad-hoc requests where you don't need connection reuse. The `platform` argument is optional. Omit it and browsersmith injects its default (lazily assembled) platform; pass your own to swap adapters.
 
 ```typescript
 import { fetch, platform, PROFILES } from "browsersmith";
@@ -26,11 +26,11 @@ const html = await res.text();
 console.log(html.slice(0, 120));
 ```
 
-`fetch()` is one-shot — no connection pooling. For multiple requests to the same origin, switch to `createClient()` (next recipe).
+`fetch()` is one-shot: no connection pooling. For multiple requests to the same origin, switch to `createClient()` (next recipe).
 
 ## POST with JSON body
 
-Use `createClient()` for stateful work — it pools connections per origin. Note that browsersmith does NOT auto-set `Content-Type` from the body shape (browser fetch does); you must set it explicitly.
+Use `createClient()` for stateful work: it pools connections per origin. browsersmith does NOT auto-set `Content-Type` from the body shape (browser fetch does); you must set it explicitly.
 
 ```typescript
 import { createClient, platform, PROFILES } from "browsersmith";
@@ -51,11 +51,11 @@ console.log(res.status, data.json);
 await client.close();
 ```
 
-`createClient()` is synchronous — don't `await` it. The returned client owns a connection pool, so call `client.close()` when you're done to drain it.
+`createClient()` is synchronous. Don't `await` it. The returned client owns a connection pool, so call `client.close()` when you're done to drain it.
 
 ## Cookies across requests
 
-Pass a `CookieJar` to `createClient({ cookieJar })` and cookies flow between requests automatically. Persist across process restarts with `serializeJar()` / `deserializeJar()` — both are I/O-free, so you read and write the file yourself (e.g. with `node:fs`).
+Pass a `CookieJar` to `createClient({ cookieJar })` and cookies flow between requests automatically. Persist across process restarts with `serializeJar()` / `deserializeJar()`. Both are I/O-free, so you read and write the file yourself (e.g. with `node:fs`).
 
 ```typescript
 import { readFileSync, writeFileSync } from "node:fs";
@@ -97,11 +97,11 @@ const resumed = createClient({
 });
 ```
 
-The option is `cookieJar` (not `cookies`). `serializeJar(jar)` and `deserializeJar(json)` are standalone helpers — not methods on the jar — and perform no I/O themselves.
+The option is `cookieJar` (not `cookies`). `serializeJar(jar)` and `deserializeJar(json)` are standalone helpers (not methods on the jar) and perform no I/O themselves.
 
 ## Walking a sitemap with `crawl()`
 
-`crawl()` walks a URL list with a shared client + cookie jar, per-host concurrency cap, and an optional delay between requests. It returns `Promise<CrawlResult[]>` — not an async generator — so iterate the resolved array.
+`crawl()` walks a URL list with a shared client + cookie jar, per-host concurrency cap, and an optional delay between requests. It returns `Promise<CrawlResult[]>` (not an async generator), so iterate the resolved array.
 
 ```typescript
 import { crawl, createCookieJar, PROFILES } from "browsersmith";
@@ -135,18 +135,18 @@ for (const r of results) {
 }
 ```
 
-A failed URL becomes `{ ok: false, error }` in the result array — it does NOT abort the whole crawl. For the full scraping pattern (retries, dedupe, queues), compose with Crawlee — see [scraping.md](./scraping.md).
+A failed URL becomes `{ ok: false, error }` in the result array. It does NOT abort the whole crawl. For the full scraping pattern (retries, dedupe, queues), compose with Crawlee; see [scraping.md](./scraping.md).
 
 ## HTTP/3 (experimental)
 
-HTTP/3 over QUIC is opt-in and not wired into the default ALPN dispatch. The `http3` option on `crawl()` takes a factory `(host, port) => Promise<DatagramTransport> | DatagramTransport` — you supply the UDP transport factory (the option ships with no default; browsersmith's `nodeUdp` adapter wraps `node:dgram` for the Platform's `udp` bundle if you want a base to build on).
+HTTP/3 over QUIC is opt-in and not wired into the default ALPN dispatch. The `http3` option on `crawl()` takes a factory `(host, port) => Promise<DatagramTransport> | DatagramTransport`; you supply the UDP transport factory (the option ships with no default; browsersmith's `nodeUdp` adapter wraps `node:dgram` for the Platform's `udp` bundle if you want a base to build on).
 
 ```typescript
 import { crawl, PROFILES } from "browsersmith";
 import type { DatagramTransport } from "browsersmith";
 import dgram from "node:dgram";
 
-// No default factory is wired into crawl()'s http3 option — implement
+// No default factory is wired into crawl()'s http3 option: implement
 // DatagramTransport (id / send / recv / close) over node:dgram yourself.
 function makeDatagramTransport(host: string, port: number): DatagramTransport {
   const socket = dgram.createSocket("udp4");
@@ -176,11 +176,11 @@ for (const r of results) {
 }
 ```
 
-`http3Response` is a raw HTTP/3 response — NOT a `FetchResponse`; treat the two response fields as mutually exclusive. For direct access without `crawl()`, import `connectQuic` and `connectHttp3`. See [architecture.md](./architecture.md#the-http3-path) for layout and limits.
+`http3Response` is a raw HTTP/3 response, not a `FetchResponse`; treat the two response fields as mutually exclusive. For direct access without `crawl()`, import `connectQuic` and `connectHttp3`. See [architecture.md](./architecture.md#the-http3-path) for layout and limits.
 
 ## Custom profile
 
-Register a `BrowserProfile` for a browser browsersmith doesn't ship. Capture the real ClientHello first (Wireshark, `tls.peet.ws`, or `@browsercore/testing` golden captures) — invented values match nothing.
+Register a `BrowserProfile` for a browser browsersmith doesn't ship. Capture the real ClientHello first (Wireshark, `tls.peet.ws`, or `@browsercore/testing` golden captures). Invented values match nothing.
 
 ```typescript
 import {
@@ -232,7 +232,7 @@ console.log(res.status, (await res.text()).slice(0, 80));
 
 ## Custom Transport recipe
 
-The `Transport` interface is the seam: `read()`, `write(buf)`, `close()`. The default is TCP via `@browsercore/transport`'s `connect({ host, port })`, but anything with that shape plugs in through `createClient`'s `transportFactory` option. A logging wrapper is the simplest illustration — wrap the default transport and tee every byte to a callback without changing semantics:
+The `Transport` interface is the seam: `read()`, `write(buf)`, `close()`. The default is TCP via `@browsercore/transport`'s `connect({ host, port })`, but anything with that shape plugs in through `createClient`'s `transportFactory` option. A logging wrapper is the simplest illustration: wrap the default transport and tee every byte to a callback without changing semantics:
 
 ```typescript
 import { createClient, platform, PROFILES } from "browsersmith";
@@ -273,11 +273,11 @@ console.log(res.status, (await res.text()).slice(0, 80));
 await client.close();
 ```
 
-`transportFactory` receives `(host, port)` and returns a `Transport` (or a `Promise<Transport>`). For tests, swap in an in-memory loopback instead of TCP — the protocol layers behave identically because they only touch the `Transport` surface. See [architecture.md](./architecture.md#what-swaps-at-which-layer) for the full swappability table.
+`transportFactory` receives `(host, port)` and returns a `Transport` (or a `Promise<Transport>`). For tests, swap in an in-memory loopback instead of TCP. The protocol layers behave identically because they only touch the `Transport` surface. See [architecture.md](./architecture.md#what-swaps-at-which-layer) for the full swappability table.
 
 ## Consuming the response body
 
-`text()`, `json()`, and `body()` are the three ways to consume a response — mutually exclusive on a single response (call `clone()` first to read two ways).
+`text()`, `json()`, and `body()` are the three ways to consume a response, mutually exclusive on a single response (call `clone()` first to read two ways).
 
 ```typescript
 import { fetch, platform, PROFILES } from "browsersmith";
@@ -295,7 +295,7 @@ const raw = await cloned.body(); // Promise<Uint8Array>
 console.log("first byte:", raw[0]);
 ```
 
-`body()` returns `Promise<Uint8Array>` — a one-shot consume of the fully buffered (and decompressed) body, not an async-iterable stream. For genuinely streaming huge responses, drop down to `@browsercore/http1` or `@browsercore/http2`. Always consume the body (or `clone()`) — an unread body holds the pooled connection.
+`body()` returns `Promise<Uint8Array>`, a one-shot consume of the fully buffered (and decompressed) body, not an async-iterable stream. For genuinely streaming huge responses, drop down to `@browsercore/http1` or `@browsercore/http2`. Always consume the body (or `clone()`); an unread body holds the pooled connection.
 
 ## Typed error handling
 
@@ -344,15 +344,15 @@ async function fetchWithRetry(url: string, attempts = 3): Promise<void> {
 }
 ```
 
-Order matters: `FetchError` is the base class, so put narrower subclasses first. `FetchTimeoutError` extends `FetchError` (it adds `timeoutMs` on top of the base's `url` / `kind` / `cause`), so a bare `instanceof FetchError` also catches timeouts — branch on the subclass first when you want to retry them. See [getting-started.md](./getting-started.md#errors-and-timeouts) for the full hierarchy.
+Order matters: `FetchError` is the base class, so put narrower subclasses first. `FetchTimeoutError` extends `FetchError` (it adds `timeoutMs` on top of the base's `url` / `kind` / `cause`), so a bare `instanceof FetchError` also catches timeouts. Branch on the subclass first when you want to retry them. See [getting-started.md](./getting-started.md#errors-and-timeouts) for the full hierarchy.
 
 ## Sources
 
-- `examples/basic-fetch.ts`, `examples/crawl-sitemap.ts`, `examples/http1-vs-http2.ts` — canonical recipe sources lifted and adapted.
-- `examples/simple-crawler.ts` — BFS static-site crawler (walks same-origin links, extracts titles, polite delay). Run: `npm run example examples/simple-crawler.ts <startUrl> [maxDepth] [delayMs]`.
-- `src/index.ts` — public API surface (re-export barrel): `fetch`, `createClient`, `crawl`, `PROFILES`, `createCookieJar` / `serializeJar` / `deserializeJar`, `registerProfile`, `connectQuic` / `connectHttp3`, error classes.
-- `src/crawl.ts` — `CrawlOptions` (profile, cookieJar, fetchOptions, delayMs, concurrency, timeoutMs, transportFactory, http3, tls) + `CrawlResult` ({ url, ok, status?, response?, http3Response?, error? }). Returns `Promise<CrawlResult[]>`.
-- `@browsercore/fetch` — `FetchResponse` (`body(): Promise<Uint8Array>`, `text()`, `json()`, `clone()`), `FetchClient` (`fetch()`, `close()`), `createClient()` (synchronous), `FetchError` / `FetchTimeoutError` / `RedirectError` / `ProtocolError`.
-- `@browsercore/cookies` — `createCookieJar()`, `serializeJar(jar)`, `deserializeJar(json)` (I/O-free — the caller reads/writes the file).
-- `@browsercore/profiles` — `registerProfile(profile: BrowserProfile)`, `BrowserProfile` shape (`id`, `name`, `version`, `tls`, `http2`, `http1`).
-- `@browsercore/quic` — `connectQuic`, `DatagramTransport` interface (`id`, `send`, `recv`, `close`).
+- `examples/basic-fetch.ts`, `examples/crawl-sitemap.ts`, `examples/http1-vs-http2.ts`: canonical recipe sources lifted and adapted.
+- `examples/simple-crawler.ts`: BFS static-site crawler (walks same-origin links, extracts titles, polite delay). Run: `npm run example examples/simple-crawler.ts <startUrl> [maxDepth] [delayMs]`.
+- `src/index.ts`: public API surface (re-export barrel): `fetch`, `createClient`, `crawl`, `PROFILES`, `createCookieJar` / `serializeJar` / `deserializeJar`, `registerProfile`, `connectQuic` / `connectHttp3`, error classes.
+- `src/crawl.ts`: `CrawlOptions` (profile, cookieJar, fetchOptions, delayMs, concurrency, timeoutMs, transportFactory, http3, tls) + `CrawlResult` ({ url, ok, status?, response?, http3Response?, error? }). Returns `Promise<CrawlResult[]>`.
+- `@browsercore/fetch`: `FetchResponse` (`body(): Promise<Uint8Array>`, `text()`, `json()`, `clone()`), `FetchClient` (`fetch()`, `close()`), `createClient()` (synchronous), `FetchError` / `FetchTimeoutError` / `RedirectError` / `ProtocolError`.
+- `@browsercore/cookies`: `createCookieJar()`, `serializeJar(jar)`, `deserializeJar(json)` (I/O-free; the caller reads/writes the file).
+- `@browsercore/profiles`: `registerProfile(profile: BrowserProfile)`, `BrowserProfile` shape (`id`, `name`, `version`, `tls`, `http2`, `http1`).
+- `@browsercore/quic`: `connectQuic`, `DatagramTransport` interface (`id`, `send`, `recv`, `close`).

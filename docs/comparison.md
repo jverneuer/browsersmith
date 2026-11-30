@@ -1,6 +1,6 @@
 # Comparison with alternatives
 
-browsersmith is a TypeScript-native, pure-JavaScript HTTP client that pins TLS, HTTP/1.1, HTTP/2, and (experimental) HTTP/3 fingerprints to match real browsers. This page compares it honestly against seven related projects — some compete on the network layer, some are complementary at the in-page runtime layer. If you want the byte-level "which layer of the stack controls which signal" view first, read [architecture](./architecture.md).
+browsersmith is a TypeScript-native, pure-JavaScript HTTP client that pins TLS, HTTP/1.1, HTTP/2, and (experimental) HTTP/3 fingerprints to match real browsers. This page compares it honestly against seven related projects: some compete on the network layer, some are complementary at the in-page runtime layer. If you want the byte-level "which layer of the stack controls which signal" view first, read [architecture](./architecture.md).
 
 ## Feature matrix
 
@@ -18,10 +18,10 @@ browsersmith is a TypeScript-native, pure-JavaScript HTTP client that pins TLS, 
 Notes:
 
 1. browsersmith's `@browsercore/http2` layer controls SETTINGS, WINDOW_UPDATE, and pseudo-header order; Akamai-format fingerprint strings are not a top-level API.
-2. HTTP/3 + QUIC is experimental — see [architecture § HTTP/3 path](./architecture.md#the-http3-path).
+2. HTTP/3 + QUIC is experimental; see [architecture § HTTP/3 path](./architecture.md#the-http3-path).
 3. The upstream `lwthiker` fork is slow-moving; the `lexiforest` fork (curl_cffi) ships new browser targets faster.
 4. HTTP/3 fingerprints are GA in curl_cffi since v0.15.0; some targets are commercial-tier.
-5. CycleTLS spawns a Go subprocess on a localhost port — does not survive Lambda freeze/thaw.
+5. CycleTLS spawns a Go subprocess on a localhost port. It does not survive Lambda freeze/thaw.
 6. The plugin is pure JS, but underlying puppeteer still needs Chromium; `chrome-aws-lambda` is the Lambda path.
 
 ## When to use browsersmith
@@ -29,21 +29,21 @@ Notes:
 - You're in a TypeScript / Node.js / Next.js / Lambda@Edge stack and want zero native modules in the deploy artifact.
 - Your target is AWS Lambda or another serverless runtime where a Go subprocess or BoringSSL build won't fit.
 - You need HTTP/3 + QUIC with fingerprints (experimental opt-in), not just HTTP/2.
-- You want a real fetch-shaped async API with typed errors, redirects, and timeouts — not a CLI you shell out to.
+- You want a real fetch-shaped async API with typed errors, redirects, and timeouts, not a CLI you shell out to.
 - You'd rather pick from a curated profile registry than paste raw JA3 strings from Wireshark.
-- You're documenting the boundary between network-layer and in-page-runtime stealth for a team — see [bot-detection](./bot-detection.md).
+- You're documenting the boundary between network-layer and in-page-runtime stealth for a team; see [bot-detection](./bot-detection.md).
 
 ## When to use curl-impersonate
 
-- You want the original, most battle-tested fingerprints — every commercial impersonation service traces back to this project.
+- You want the original, most battle-tested fingerprints. Every commercial impersonation service traces back to this project.
 - You're polyglot: the same library powers Python (via curl_cffi), PHP, JS, and Go bindings.
 - You need a CLI tool (`curl_chrome116 https://…`) for one-shot debugging or shell scripts.
-- You want a larger preset library — 21 targets spanning Chrome 99–116, Edge, Firefox 91esr–117, and Safari.
+- You want a larger preset library: 21 targets spanning Chrome 99–116, Edge, Firefox 91esr–117, and Safari.
 - You're on Linux or macOS-Intel where the pre-compiled binaries drop in without building from source.
 
 ## When to use curl_cffi
 
-- You're in Python — fits Scrapy / requests / httpx workflows natively.
+- You're in Python: fits Scrapy / requests / httpx workflows natively.
 - You want the broadest profile library (51+ presets including Android and iOS variants).
 - You want the bundled `curl-cffi` CLI as a debugging tool (`curl-cffi get tls.browserleaks.com/json --impersonate chrome`).
 - You need asyncio + WebSocket + retry + caching in one package.
@@ -52,7 +52,7 @@ Notes:
 
 ## When to use got-scraping
 
-- Honestly, almost no reason in 2026 — got-scraping is end-of-life and Apify themselves recommend migrating to `impit`.
+- Honestly, almost no reason in 2026: got-scraping is end-of-life and Apify themselves recommend migrating to `impit`.
 - The only legitimate case is "I have an existing got-based scraper and want minimal code churn": swapping `got` → `gotScraping` is a one-line import change that preserves the full got API surface.
 
 ## When to use CycleTLS
@@ -66,21 +66,21 @@ Notes:
 
 ## When to use puppeteer-extra-plugin-stealth
 
-This is a complementary tool, not a competitor — it covers a different layer of the stack.
+This is a complementary tool, not a competitor; it covers a different layer of the stack.
 
 - The target executes JavaScript and inspects `navigator.webdriver`, WebGL vendor, canvas, `chrome.runtime`, etc.
 - You need to handle Cloudflare JS challenges, reCAPTCHA scoring, or fingerprint-collection scripts.
 - You're already in the `puppeteer-extra` / `playwright-extra` plugin ecosystem.
 
-browsersmith covers the network layer (TLS, HTTP/2, HTTP/3); stealth covers the in-page runtime. They compose — see [When to combine](#when-to-combine) below.
+browsersmith covers the network layer (TLS, HTTP/2, HTTP/3); stealth covers the in-page runtime. They compose; see [When to combine](#when-to-combine) below.
 
 ## When to use undici
 
-- You want zero dependencies — undici is bundled into Node core since v18.
+- You want zero dependencies: undici is bundled into Node core since v18.
 - You need raw HTTP/1.1 throughput (undici's `dispatch` tops 20 000 req/sec; node-fetch is ~4 700).
 - You need `MockAgent`, interceptors, `ProxyAgent`, `Socks5ProxyAgent`, or `H2CClient`.
-- You want LTS alignment with Node.js itself — version compatibility is documented and guaranteed.
-- You don't need fingerprinting — API clients, internal microservices, webhooks.
+- You want LTS alignment with Node.js itself: version compatibility is documented and guaranteed.
+- You don't need fingerprinting: API clients, internal microservices, webhooks.
 
 ## When to use node-fetch
 
@@ -92,7 +92,7 @@ browsersmith covers the network layer (TLS, HTTP/2, HTTP/3); stealth covers the 
 
 ## When to combine
 
-browsersmith is a networking-layer tool. It composes cleanly with JS-layer stealth tools, queue/retry frameworks, and HTML parsers — none of which it duplicates.
+browsersmith is a networking-layer tool. It composes cleanly with JS-layer stealth tools, queue/retry frameworks, and HTML parsers, none of which it duplicates.
 
 The canonical combination is **browsersmith (network layer) + `puppeteer-extra-plugin-stealth` (in-page runtime)**: use browsersmith for the bulk of HTML / API fetches, fall back to a stealth-puppeteer headless browser only when an endpoint serves a JS challenge, harvest the session cookie, then return to browsersmith for the heavy lifting. See the [When fingerprints aren't enough](./bot-detection.md#when-fingerprints-arent-enough) playbook.
 
@@ -102,4 +102,4 @@ The canonical combination is **browsersmith (network layer) + `puppeteer-extra-p
 | **browsersmith + Crawlee** | You need queueing, retries, dedupe, and request routing on top of a fingerprinted transport. Crawlee's `HttpClient` interface lets you swap in browsersmith as the transport. |
 | **browsersmith + Cheerio** | You've fingerprinted past the bot wall and now need to parse the returned HTML. Cheerio handles selectors; browsersmith handles the bytes. |
 
-browsersmith's `INTEGRATIONS.md` lists further known compositions — Firecrawl, Stagehand, MCP Fetch Server, Browser Use, n8n, Uptime Kuma, browserless, Playwright, Bright Data — pick the one that matches your orchestration layer.
+browsersmith's `INTEGRATIONS.md` lists further known compositions (Firecrawl, Stagehand, MCP Fetch Server, Browser Use, n8n, Uptime Kuma, browserless, Playwright, Bright Data): pick the one that matches your orchestration layer.

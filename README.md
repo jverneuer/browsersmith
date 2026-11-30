@@ -9,10 +9,10 @@ A TypeScript networking stack that impersonates real browsers at the wire level.
 Composes independently published `@browsercore/*` packages into a single `fetch()`
 whose TLS ClientHello (JA3/JA4), HTTP/2 SETTINGS, and header ordering are driven
 by browser profiles. Fingerprints are pinned at hash level against values
-captured from a real Chrome 146 (`t13d1516h2_8daaf6152771_d8a2da3f94cd` —
+captured from a real Chrome 146 (`t13d1516h2_8daaf6152771_d8a2da3f94cd`;
 tests/fingerprint-computation.test.ts pins the JA4 and the JA3 normalized
 extension set; tests/impersonation-config.test.ts pins the Akamai HTTP/2
-fingerprint components — SETTINGS order, connection WINDOW_UPDATE,
+fingerprint components: SETTINGS order, connection WINDOW_UPDATE,
 pseudo-header order), and HTTP/2 SETTINGS byte-compare
 exactly against the real chrome-140 SETTINGS capture shipped in the published
 `@browsercore/testing` package (SETTINGS have no randomised fields). The
@@ -23,7 +23,7 @@ browsersmith is the **composition root**. It's the only package allowed `node:*`
 imports. It assembles a single `Platform` object (lazily, on first use) that
 threads runtime capabilities down through options, making every protocol
 package runtime-agnostic and independently swappable. Edge consumers import
-[`browsersmith/core`](#platform--the-composition-root) instead and compose
+[`browsersmith/core`](#platform-the-composition-root) instead and compose
 their own Platform.
 
 ## Install
@@ -164,7 +164,7 @@ const response = await client.fetch("https://example.com", {
 });
 ```
 
-`socks5` resolves the target hostname **locally** and sends the IP; `socks5h` sends the hostname verbatim and lets the **proxy** resolve it. Prefer `socks5h` when local DNS would leak or misresolve the target. Configs that don't come from a URL can be passed as object literals: `{ scheme: "http", host: "127.0.0.1", port: 8080 }`.
+`socks5` resolves the target hostname locally and sends the IP; `socks5h` sends the hostname verbatim and lets the **proxy** resolve it. Prefer `socks5h` when local DNS would leak or misresolve the target. Configs that don't come from a URL can be passed as object literals: `{ scheme: "http", host: "127.0.0.1", port: 8080 }`.
 
 Tunnel failures surface as `FetchProxyError` with the underlying proxy error kind preserved on `proxyKind`, so auth failures, tunnel refusals and handshake corruption are distinguishable without importing `@browsercore/proxy`:
 
@@ -190,7 +190,7 @@ platform's root store, or against the anchors you supply: a
 
 The `tls` option is a policy object carried on `createClient()`
 (and on every `crawl()`), threaded verbatim onto every TLS connection the
-client dials (direct or proxied — TLS always terminates at the origin). It
+client dials (direct or proxied, TLS always terminates at the origin). It
 carries three fields:
 
 | Field | Values | Meaning |
@@ -200,15 +200,15 @@ carries three fields:
 | `trustAnchors` | raw DER roots | the anchors a verifying mode runs against |
 
 The policy is validated once at `createClient`, before any I/O: an invalid
-one — a key outside the certificate surface (the fingerprint fields stay
-owned by the browser profile), or `"none"` carrying anchors beside it —
-raises a `FetchConfigError` (match via `err.kind === "FetchConfigError"` —
-the class itself is not re-exported here). Every default inside the policy is
+one, such as a key outside the certificate surface (the fingerprint fields stay
+owned by the browser profile) or `"none"` carrying anchors beside it, raises a
+`FetchConfigError` (match via `err.kind === "FetchConfigError"`; the class
+itself is not re-exported here). Every default inside the policy is
 `@browsercore/tls`'s default; see the certificate-validation notes in that
 package's README for the exact checks and limitations. The one stable
 limitation: no revocation checking.
 
-### `"chrome"` — Chrome's policy against the runtime's root store
+### `"chrome"`: Chrome's policy against the runtime's root store
 
 ```typescript
 import { createClient } from "browsersmith";
@@ -218,18 +218,18 @@ const client = createClient({
 });
 ```
 
-This runs Chrome 140's certificate policy — hostname matching, anchored path
-validation with every sub-policy pinned at its Chrome value — against the
+This runs Chrome 140's certificate policy (hostname matching, anchored path
+validation with every sub-policy pinned at its Chrome value) against the
 trust anchors the runtime offers. With no explicit anchors anywhere, those
 anchors come from `platform.trust.rootStore()`: the DER roots the Node
 runtime itself ships (`rootCertificates` from `node:tls` plus any
 certificates added through the `NODE_EXTRA_CA_CERTS` environment variable).
-It is the runtime's own root program — the NODE store, not the operating
+It is the runtime's own root program, the NODE store, not the operating
 system's certificate store, and not Chrome's store: the mode pins Chrome's
 verification policy, while the root list is the runtime's. The store is read
 lazily and at most once per client.
 
-### `"none"` — no certificate authentication
+### `"none"`: no certificate authentication
 
 ```typescript
 import { createClient } from "browsersmith";
@@ -243,15 +243,15 @@ Hostname check, signature-algorithm sweep, path validation and every
 sub-policy are skipped; the certificate message must still parse and the
 proof-of-possession signature over the handshake transcript is still checked
 ("none" means "trust no checks", not "accept garbage bytes"). `"none"`
-carrying anchors beside it — through `tls.trustAnchors` or the client-level
-`trustAnchors` option — is a `FetchConfigError` at `createClient`: anchors
+carrying anchors beside it (through `tls.trustAnchors` or the client-level
+`trustAnchors` option) is a `FetchConfigError` at `createClient`: anchors
 next to a mode that skips every certificate check are a contradiction, not a
 downgrade path.
 
-### `"custom"` — Chrome's engine with your sub-policy
+### `"custom"`: Chrome's engine with your sub-policy
 
-Custom roots (a private CA, a pinned self-signed service) come as raw DER —
-convert PEM with `pemToDer` from `@browsercore/tls`. `"custom"` runs the same
+Custom roots (a private CA, a pinned self-signed service) come as raw DER.
+Convert PEM with `pemToDer` from `@browsercore/tls`. `"custom"` runs the same
 engine as `"chrome"` with the same defaults, each sub-policy overridable:
 
 ```typescript
@@ -270,12 +270,12 @@ const client = createClient({
 ```
 
 `allowSelfSigned` is a leniency flag: the path may end at a self-signed leaf.
-Every other sub-policy stays at its Chrome default (the full field list —
+Every other sub-policy stays at its Chrome default (the full field list:
 `verifyHostname`, `allowCommonNameFallback`, `allowUntrustedRoot`,
-`validityToleranceSeconds`, `minimumRsaKeyBits`, `maxIntermediates`, … — is in
+`validityToleranceSeconds`, `minimumRsaKeyBits`, `maxIntermediates`, …) is in
 the `@browsercore/tls` README, "Certificate verification modes"). A chain
-that cannot be anchored — or an expired, host-mismatched, or
-rejected-algorithm certificate — fails the handshake with the typed
+that cannot be anchored (or an expired, host-mismatched, or
+rejected-algorithm certificate) fails the handshake with the typed
 certificate error reachable through `FetchError.cause`.
 
 ### Anchor precedence and the legacy option
@@ -288,18 +288,18 @@ import { createClient, systemTrustAnchors } from "browsersmith";
 const client = createClient({ trustAnchors: systemTrustAnchors() });
 ```
 
-Anchors resolve in a fixed order — `tls.certificatePolicy.trustAnchors` >
+Anchors resolve in a fixed order (`tls.certificatePolicy.trustAnchors` >
 `tls.trustAnchors` > the client-level `trustAnchors` option > the runtime's
-root store — and the store is consulted only for a verifying mode when no
+root store), and the store is consulted only for a verifying mode when no
 anchor source is set anywhere. `systemTrustAnchors()` is lazy and memoized:
 importing performs no work, the first call reads and converts, later calls
 return the same frozen array.
 
 `tls` and `trustAnchors` are client-level only by design: there is no
 per-request override (each policy or anchor set would need its own
-connection-pool key) — create a second client instead. `crawl(urls, { tls })`
+connection-pool key). Create a second client instead. `crawl(urls, { tls })`
 takes the same policy and threads it into the client it creates; it applies
-to the default TCP + TLS path only — the experimental `http3` crawl path
+to the default TCP + TLS path only. The experimental `http3` crawl path
 performs no certificate verification (neither chain validation nor a hostname
 check); it keeps working under the verified-by-default stack only because
 `@browsercore/quic` passes an explicit unverified certificate policy, and
@@ -323,7 +323,7 @@ transport   tls   http1   http2   http3   quic   fetch   crypto   compression
 
 ## Platform: the composition root
 
-The `Platform` object groups runtime capabilities **per-service**, then
+The `Platform` object groups runtime capabilities per-service, then
 per-runtime. Adding a new runtime (Bun, Deno, Workers) means implementing
 each service's interfaces, and no protocol package changes. Every bundle is
 OPTIONAL: a platform carries exactly the capabilities its
@@ -337,14 +337,14 @@ interface Platform {
     readonly events?: EventProvider;    // EventTarget-backed emitter
     readonly telemetry?: Telemetry;     // logger + tracer + metrics
     readonly time?: Time;               // Time ≡ Clock (the canonical time contract)
-    readonly trust?: Trust;             // rootStore() — the runtime's root store (raw DER)
+    readonly trust?: Trust;             // rootStore(): the runtime's root store (raw DER)
 }
 ```
 
 ### The default platform is LAZY
 
 `import { platform } from "browsersmith"` gives you a forwarding view with a
-getter per bundle over a memoized instance built on **first access**:
+getter per bundle over a memoized instance built on first access:
 importing the package performs zero adapter work, cold starts on
 Workers/edge don't pay for Node adapters they never touch, and bundlers can
 tree-shake the assembly (and the adapters behind it) when nothing reads it.
@@ -357,8 +357,8 @@ The platform exposes the runtime's root store through `trust.rootStore()`: a
 frozen array of raw DER root certificates, served from the same lazy,
 memoized `systemTrustAnchors()` adapter (the default `createPlatform()` call
 reuses it; a `trust: { rootStore }` option replaces it wholesale). The store
-is the runtime's own root program — Node's bundled Mozilla store plus any
-`NODE_EXTRA_CA_CERTS` additions — not Chrome's. By default every HTTPS
+is the runtime's own root program (Node's bundled Mozilla store plus any
+`NODE_EXTRA_CA_CERTS` additions), not Chrome's. By default every HTTPS
 connection is verified Chrome-style against this store, or against the
 anchors you supply; `tls: { certificateVerification: "none" }` skips
 verification and `"custom"` takes a sub-policy
@@ -379,7 +379,7 @@ and the built `dist/core.js` is re-checked whenever it exists), no platform
 adapters, no `crawl()`. Node consumers should use the main entry. `./core` exists for runtimes composing
 their own Platform. The `fetch()`/`createClient()` re-exported here are
 `@browsercore/fetch`'s own functions, so they require a platform (or, at
-minimum, an `events` provider) — the main entry's default-platform injection
+minimum, an `events` provider). The main entry's default-platform injection
 does not apply to this subpath.
 
 **Cloudflare Workers recipe**: `browsersmith/platform-workers` composition is
@@ -425,7 +425,7 @@ the bundle entirely.
 | Service | Node adapter | Contract |
 |---------|-------------|----------|
 | **network** | `network/node/{net,dns,udp}.ts` | `Network { tcp, dns, udp: UdpSocketFactory }` |
-| **trust** | `network/node/trust-anchors.ts` (`systemTrustAnchors`, lazy + memoized) | `Trust { rootStore }` — DER roots (Node's bundled Mozilla store + `NODE_EXTRA_CA_CERTS`), the default anchor source behind Chrome-style verification |
+| **trust** | `network/node/trust-anchors.ts` (`systemTrustAnchors`, lazy + memoized) | `Trust { rootStore }`: DER roots (Node's bundled Mozilla store + `NODE_EXTRA_CA_CERTS`), the default anchor source behind Chrome-style verification |
 | **crypto** | `crypto/node/node-crypto-provider.ts` | `Crypto { provider }` |
 | **compression** | `compression/node/compression.ts` | `Compression` |
 | **events** | `events/node/event-provider.ts` (lazy singleton) | `EventProvider` |
@@ -446,7 +446,7 @@ the bundle entirely.
 ### Layer 1 (protocol primitives)
 | Package | Depends on | Purpose |
 |---------|------------|---------|
-| **@browsercore/tls** [![npm version](https://img.shields.io/npm/v/@browsercore/tls)](https://www.npmjs.com/package/@browsercore/tls) [![CI](https://img.shields.io/github/actions/workflow/status/jverneuer/browsercore-tls/ci.yml?label=ci)](https://github.com/jverneuer/browsercore-tls/actions/workflows/ci.yml) | crypto, transport, contracts | TLS 1.3 client (RFC 8446) with an RFC 5246 TLS 1.2 fallback the server may select — six ECDHE AEAD suites (ECDHE_RSA / ECDHE_ECDSA × AES-128-GCM / AES-256-GCM / ChaCha20-Poly1305); JA3/JA4 |
+| **@browsercore/tls** [![npm version](https://img.shields.io/npm/v/@browsercore/tls)](https://www.npmjs.com/package/@browsercore/tls) [![CI](https://img.shields.io/github/actions/workflow/status/jverneuer/browsercore-tls/ci.yml?label=ci)](https://github.com/jverneuer/browsercore-tls/actions/workflows/ci.yml) | crypto, transport, contracts | TLS 1.3 client (RFC 8446) with an RFC 5246 TLS 1.2 fallback the server may select: six ECDHE AEAD suites (ECDHE_RSA / ECDHE_ECDSA × AES-128-GCM / AES-256-GCM / ChaCha20-Poly1305); JA3/JA4 |
 | **@browsercore/http1** [![npm version](https://img.shields.io/npm/v/@browsercore/http1)](https://www.npmjs.com/package/@browsercore/http1) [![CI](https://img.shields.io/github/actions/workflow/status/jverneuer/browsercore-http1/ci.yml?label=ci)](https://github.com/jverneuer/browsercore-http1/actions/workflows/ci.yml) | transport, contracts | HTTP/1.1 client |
 | **@browsercore/http2** [![npm version](https://img.shields.io/npm/v/@browsercore/http2)](https://www.npmjs.com/package/@browsercore/http2) [![CI](https://img.shields.io/github/actions/workflow/status/jverneuer/browsercore-http2/ci.yml?label=ci)](https://github.com/jverneuer/browsercore-http2/actions/workflows/ci.yml) | crypto, transport, contracts, zod | HTTP/2 framing, HPACK, stream multiplexing |
 | **@browsercore/proxy** [![npm version](https://img.shields.io/npm/v/@browsercore/proxy)](https://www.npmjs.com/package/@browsercore/proxy) [![CI](https://img.shields.io/github/actions/workflow/status/jverneuer/browsercore-proxy/ci.yml?label=ci)](https://github.com/jverneuer/browsercore-proxy/actions/workflows/ci.yml) | zod, contracts | HTTP CONNECT + SOCKS5/5h proxy tunnels |
@@ -468,7 +468,7 @@ the bundle entirely.
 | Package | Purpose |
 |---------|---------|
 | **browsersmith** [![npm version](https://img.shields.io/npm/v/browsersmith)](https://www.npmjs.com/package/browsersmith) [![CI](https://img.shields.io/github/actions/workflow/status/jverneuer/browsersmith/ci.yml?label=ci)](https://github.com/jverneuer/browsersmith/actions/workflows/ci.yml) | Composition root + customer-facing entrypoint, `crawl()` helper |
-| **@browsercore/crawlee** [![npm version](https://img.shields.io/npm/v/@browsercore/crawlee)](https://www.npmjs.com/package/@browsercore/crawlee) [![CI](https://img.shields.io/github/actions/workflow/status/jverneuer/browsercore-crawlee/ci.yml?label=ci)](https://github.com/jverneuer/browsercore-crawlee/actions/workflows/ci.yml) | Crawlee HttpClient adapter — depends on `browsersmith`, `@browsercore/fetch`, `@browsercore/transport` (peer `@crawlee/http-client`); wire-level browser impersonation inside Crawlee |
+| **@browsercore/crawlee** [![npm version](https://img.shields.io/npm/v/@browsercore/crawlee)](https://www.npmjs.com/package/@browsercore/crawlee) [![CI](https://img.shields.io/github/actions/workflow/status/jverneuer/browsercore-crawlee/ci.yml?label=ci)](https://github.com/jverneuer/browsercore-crawlee/actions/workflows/ci.yml) | Crawlee HttpClient adapter: depends on `browsersmith`, `@browsercore/fetch`, `@browsercore/transport` (peer `@crawlee/http-client`); wire-level browser impersonation inside Crawlee |
 | **@browsercore/devtools** [![npm version](https://img.shields.io/npm/v/@browsercore/devtools)](https://www.npmjs.com/package/@browsercore/devtools) [![CI](https://img.shields.io/github/actions/workflow/status/jverneuer/browsercore-devtools/ci.yml?label=ci)](https://github.com/jverneuer/browsercore-devtools/actions/workflows/ci.yml) | Packet inspector, visualizers, CLI |
 | **@browsercore/testing** [![npm version](https://img.shields.io/npm/v/@browsercore/testing)](https://www.npmjs.com/package/@browsercore/testing) [![CI](https://img.shields.io/github/actions/workflow/status/jverneuer/browsercore-testing/ci.yml?label=ci)](https://github.com/jverneuer/browsercore-testing/actions/workflows/ci.yml) | Golden captures, protocol verification |
 | **@browsercore/dev** [![npm version](https://img.shields.io/npm/v/@browsercore/dev)](https://www.npmjs.com/package/@browsercore/dev) [![CI](https://img.shields.io/github/actions/workflow/status/jverneuer/browsercore-dev/build.yml?label=ci)](https://github.com/jverneuer/browsercore-dev/actions/workflows/build.yml) | Shared build, lint, test, coverage tooling |
@@ -502,12 +502,12 @@ npm run build        # tsc (emit to dist/)
 npm run typecheck    # tsc --noEmit
 npm run lint         # oxlint --type-aware src/
 npm test             # vitest run
-npx vitest run --coverage   # coverage report (≥93% threshold)
+npx vitest run --coverage   # coverage report (≥94% threshold)
 ```
 
 ## Coverage
 
-Each package enforces a 93% coverage threshold (statements, branches, functions, lines).
+Each package enforces a 94% coverage threshold (statements, branches, functions, lines).
 
 ## Coding Standards
 
@@ -538,7 +538,7 @@ MIT
 
 <div align="center">
 
-🦄 **You found the unicorn.**
+**You found the unicorn.**
 
 It lives at the bottom of this README because almost nobody scrolls this far. Since you did, legend says the rest of your day is going to be amazing. That's not a feature, it's a law.
 
