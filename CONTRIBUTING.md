@@ -75,13 +75,13 @@ BrowserCore is a family of small, focused packages with a strict dependency DAG 
 | 2 | [browsercore-tls](https://github.com/jverneuer/browsercore-tls) | `@browsercore/tls` | Browser-identical TLS (ClientHello, JA3/JA4) |
 | 2 | [browsercore-http1](https://github.com/jverneuer/browsercore-http1) | `@browsercore/http1` | HTTP/1.1 with browser header ordering |
 | 2 | [browsercore-http2](https://github.com/jverneuer/browsercore-http2) | `@browsercore/http2` | HTTP/2 with profile-seeded SETTINGS & HPACK |
-| 2 | [browsercore-crawlee](https://github.com/jverneuer/browsercore-crawlee) | `@browsercore/crawlee` | Crawlee integration (impersonated scraping) |
 | 3 | [browsercore-fetch](https://github.com/jverneuer/browsercore-fetch) | `@browsercore/fetch` | `fetch()` with browser semantics |
 | 3 | [browsercore-quic](https://github.com/jverneuer/browsercore-quic) | `@browsercore/quic` | QUIC transport with browser handshakes |
 | 4 | [browsercore-http3](https://github.com/jverneuer/browsercore-http3) | `@browsercore/http3` | HTTP/3 over QUIC |
 | 4 | [browsercore-testing](https://github.com/jverneuer/browsercore-testing) | `@browsercore/testing` | Golden captures & E2E traffic gates |
 | 4 | [browsercore-devtools](https://github.com/jverneuer/browsercore-devtools) | `@browsercore/devtools` | Debugging & inspection tools |
 | 5 | **browsersmith** (here) | `browsersmith` | Composition root — the full client |
+| 5 | [browsercore-crawlee](https://github.com/jverneuer/browsercore-crawlee) | `@browsercore/crawlee` | Crawlee integration (impersonated scraping) |
 
 Deeper background: [PACKAGES.md](PACKAGES.md), the [architecture doc](docs/architecture.md), and the [glossary](docs/glossary.md).
 
