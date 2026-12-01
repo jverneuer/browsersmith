@@ -393,17 +393,23 @@ export async function startPlainHttpTarget(): Promise<CrawlTargetServer> {
 
 /** Boot a raw TCP target that accepts and never speaks. */
 export async function startSilentTcpTarget(): Promise<CrawlTargetServer> {
+    const log: ObservedConnection[] = [];
     const sockets = new Set<NetSocket>();
     const server: NetServer = createNetServer((socket) => {
         sockets.add(socket);
         socket.on("error", () => {});
+        const connection = emptyConnection();
+        socket.once("close", () => {
+            connection.closed = true;
+        });
+        log.push(connection);
     });
     server.on("error", () => {});
     const port = await listenOn(server, "127.0.0.1");
     return {
         url: `https://127.0.0.1:${port}/`,
         port,
-        log: [],
+        log,
         sessionCount: 0,
         close: () =>
             new Promise<void>((resolveClose) => {
