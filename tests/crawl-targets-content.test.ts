@@ -392,15 +392,16 @@ describe("crawl() content fidelity: header merge on the wire", () => {
         expect(encodings[0]?.[1]).toBe("gzip, deflate, br");
     });
 
-    it("pin: header-name casing as sent, and the wire order (Host last)", async () => {
+    it("pins Title-Cased caller headers and the fixed Host-first order (fetch #112, http1 #64)", async () => {
         const body = await echo({ fetchOptions: { headers: { "accept-language": "xx", "x-extra": "1" } } });
         const names = body.rawHeaders.map(([name]) => name);
-        expect(names).toContain("Accept-language");
-        expect(names).toContain("X-extra");
-        // Order note: the http1 serializer iterates the header map in insertion
-        // order, so Host lands last and no Connection header is sent (pinned
-        // separately by the header-order package).
-        expect(names[names.length - 1]).toBe("Host");
-        expect(names).not.toContain("Connection");
+        // http1 0.2.12 Title-Cases every token of a caller-supplied name.
+        expect(names).toContain("Accept-Language");
+        expect(names).toContain("X-Extra");
+        // fetch 0.5.0 serializes per the profile's declared headerOrder: Host
+        // first, then Connection, with caller extras appended after.
+        expect(names[0]).toBe("Host");
+        const connection = body.rawHeaders.find(([name]) => name === "Connection");
+        expect(connection?.[1]).toBe("keep-alive");
     });
 });

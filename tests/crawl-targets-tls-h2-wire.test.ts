@@ -26,7 +26,7 @@ import {
     startSilentTcpTarget,
     type CrawlTargetServer,
 } from "./fixtures/crawl-tls-targets-server.js";
-import { bounded, localhostUrl, loopbackUrl, pollUntil, sleep } from "./fixtures/crawl-tls-targets-harness.js";
+import { bounded, localhostUrl, loopbackUrl, pollUntil } from "./fixtures/crawl-tls-targets-harness.js";
 import { firstResult } from "./fixtures/crawl-results.js";
 
 const ROOT_DER = tlsAnchorDer("root.pem");
@@ -404,24 +404,21 @@ describe("crawl() TLS failure classes", () => {
         expect(elapsed).toBeLessThan(2_000);
     });
 
-    it("pins observed behavior: a timed-out handshake leaves the client TCP socket open", async () => {
-        // Pinned, not fixed: when the TLS handshake never completes, the request
-        // timeout rejects the fetch but the raw TCP socket stays open (the
-        // fetch README says timeout handling acts on the connection the failed
-        // request used). A response timeout after a completed handshake DOES
-        // close the socket — see the pooling closure test above.
+    it("a timed-out handshake closes the client TCP socket (fetch #111)", async () => {
+        // fetch destroys an in-flight dial on the request-timeout path (#111),
+        // so the silent peer observes its socket close instead of being left
+        // open. The pooling closure test above covers the post-handshake case.
         const server = track(await startSilentTcpTarget());
         const result = firstResult(
             await bounded(
                 crawl([server.url], { tls: ANCHORED, timeoutMs: 250 }),
-                "silent server socket pin",
+                "silent server socket guard",
                 2_000,
             ),
         );
         expectRejected(result);
-        await sleep(300);
         expect(server.log).toHaveLength(1);
-        expect(server.log[0]?.closed).toBe(false);
+        expect(await pollUntil(() => server.log[0]?.closed === true, 1_000, 25)).toBe(true);
     });
 
     it("a server that destroys the socket on ClientHello fails with a non-empty error", async () => {

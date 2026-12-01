@@ -398,6 +398,11 @@ export async function startSilentTcpTarget(): Promise<CrawlTargetServer> {
     const server: NetServer = createNetServer((socket) => {
         sockets.add(socket);
         socket.on("error", () => {});
+        // An accepted socket with no reader stays paused, and Node defers its
+        // "close" until the readable side is drained — a client that hangs up
+        // would look still-open. Resuming lets the fixture observe the peer's
+        // FIN, which is exactly the teardown signal under test.
+        socket.resume();
         const connection = emptyConnection();
         socket.once("close", () => {
             connection.closed = true;

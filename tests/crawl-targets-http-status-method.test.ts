@@ -10,6 +10,7 @@
 
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { createHash } from "node:crypto";
+import { getProfile } from "@browsercore/profiles";
 import { crawl } from "../src/crawl.js";
 import { fetch as oneShotFetch } from "../src/index.js";
 import { firstResult } from "./fixtures/crawl-results.js";
@@ -23,6 +24,28 @@ import {
     rawHeaderNames,
     type CrawlHttpTargetHarness,
 } from "./fixtures/crawl-http-targets-harness.js";
+
+/**
+ * Chromium's HTTP/1.1 field-name casing: every dash-separated token is
+ * Title-Cased, except the client-hint family, which Chromium writes lowercase
+ * (http1 #64). Applied to the profile's declared order to derive the wire
+ * expectation.
+ */
+const CLIENT_HINT_LOWERCASE_NAMES: ReadonlySet<string> = new Set([
+    "sec-ch-ua",
+    "sec-ch-ua-mobile",
+    "sec-ch-ua-platform",
+]);
+
+function chromeWireHeaderName(name: string): string {
+    if (CLIENT_HINT_LOWERCASE_NAMES.has(name)) {
+        return name;
+    }
+    return name
+        .split("-")
+        .map((token) => token.charAt(0).toUpperCase() + token.slice(1).toLowerCase())
+        .join("-");
+}
 
 describe("crawl() ok mapping across status boundaries", () => {
     let h: CrawlHttpTargetHarness;
@@ -303,27 +326,17 @@ describe("crawl() request header fidelity", () => {
         expect(rawHeader(log.rawHeaders, "host")).toBe(`127.0.0.1:${h.handle.port}`);
     });
 
-    it("pins the raw header order a default chrome-140 crawl sends", async () => {
+    it("pins chrome-140's declared header order and Title-Casing on the wire (fetch #112, http1 #64)", async () => {
         const r = firstResult(await crawl([`${h.baseUrl}/echo`], { transportFactory: h.viaLoopback }));
         expect(r.ok).toBe(true);
         const log = atIndex(h.handle.logs, 0);
-        // Pin: observed today — Host rides LAST and `connection` is absent, not
-        // the profile's declared headerOrder (host first).
-        expect(rawHeaderNames(log.rawHeaders)).toEqual([
-            "Sec-ch-ua",
-            "Sec-ch-ua-mobile",
-            "Sec-ch-ua-platform",
-            "Upgrade-insecure-requests",
-            "User-agent",
-            "Accept",
-            "Sec-fetch-site",
-            "Sec-fetch-mode",
-            "Sec-fetch-user",
-            "Sec-fetch-dest",
-            "Accept-language",
-            "Accept-encoding",
-            "Host",
-        ]);
+        // fetch orders the wire per the profile's declared http1.headerOrder
+        // (#112); http1 Title-Cases every token except the client hints (#64).
+        const expected = getProfile("chrome-140").http1.headerOrder.map(chromeWireHeaderName);
+        expect(rawHeaderNames(log.rawHeaders)).toEqual(expected);
+        expect(expected[0]).toBe("Host");
+        expect(rawHeader(log.rawHeaders, "host")).toBe(`127.0.0.1:${h.handle.port}`);
+        expect(rawHeader(log.rawHeaders, "connection")).toBe("keep-alive");
     });
 
     it("delivers a caller x-custom header with its value", async () => {
