@@ -58,20 +58,24 @@ const ff = createClient({ profile: "firefox-128" });
 const plain = createClient({ profile: "none" });
 ```
 
-## Crawling a list of URLs
+## Crawling a URL list
 
-`crawl(urls, options?)` walks a list with one pooled client + cookie jar and
-resolves to `CrawlResult[]` in input order; a failed fetch becomes
-`{ ok: false, error }` without aborting the batch.
+`crawl(urls, options?)` walks a list of URLs through one pooled client and
+cookie jar and resolves with a `CrawlResult` per URL, in input order. A failed
+fetch becomes `{ ok: false, error }` and does not abort the batch. Its
+`delayMs` politeness pause runs after every URL, including the last; the pause
+waits on a ref'd timer, so a pending crawl keeps the process alive until it
+settles and awaiting `crawl()` always yields its results.
 
 | Option | Default | Meaning |
 |---|---|---|
 | `concurrency` | `1` | In-flight request cap for the crawl. Normalized silently: non-finite or below 1 falls back to 1, fractional values floor toward zero (`2.5` starts two workers). |
-| `delayMs` | `0` | Delay between requests in ms. Normalized silently: non-finite or negative values behave as 0. |
+| `delayMs` | `0` | Politeness delay after every URL in ms, including the last, on a ref'd timer. Normalized silently: non-finite or negative values behave as 0. |
 | `timeoutMs` | stack default (30 s) | Per-URL request timeout in ms. Normalized silently: negative or non-finite values become 0 (fail fast); omitted leaves the stack's own default. |
 
 The numeric options normalize rather than throw, so one bad value read from an
-environment variable cannot crash or stall a run.
+environment variable cannot crash or stall a run. Full guide:
+[docs/scraping.md](docs/scraping.md).
 
 
 ## Use with Crawlee
