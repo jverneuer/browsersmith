@@ -224,6 +224,8 @@ describe("crawl() response bodies", () => {
             .update(Buffer.from(seededBytes(seed, 6291456)))
             .digest("hex");
         expect(createHash("sha256").update(Buffer.from(bytes)).digest("hex")).toBe(expected);
+        // The fixture wrote the body in 64 KiB pieces: 6 MiB / 64 KiB = 96 writes.
+        expect(h.handle.chunkWrites).toEqual(Array.from({ length: 96 }, () => 65536));
     });
 
     it("reads a chunked body with trailers", async () => {
@@ -234,6 +236,8 @@ describe("crawl() response bodies", () => {
         ));
         const bytes = await bodyOf(r.response);
         expect(Buffer.from(bytes).equals(Buffer.from(seededBytes(seed, 4096)))).toBe(true);
+        // The fixture announced and sent the trailer; the body still decodes whole.
+        expect(h.handle.sentTrailers).toEqual([{ "x-checksum": "wp-b" }]);
     });
 
     it("reuses ONE connection across five content-length responses", async () => {

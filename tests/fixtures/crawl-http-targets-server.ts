@@ -38,6 +38,10 @@ export interface CrawlHttpTargetsServer {
     readonly logs: CrawlHttpTargetRequestLog[];
     /** TCP connections accepted so far — the connection-reuse observable. */
     readonly connectionCount: number;
+    /** Byte sizes of each response-body write the fixture issued (chunked `/body`). */
+    readonly chunkWrites: number[];
+    /** Trailers the fixture sent, in order. */
+    readonly sentTrailers: Array<Record<string, string>>;
 }
 
 /** Hash a seed string to a 32-bit PRNG state (FNV-1a). */
@@ -97,6 +101,8 @@ async function readBody(req: IncomingMessage): Promise<Buffer> {
 /** Start the fixture on an ephemeral loopback port. */
 export async function startCrawlHttpTargetsServer(): Promise<CrawlHttpTargetsServer> {
     const logs: CrawlHttpTargetRequestLog[] = [];
+    const chunkWrites: number[] = [];
+    const sentTrailers: Array<Record<string, string>> = [];
     const socketIds = new Map<Socket, number>();
     let arrivalOrder = 0;
     let socketSeq = 0;
@@ -206,10 +212,14 @@ export async function startCrawlHttpTargetsServer(): Promise<CrawlHttpTargetsSer
                 res.writeHead(200, headers);
                 const chunkSize = 65536;
                 for (let offset = 0; offset < data.length; offset += chunkSize) {
-                    res.write(data.subarray(offset, Math.min(offset + chunkSize, data.length)));
+                    const chunk = data.subarray(offset, Math.min(offset + chunkSize, data.length));
+                    chunkWrites.push(chunk.length);
+                    res.write(chunk);
                 }
                 if (trailers) {
-                    res.addTrailers({ "x-checksum": "wp-b" });
+                    const trailerValues = { "x-checksum": "wp-b" };
+                    sentTrailers.push(trailerValues);
+                    res.addTrailers(trailerValues);
                 }
                 res.end();
                 return;
@@ -279,6 +289,8 @@ export async function startCrawlHttpTargetsServer(): Promise<CrawlHttpTargetsSer
         port,
         baseUrl,
         logs,
+        chunkWrites,
+        sentTrailers,
         get connectionCount(): number {
             return connections;
         },
