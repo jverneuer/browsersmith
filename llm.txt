@@ -1,6 +1,6 @@
 # browsercore: LLM Usage Guide
 
-browsercore (npm: `browsersmith`) is a TypeScript HTTP client that impersonates real browsers at the wire level. Its TLS ClientHello, HTTP/2 SETTINGS, and HTTP/1.1 header ordering are driven by browser profiles. Fingerprints are pinned at hash level against values captured from a real Chrome 146 (JA4 t13d1516h2_8daaf6152771_d8a2da3f94cd and the JA3 normalized extension set in tests/fingerprint-computation.test.ts; the Akamai HTTP/2 components (SETTINGS order, connection WINDOW_UPDATE, pseudo-header order) in tests/impersonation-config.test.ts); HTTP/2 SETTINGS byte-compare exactly against the real chrome-140 SETTINGS capture shipped in the @browsercore/testing package. The emitted extension order is Chrome's canonical pre-permutation order; Chrome itself shuffles extension order on every handshake. It does NOT execute JavaScript, render DOM, or run a browser engine. It is a `fetch()` replacement for bot-detection evasion and browser-accurate HTTP.
+browsercore (npm: `browsersmith`) is a TypeScript HTTP client that impersonates real browsers at the wire level. Its TLS ClientHello, HTTP/2 SETTINGS, and HTTP/1.1 header naming and ordering are driven by browser profiles (Chrome Title-Cases field names, keeps the `sec-ch-ua*` client hints lowercase, and sends Host first per the profile's declared order). Fingerprints are pinned at hash level against values captured from a real Chrome 146 (JA4 t13d1516h2_8daaf6152771_d8a2da3f94cd and the JA3 normalized extension set in tests/fingerprint-computation.test.ts; the Akamai HTTP/2 components (SETTINGS order, connection WINDOW_UPDATE, pseudo-header order) in tests/impersonation-config.test.ts); HTTP/2 SETTINGS byte-compare exactly against the real chrome-140 SETTINGS capture shipped in the @browsercore/testing package. The emitted extension order is Chrome's canonical pre-permutation order; Chrome itself shuffles extension order on every handshake. It does NOT execute JavaScript, render DOM, or run a browser engine. It is a `fetch()` replacement for bot-detection evasion and browser-accurate HTTP.
 
 ## When to use this library
 
@@ -80,7 +80,7 @@ PROFILES["firefox-128"]  // Firefox 128
 ```
 Keys are kebab-case strings; dotted access (`PROFILES.CHROME_140`) is a syntax error; use brackets. These two are the curated starters; the full registry (chrome-120/128, edge-120/128, firefox-120/135, safari-17/18) is reachable via `getProfile(id)` / `listProfiles()`.
 
-Each profile produces the full fingerprint triple: TLS ClientHello + HTTP/2 SETTINGS + HTTP/1.1 header order.
+Each profile produces the full fingerprint triple: TLS ClientHello + HTTP/2 SETTINGS + HTTP/1.1 header name order and casing.
 
 ### Cookie jar
 ```ts

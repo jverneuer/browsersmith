@@ -7,9 +7,9 @@
 
 A TypeScript networking stack that impersonates real browsers at the wire level.
 Composes independently published `@browsercore/*` packages into a single `fetch()`
-whose TLS ClientHello (JA3/JA4), HTTP/2 SETTINGS, and header ordering are driven
-by browser profiles. Fingerprints are pinned at hash level against values
-captured from a real Chrome 146 (`t13d1516h2_8daaf6152771_d8a2da3f94cd`;
+whose TLS ClientHello (JA3/JA4), HTTP/2 SETTINGS, and header naming and
+ordering are driven by browser profiles. Fingerprints are pinned at hash level
+against values captured from a real Chrome 146 (`t13d1516h2_8daaf6152771_d8a2da3f94cd`;
 tests/fingerprint-computation.test.ts pins the JA4 and the JA3 normalized
 extension set; tests/impersonation-config.test.ts pins the Akamai HTTP/2
 fingerprint components: SETTINGS order, connection WINDOW_UPDATE,
@@ -120,8 +120,13 @@ bot detector inspects is reproduced from a browser profile:
 - **HTTP/2 fingerprinting**: Browser-specific SETTINGS values, window sizes,
   and priority semantics. The Akamai HTTP/2 fingerprint (SETTINGS order +
   WINDOW_UPDATE + PRIORITY frames) matches the target browser.
-- **HTTP/1.1 fingerprinting**: Correct header casing, ordering, and defaults
-  (sec-ch-ua, sec-fetch-*, accept-encoding) for each browser family.
+- **HTTP/1.1 fingerprinting**: Chrome-true header names, order, and defaults.
+  Field names are Title-Cased per token (`Accept-Language`,
+  `Upgrade-Insecure-Requests`) with the client-hint family lowercase
+  (`sec-ch-ua`, `sec-ch-ua-mobile`, `sec-ch-ua-platform`), and the wire order
+  is the profile's declared `http1.headerOrder`: Host first, then Connection,
+  then the sec-ch-ua block. Defaults cover sec-ch-ua, sec-fetch-* and
+  accept-encoding for each browser family.
 - **JA3/JA4 validation**: Built-in profile validation against golden captures
   via `buildExpectedClientHello` and `validateProfileAgainstCapture`.
 - **Cookie + header fidelity**: `FetchResponse.getSetCookie()`
