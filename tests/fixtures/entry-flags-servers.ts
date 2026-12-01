@@ -16,16 +16,20 @@ import {
 } from "node:http";
 import * as net from "node:net";
 
-/** No single await in these fixtures may take longer than this — fail, don't hang. */
-export const TWO_SECONDS_MS = 2_000;
+/**
+ * Fail-don't-hang budget for one await or poll. Deliberately generous: a
+ * loopback dial can take seconds on a loaded runner, and this guard exists to
+ * fail the test rather than hang it — it asserts no latency bound.
+ */
+export const HANG_GUARD_MS = 5_000;
 
-/** Rejects if `operation` does not settle within the 2 s budget. */
+/** Rejects if `operation` does not settle within the hang guard. */
 export async function bounded<T>(operation: Promise<T>, label: string): Promise<T> {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const timeout = new Promise<never>((_, reject) => {
         timer = setTimeout(() => {
-            reject(new Error(`${label} did not settle within ${TWO_SECONDS_MS}ms`));
-        }, TWO_SECONDS_MS);
+            reject(new Error(`${label} did not settle within ${HANG_GUARD_MS}ms`));
+        }, HANG_GUARD_MS);
     });
     try {
         return await Promise.race([operation, timeout]);
@@ -34,12 +38,12 @@ export async function bounded<T>(operation: Promise<T>, label: string): Promise<
     }
 }
 
-/** Poll `condition` until it holds or the 2 s budget expires. */
+/** Poll `condition` until it holds or the hang guard expires. */
 export async function waitFor(condition: () => boolean, label: string): Promise<void> {
-    const deadline = Date.now() + TWO_SECONDS_MS;
+    const deadline = Date.now() + HANG_GUARD_MS;
     while (!condition()) {
         if (Date.now() > deadline) {
-            throw new Error(`${label} did not become true within ${TWO_SECONDS_MS}ms`);
+            throw new Error(`${label} did not become true within ${HANG_GUARD_MS}ms`);
         }
         await new Promise((resolveSleep) => {
             setTimeout(resolveSleep, 5);

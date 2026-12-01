@@ -54,10 +54,10 @@ function slowHandler(delayMs: number): HttpHandler {
     };
 }
 
-/** A real 200 ms pause — under the campaign's 400 ms wait budget. */
-async function pause200ms(): Promise<void> {
+/** A real pause, long enough to outlast a short idle timeout with margin. */
+async function pause(ms: number): Promise<void> {
     await new Promise((resolveSleep) => {
-        setTimeout(resolveSleep, 200);
+        setTimeout(resolveSleep, ms);
     });
 }
 
@@ -143,7 +143,7 @@ describe("createClient(): proxy default and per-request override", () => {
 
 describe("createClient(): timeoutMs default and per-request override", () => {
     it("a 100 ms client default rejects /slow and a 2000 ms per-request value overrides it", async () => {
-        const server = await bounded(startRecordingHttpServer(slowHandler(300)), "slow server start");
+        const server = await bounded(startRecordingHttpServer(slowHandler(400)), "slow server start");
         const client = createClient({ timeoutMs: 100 });
         try {
             const startedAt = performance.now();
@@ -169,13 +169,13 @@ describe("createClient(): timeoutMs default and per-request override", () => {
 });
 
 describe("createClient(): idleTimeoutMs eviction", () => {
-    it("idleTimeoutMs: 50 evicts the pooled connection during a 200 ms pause (second connection)", async () => {
+    it("idleTimeoutMs: 50 evicts the pooled connection during a 300 ms pause (second connection)", async () => {
         const server = await bounded(startRecordingHttpServer(), "recording server start");
         const client = createClient({ idleTimeoutMs: 50 });
         try {
             const first = await bounded(client.fetch(`${server.url}/`), "first pooled request");
             await bounded(first.text(), "first body");
-            await pause200ms();
+            await pause(300);
             const second = await bounded(client.fetch(`${server.url}/`), "second pooled request");
             await bounded(second.text(), "second body");
             expect(server.connectionCount()).toBe(2);
@@ -191,7 +191,7 @@ describe("createClient(): idleTimeoutMs eviction", () => {
         try {
             const first = await bounded(client.fetch(`${server.url}/`), "first pooled request");
             await bounded(first.text(), "first body");
-            await pause200ms();
+            await pause(300);
             const second = await bounded(client.fetch(`${server.url}/`), "second pooled request");
             await bounded(second.text(), "second body");
             expect(server.connectionCount()).toBe(1);
@@ -288,18 +288,28 @@ describe("createClient(): injected clock", () => {
         const clock = new ManualClock();
         const client = createClient({ clock, timeoutMs: 1_000 });
         try {
-            const startedAt = performance.now();
             // Bounded so a regression that never fires the timeout fails the
-            // test instead of hanging it.
+            // test instead of hanging it. `settled` records whether the request
+            // has already completed: it must still be PENDING before the advance,
+            // which is what proves the injected clock (not a real timer) is the
+            // one that fires the timeout.
+            let settled = false;
             const pending = bounded(client.fetch(`${server.url}/`), "fake-clock timeout fetch");
+            void pending.then(
+                () => {
+                    settled = true;
+                },
+                () => {
+                    settled = true;
+                },
+            );
             await waitFor(() => server.requests.length > 0, "request arrival");
+            expect(settled).toBe(false);
             clock.advance(1_001);
             const rejection = await rejectionOf(pending);
-            const elapsedMs = performance.now() - startedAt;
             expect(rejection).toBeInstanceOf(FetchTimeoutError);
             const timeoutError = rejection as FetchTimeoutError;
             expect(timeoutError.timeoutMs).toBe(1_000);
-            expect(elapsedMs).toBeLessThan(500);
         } finally {
             await bounded(client.close(), "client close");
             await bounded(server.close(), "server close");
@@ -313,6 +323,12 @@ describe("createClient(): injected clock", () => {
         try {
             const first = await bounded(client.fetch(`${server.url}/`), "first pooled request");
             await bounded(first.text(), "first body");
+            // Real time well past the 50 ms idle timeout, but the eviction timer
+            // is armed on the INJECTED clock: while the fake clock is in charge
+            // the pooled socket must still be open. If the client ignored the
+            // clock, the real 50 ms timer would close it during this wait.
+            await pause(120);
+            expect(server.closedConnectionCount()).toBe(0);
             clock.advance(51);
             await waitFor(() => server.closedConnectionCount() > 0, "idle eviction close");
             const second = await bounded(client.fetch(`${server.url}/`), "second pooled request");

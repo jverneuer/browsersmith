@@ -120,7 +120,7 @@ describe("single-adapter overrides: compression", () => {
         }
     });
 
-    it("decompress is never called for an identity response", async () => {
+    it("a response with no content-encoding is passed through without a decompress call (stack behavior)", async () => {
         const server = await bounded(startRecordingHttpServer(compressionHandler()), "compression server start");
         const recording = recordingCompression();
         const client = createClient({ platform: createPlatform({ compression: recording.provider }) });

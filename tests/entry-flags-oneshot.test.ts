@@ -209,7 +209,7 @@ describe("one-shot fetch(): redirects, timeoutMs, signal", () => {
     });
 
     it("timeoutMs rejects a slow origin with FetchTimeoutError carrying timeoutMs", async () => {
-        const server = await bounded(startRecordingHttpServer(slowHandler(300)), "slow server start");
+        const server = await bounded(startRecordingHttpServer(slowHandler(400)), "slow server start");
         try {
             const startedAt = performance.now();
             const rejection = await rejectionOf(
@@ -228,7 +228,7 @@ describe("one-shot fetch(): redirects, timeoutMs, signal", () => {
     });
 
     it("an aborted signal rejects with an AbortError kind", async () => {
-        const server = await bounded(startRecordingHttpServer(slowHandler(300)), "slow server start");
+        const server = await bounded(startRecordingHttpServer(slowHandler(400)), "slow server start");
         try {
             const controller = new AbortController();
             setTimeout(() => {
