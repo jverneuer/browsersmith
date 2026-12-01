@@ -162,11 +162,11 @@ describe("crawl() — process exit vs natural exit", () => {
     it("pins today's behavior: a failed fetch plus delayMs 300 exits the process 13 with no RESULT", async () => {
         const port = await closedLoopbackPort();
         const outcome = await runChild(`http://127.0.0.1:${port}/`, 300);
-        // Pin, do not fix: crawl() awaits stack.time.sleep(300) at src/crawl.ts:341
-        // and nodeTime.sleep unrefs its timer (src/platform/time/node/time.ts:16-20).
-        // The refused dial leaves no pooled connection behind, so that unref'd
-        // timer is the only pending work: the loop drains and Node exits 13 before
-        // the awaited sleep can resolve, so crawl() never settles and the child
+        // Pin, do not fix: crawl()'s worker loop awaits stack.time.sleep(delayMs)
+        // after every URL, and nodeTime.sleep unrefs the timer behind that awaited
+        // promise. The refused dial leaves no pooled connection behind, so that
+        // unref'd timer is the only pending work: the loop drains and Node exits 13
+        // before the sleep can resolve, so crawl() never settles and the child
         // never prints RESULT. Report:
         // /Users/matte/.zcode/handoff/2026-12-01/live/unsettled/report.md
         expect(outcome.signal).toBeNull();
@@ -179,8 +179,8 @@ describe("crawl() — process exit vs natural exit", () => {
         const outcome = await runChild(`http://127.0.0.1:${port}/`, 0);
         // Pin, do not fix: the brief expected delay 0 to resolve ("the sleep is
         // due at once"), but in a bare child the unref'd 1ms timer races the
-        // loop's exit check. Observed under vitest: exit 0 + RESULT about 15% of
-        // runs, exit 13 + no RESULT about 85%. Both outcomes are the same
+        // loop's exit check. Observed under vitest: a minority of runs exit 0 +
+        // RESULT, most exit 13 + no RESULT. Both outcomes are the same
         // unref'd-sleep bug; the child never hangs.
         expect(outcome.signal).toBeNull();
         if (outcome.status === 0) {
