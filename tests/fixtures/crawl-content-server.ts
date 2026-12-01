@@ -10,6 +10,7 @@
  */
 
 import { createServer, type Server, type RequestListener, type ServerResponse } from "node:http";
+import type { Socket } from "node:net";
 import { gzipSync, deflateSync, brotliCompressSync, zstdCompressSync } from "node:zlib";
 
 /** One request as the server observed it. */
@@ -27,6 +28,12 @@ export interface CrawlContentServer {
     readonly port: number;
     /** Requests observed so far, in arrival order. */
     readonly requests: readonly ObservedRequest[];
+    /**
+     * Requests that arrived on a socket while another response on that same
+     * socket was still in flight. Zero means every request was written only
+     * after the previous response finished (no HTTP/1.1 connection sharing).
+     */
+    readonly overlap: number;
     /** Drop the observed-request log (between phases of one test). */
     clearRequests(): void;
     close(): Promise<void>;
@@ -144,6 +151,8 @@ function observedPairs(req: { rawHeaders: readonly string[] }): Array<[string, s
 export async function startCrawlContentServer(): Promise<CrawlContentServer> {
     const requests: ObservedRequest[] = [];
     const timers = new Set<ReturnType<typeof setInterval>>();
+    const inFlightBySocket = new Map<Socket, number>();
+    let totalOverlap = 0;
 
     const handler: RequestListener = (req, res) => {
         const url = req.url ?? "/";
@@ -154,6 +163,28 @@ export async function startCrawlContentServer(): Promise<CrawlContentServer> {
             url,
             rawHeaders: observedPairs(req),
         });
+
+        // A request that arrives while this socket still has an unfinished
+        // response was written by a client that did not wait for that response.
+        const socket = req.socket;
+        const inFlight = inFlightBySocket.get(socket) ?? 0;
+        if (inFlight > 0) {
+            totalOverlap += 1;
+        }
+        inFlightBySocket.set(socket, inFlight + 1);
+        let responseSettled = false;
+        const settleResponse = (): void => {
+            if (responseSettled) {
+                return;
+            }
+            responseSettled = true;
+            const current = inFlightBySocket.get(socket);
+            if (current !== undefined) {
+                inFlightBySocket.set(socket, current - 1);
+            }
+        };
+        res.on("finish", settleResponse);
+        res.on("close", settleResponse);
 
         if (parsed.pathname === "/encode") {
             handleEncode(req, res, params);
@@ -203,6 +234,9 @@ export async function startCrawlContentServer(): Promise<CrawlContentServer> {
         baseUrl: `http://127.0.0.1:${port}`,
         port,
         requests,
+        get overlap(): number {
+            return totalOverlap;
+        },
         clearRequests(): void {
             requests.length = 0;
         },

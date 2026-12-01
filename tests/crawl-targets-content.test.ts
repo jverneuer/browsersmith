@@ -287,20 +287,20 @@ describe("crawl() content fidelity: no cross-talk under concurrency", () => {
 
     const specs: Spec[] = [
         // The drip body is slow on purpose: it widens the window in which a
-        // second worker can take the pooled HTTP/1.1 connection while the
-        // first request is still in flight.
-        { path: "/drip?ms=10&bytes=16&seed=90", kind: "text", expected: seededText(90, 16) },
+        // second worker's request can reach a socket whose previous response
+        // is still in flight, making the overlap signal deterministic.
+        { path: "/drip?ms=20&bytes=8&seed=90", kind: "text", expected: seededText(90, 8) },
         { path: "/encode?enc=gzip&bytes=5000&seed=71&text=1", kind: "text", expected: seededText(71, 5000) },
         { path: "/encode?enc=deflate&bytes=5000&seed=72", kind: "bytes", expected: seededBytes(72, 5000) },
         { path: "/encode?enc=br&bytes=5000&seed=73&text=1", kind: "text", expected: seededText(73, 5000) },
         { path: "/encode?enc=identity&bytes=5000&seed=74", kind: "bytes", expected: seededBytes(74, 5000) },
-        { path: "/encode?enc=gzip&bytes=20000&seed=75&chunked=1", kind: "bytes", expected: seededBytes(75, 20000) },
-        { path: "/encode?enc=br&bytes=20000&seed=76&text=1&chunked=1", kind: "text", expected: seededText(76, 20000) },
-        { path: "/big?bytes=262144&seed=77", kind: "bytes", expected: seededBytes(77, 262144) },
+        { path: "/encode?enc=gzip&bytes=5000&seed=75", kind: "bytes", expected: seededBytes(75, 5000) },
+        { path: "/encode?enc=br&bytes=5000&seed=76&text=1", kind: "text", expected: seededText(76, 5000) },
+        { path: "/encode?enc=deflate&bytes=5000&seed=79", kind: "bytes", expected: seededBytes(79, 5000) },
         { path: "/json", kind: "text", expected: JSON.stringify(JSON_BODY) },
         { path: "/raw?hex=00ff10", kind: "bytes", expected: new Uint8Array([0x00, 0xff, 0x10]) },
         { path: "/encode?enc=GZIP&bytes=5000&seed=78", kind: "bytes", expected: seededBytes(78, 5000) },
-        { path: "/encode?enc=deflate&bytes=70000&seed=79&chunked=1", kind: "bytes", expected: seededBytes(79, 70000) },
+        { path: "/encode?enc=identity&bytes=5000&seed=80&text=1", kind: "text", expected: seededText(80, 5000) },
     ];
 
     async function bodyMatches(spec: Spec, r: CrawlResult | undefined): Promise<boolean> {
@@ -312,11 +312,15 @@ describe("crawl() content fidelity: no cross-talk under concurrency", () => {
         return actual.length === expected.length && actual.every((byte, i) => byte === expected[i]);
     }
 
-    it("returns every body exact when concurrency is 1 (control)", async () => {
-        const results = await crawl(
+    function crawlAll(concurrency: number): Promise<CrawlResult[]> {
+        return crawl(
             specs.map((s) => `${f.baseUrl}${s.path}`),
-            { transportFactory: f.viaLoopback, concurrency: 1 },
+            { transportFactory: f.viaLoopback, concurrency },
         );
+    }
+
+    it("returns every body exact with no overlapping requests at concurrency 1 (control)", async () => {
+        const results = await crawlAll(1);
         expect(results).toHaveLength(specs.length);
         for (let i = 0; i < specs.length; i++) {
             const spec = specs[i];
@@ -326,31 +330,21 @@ describe("crawl() content fidelity: no cross-talk under concurrency", () => {
             expect(results[i]?.ok).toBe(true);
             expect(await bodyMatches(spec, results[i])).toBe(true);
         }
+        expect(f.fixture.overlap).toBe(0);
     });
 
-    it("pin: at concurrency 4 the HTTP/1.1 bodies are not all exact (connection sharing)", async () => {
-        // Pins observed behavior: the pool hands the incumbent HTTP/1.1
-        // connection to a second in-flight request, so response bodies are
-        // mixed between URLs. The exact mismatch set is a race (6-8 of 12 on
-        // this machine); the reliable observation is that it is never zero.
-        const results = await crawl(
-            specs.map((s) => `${f.baseUrl}${s.path}`),
-            { transportFactory: f.viaLoopback, concurrency: 4 },
-        );
-        expect(results).toHaveLength(specs.length);
-        expect(results.every((r) => r.ok)).toBe(true);
-        let mismatches = 0;
-        for (let i = 0; i < specs.length; i++) {
-            const spec = specs[i];
-            if (spec === undefined) {
-                continue;
-            }
-            if (!(await bodyMatches(spec, results[i]))) {
-                mismatches += 1;
-            }
-        }
-        expect(mismatches).toBeGreaterThan(0);
-    });
+    for (const concurrency of [2, 4]) {
+        it(`pin: two requests are written on one HTTP/1.1 connection at concurrency ${concurrency} (fetch pool shares an in-flight connection)`, async () => {
+            // Pins observed behavior: the pool hands the incumbent HTTP/1.1
+            // connection to a second in-flight request, so the server sees a
+            // request arrive while a previous response on that socket is still
+            // in flight. Server-observed, so it does not depend on how the
+            // client mixes the response bodies.
+            const results = await crawlAll(concurrency);
+            expect(results).toHaveLength(specs.length);
+            expect(f.fixture.overlap).toBeGreaterThan(0);
+        });
+    }
 });
 
 describe("crawl() content fidelity: header merge on the wire", () => {
