@@ -1,6 +1,6 @@
 {
     "name": "browsersmith",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "private": false,
     "description": "Browsersmith — browser-profile-driven TLS + HTTP fingerprints behind a single fetch(), composing the browsercore networking stack.",
     "license": "MIT",

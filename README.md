@@ -58,6 +58,16 @@ const ff = createClient({ profile: "firefox-128" });
 const plain = createClient({ profile: "none" });
 ```
 
+## Crawling a URL list
+
+`crawl(urls, options?)` walks a list of URLs through one pooled client and
+resolves with a `CrawlResult` per URL, in input order. A failed fetch becomes
+`{ ok: false, error }` and does not abort the batch. Its `delayMs` politeness
+pause runs after every URL, including the last; the pause waits on a ref'd
+timer, so a pending crawl keeps the process alive until it settles and awaiting
+`crawl()` always yields its results. Full guide:
+[docs/scraping.md](docs/scraping.md).
+
 
 ## Use with Crawlee
 

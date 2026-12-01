@@ -53,7 +53,11 @@ export interface CrawlOptions {
     readonly cookieJar?: CookieJar;
     /** Per-request fetch options merged into every call (headers, etc.). */
     readonly fetchOptions?: FetchOptions;
-    /** Delay between requests in ms (anti-rate-limit courtesy). Default 0. */
+    /**
+     * Politeness delay after every URL in ms, including the last. Default 0.
+     * The wait uses a ref'd timer, so a pending crawl keeps the process alive
+     * until it settles.
+     */
     readonly delayMs?: number;
     /** Max concurrent in-flight requests per host. Default 1 (serial). */
     readonly concurrency?: number;
@@ -126,6 +130,22 @@ export interface CrawlResult {
 
 /** Default per-host concurrency — serial by default to be polite. */
 const DEFAULT_CONCURRENCY = 1;
+
+/**
+ * Politeness delay that keeps the event loop alive while a crawl is pending.
+ *
+ * `Time.sleep` is unref'd on purpose — a runtime's idle wait must not pin the
+ * process — but crawl() cannot use it here: when the last fetch of a worker
+ * fails without leaving a pooled connection behind, the delay was the only
+ * pending work, so the loop drained and Node exited 13 before crawl() settled
+ * (#100). `setTimeout` is ref'd, so this delay holds the loop until it fires,
+ * and each worker awaits its own timer so none outlives the crawl.
+ */
+function politenessDelay(ms: number): Promise<void> {
+    return new Promise((resolve) => {
+        stack.time.setTimeout(ms, resolve);
+    });
+}
 
 /**
  * Default QUIC connection-id length (bytes) we generate for the HTTP/3 path.
@@ -248,6 +268,10 @@ async function fetchHttp3(
  * fetch (timeout, network error) does not abort the crawl — it is recorded as
  * `{ ok: false, error }` and the next URL proceeds.
  *
+ * The politeness delay waits on a ref'd timer, so a pending crawl keeps the
+ * process alive until it settles: awaiting crawl() always yields the results,
+ * even when its last fetch failed (#100).
+ *
  * @example
  * ```ts
  * const results = await crawl([
@@ -338,7 +362,7 @@ export async function crawl(
                 }
             }
             // oxlint-disable-next-line no-await-in-loop — sequential delay between batches is intentional for politeness
-            await stack.time.sleep(delayMs);
+            await politenessDelay(delayMs);
         }
     }
     const workers: Promise<void>[] = [];

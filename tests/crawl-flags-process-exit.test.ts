@@ -1,15 +1,17 @@
 /**
- * Pin for a reproduced process-exit bug in `crawl()`.
+ * Regression tests for jverneuer/browsersmith#100.
  *
- * `crawl()` awaits `stack.time.sleep(delayMs)` after every URL. Node's
- * `nodeTime.sleep` unrefs that timer, so when the last fetch of a worker fails
- * without leaving a pooled connection behind, the unref'd sleep is the only
- * pending work: the event loop drains and Node exits 13 before the crawl
- * settles. These tests leave the process to drain on its own — a child
- * process, not an in-process crawl — because the test runner's own ref'd
- * handles would keep the loop alive and mask the drain.
+ * `crawl()` awaited `stack.time.sleep(delayMs)` after every URL, and
+ * `nodeTime.sleep` unrefs that timer. When the last fetch of a worker failed
+ * without leaving a pooled connection behind, the unref'd sleep was the only
+ * pending work: the event loop drained and Node exited 13 ("unsettled
+ * top-level await") before the crawl settled, so the caller never received the
+ * results. `crawl()` now waits out the same delay on the platform's ref'd
+ * `setTimeout`, which holds the loop open until the crawl settles.
  *
- * The tests pin today's behavior; they do not require a fix.
+ * These tests leave the process to drain on its own — a child process, not an
+ * in-process crawl — because the test runner's own ref'd handles would keep
+ * the loop alive and mask a drain.
  */
 
 import { describe, it, expect, afterEach } from "vitest";
@@ -134,9 +136,16 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 /** Extract and validate the single `RESULT <json>` line the child prints. */
 function parseResultLine(stdout: string): ParsedResult[] {
-    const line = stdout.split("\n").find((candidate) => candidate.startsWith("RESULT "));
-    if (line === undefined) {
-        throw new Error(`child printed no RESULT line; stdout=${JSON.stringify(stdout)}`);
+    let line: string | undefined;
+    let count = 0;
+    for (const candidate of stdout.split("\n")) {
+        if (candidate.startsWith("RESULT ")) {
+            line = candidate;
+            count += 1;
+        }
+    }
+    if (count !== 1 || line === undefined) {
+        throw new Error(`expected exactly one RESULT line, found ${count}; stdout=${JSON.stringify(stdout)}`);
     }
     const parsed: unknown = JSON.parse(line.slice("RESULT ".length));
     if (!Array.isArray(parsed)) {
@@ -159,39 +168,35 @@ function parseResultLine(stdout: string): ParsedResult[] {
 }
 
 describe("crawl() — process exit vs natural exit", () => {
-    it("pins today's behavior: a failed fetch plus delayMs 300 exits the process 13 with no RESULT", async () => {
+    it("a failed fetch plus delayMs 300 resolves with the recorded error instead of exiting 13 (#100)", async () => {
         const port = await closedLoopbackPort();
         const outcome = await runChild(`http://127.0.0.1:${port}/`, 300);
-        // Pin, do not fix: crawl()'s worker loop awaits stack.time.sleep(delayMs)
-        // after every URL, and nodeTime.sleep unrefs the timer behind that awaited
-        // promise. The refused dial leaves no pooled connection behind, so that
-        // unref'd timer is the only pending work: the loop drains and Node exits 13
-        // before the sleep can resolve, so crawl() never settles and the child
-        // never prints RESULT. Report:
-        // /Users/matte/.zcode/handoff/2026-12-01/live/unsettled/report.md
+        // Regression guard for jverneuer/browsersmith#100: the politeness delay
+        // used nodeTime.sleep, whose unref'd timer let a bare event loop drain
+        // while crawl() was still pending, so Node exited 13 and the caller never
+        // got the results. The ref'd timer holds the loop until the crawl
+        // settles, so the child prints its RESULT line and exits 0.
         expect(outcome.signal).toBeNull();
-        expect(outcome.status).toBe(13);
-        expect(outcome.stdout).not.toContain("RESULT");
+        expect(outcome.status).toBe(0);
+        const results = parseResultLine(outcome.stdout);
+        expect(results).toHaveLength(1);
+        expect(results[0]?.ok).toBe(false);
+        expect(results[0]?.error).toContain("ECONNREFUSED");
     });
 
-    it("control 1: the same closed port with delayMs 0 never hangs — it resolves or drains as observed", async () => {
+    it("control 1: the same closed port with delayMs 0 resolves deterministically", async () => {
         const port = await closedLoopbackPort();
         const outcome = await runChild(`http://127.0.0.1:${port}/`, 0);
-        // Pin, do not fix: the brief expected delay 0 to resolve ("the sleep is
-        // due at once"), but in a bare child the unref'd 1ms timer races the
-        // loop's exit check. Observed under vitest: a minority of runs exit 0 +
-        // RESULT, most exit 13 + no RESULT. Both outcomes are the same
-        // unref'd-sleep bug; the child never hangs.
+        // The default delayMs 0 raced the loop's exit check the same way (#100):
+        // the unref'd 1ms timer was the last pending work, and whether it fired
+        // before the drain was a coin flip. The ref'd timer removes the race, so
+        // this case now has one outcome instead of two.
         expect(outcome.signal).toBeNull();
-        if (outcome.status === 0) {
-            const results = parseResultLine(outcome.stdout);
-            expect(results).toHaveLength(1);
-            expect(results[0]?.ok).toBe(false);
-            expect(results[0]?.error).toContain("ECONNREFUSED");
-            return;
-        }
-        expect(outcome.status).toBe(13);
-        expect(outcome.stdout).not.toContain("RESULT");
+        expect(outcome.status).toBe(0);
+        const results = parseResultLine(outcome.stdout);
+        expect(results).toHaveLength(1);
+        expect(results[0]?.ok).toBe(false);
+        expect(results[0]?.error).toContain("ECONNREFUSED");
     });
 
     it("control: a successful fetch's pooled connection keeps the loop alive through delayMs 300", async () => {
