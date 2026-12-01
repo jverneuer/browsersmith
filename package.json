@@ -1,6 +1,6 @@
 {
     "name": "browsersmith",
-    "version": "0.1.4",
+    "version": "0.1.5",
     "private": false,
     "description": "Browsersmith — browser-profile-driven TLS + HTTP fingerprints behind a single fetch(), composing the browsercore networking stack.",
     "license": "MIT",
@@ -60,11 +60,11 @@
         "docs": "typedoc"
     },
     "dependencies": {
-        "@browsercore/compression": "^0.2.3",
+        "@browsercore/compression": "^0.2.4",
         "@browsercore/contracts": "^0.2.11",
         "@browsercore/cookies": "^0.2.4",
         "@browsercore/crypto": "^0.2.9",
-        "@browsercore/fetch": "^0.5.0",
+        "@browsercore/fetch": "^0.5.1",
         "@browsercore/http1": "0.2.12",
         "@browsercore/http2": "^0.3.0",
         "@browsercore/http3": "^0.1.9",
@@ -85,11 +85,11 @@
         "vitest": "^4.1.10"
     },
     "overrides": {
-        "@browsercore/compression": "^0.2.3",
+        "@browsercore/compression": "^0.2.4",
         "@browsercore/contracts": "^0.2.11",
         "@browsercore/cookies": "^0.2.4",
         "@browsercore/crypto": "^0.2.9",
-        "@browsercore/fetch": "^0.5.0",
+        "@browsercore/fetch": "^0.5.1",
         "@browsercore/http1": "0.2.12",
         "@browsercore/http2": "^0.3.0",
         "@browsercore/profiles": "^0.2.8",
