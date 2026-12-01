@@ -3,8 +3,8 @@
  *
  * A plain Node http.Server that simulates what a real bot detector checks:
  *   - User-Agent must be a current Chrome/Firefox.
- *   - Header order must match a real browser (accept before accept-language
- *     before accept-encoding — the WAF-style ordering rule).
+ *   - Header order must match a real browser (accept before accept-encoding
+ *     before accept-language — the WAF-style ordering rule).
  *   - Required browser headers present (accept, accept-language, accept-encoding).
  *   - A challenge/turnstile-style interstitial page that the client must clear
  *     by replaying the challenge token on a second request.
@@ -33,16 +33,15 @@ export const ACCEPTED_USER_AGENTS = [
 
 /**
  * The relative header order a real Chrome client emits (the subset the fixture
- * checks). `host` is intentionally omitted: browsers send it early, but the
- * fetch client appends it last (it's a forced header). A bot detector keys on
- * the relative order of the *browser* headers (user-agent → accept →
- * accept-language → accept-encoding), not on host placement.
+ * checks): user-agent → accept → sec-fetch-* → accept-encoding →
+ * accept-language. `host` and `connection` are omitted because a bot detector
+ * keys on the relative order of the browser headers, not on their placement.
  */
 export const EXPECTED_HEADER_ORDER = [
     "user-agent",
     "accept",
-    "accept-language",
     "accept-encoding",
+    "accept-language",
 ] as const;
 
 /** A recorded signal — what the fixture observed about one request. */

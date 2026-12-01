@@ -45,7 +45,9 @@ describe("e2e: crawler-detection defeat", () => {
         await fetchPath(h, "/", withBrowserHeaders());
         const last = h.state.log.last();
         expect(last?.headerOrderAccepted).toBe(true);
-        // The canonical browser headers appear in the expected relative order.
+        // Chrome's real order: user-agent → accept → accept-encoding →
+        // accept-language (the sec-fetch-* family sits between accept and
+        // accept-encoding on the wire).
         const names = last?.headerOrder.map((n) => n.toLowerCase()) ?? [];
         const uaIdx = names.indexOf("user-agent");
         const acceptIdx = names.indexOf("accept");
@@ -53,8 +55,8 @@ describe("e2e: crawler-detection defeat", () => {
         const encIdx = names.indexOf("accept-encoding");
         expect(uaIdx).toBeGreaterThanOrEqual(0);
         expect(acceptIdx).toBeGreaterThan(uaIdx);
-        expect(langIdx).toBeGreaterThan(acceptIdx);
-        expect(encIdx).toBeGreaterThan(langIdx);
+        expect(encIdx).toBeGreaterThan(acceptIdx);
+        expect(langIdx).toBeGreaterThan(encIdx);
     });
 
     it("rejects a non-browser User-Agent with 403", async () => {
