@@ -383,7 +383,7 @@ describe("crawl() cookie flow: concurrency safety", () => {
         expect(names).toEqual(["c0", "c1", "c2", "c3", "c4", "c5", "c6", "c7"]);
     });
 
-    it("pins observed behavior: the ninth URL is built before the eight Set-Cookie responses land", async () => {
+    it("pins observed behavior: the concurrent /whoami carries a non-empty subset of the eight cookies", async () => {
         const setUrls = Array.from({ length: 8 }, (_, i) => setUrl(a, [`c${i}=${i}`]));
         const results = await crawl([...setUrls, whoamiUrl(a)], {
             transportFactory: loopbackTransportFactory(a.port),
@@ -393,10 +393,10 @@ describe("crawl() cookie flow: concurrency safety", () => {
         const expected = Array.from({ length: 8 }, (_, i) => `c${i}=${i}`);
         const pairs = observedCookie(a, "/whoami")?.split("; ") ?? [];
         // crawl() hands the ninth URL to the first worker that frees, so the
-        // /whoami header is built while the other /set responses are still in
-        // flight. At least the worker's own cookie is present, but the view is
-        // partial and its size varies run to run (observed 1–3 of 8) — it is
-        // never a reliable "all eight" read.
+        // /whoami header may be built before the other /set responses land.
+        // Asserted here is only that the header is non-empty and every pair is
+        // one of the eight. Which subset arrives is a race — observed 1-8 of 8
+        // on this machine — so the exact set is deliberately not pinned.
         expect(pairs.length).toBeGreaterThan(0);
         for (const pair of pairs) {
             expect(expected).toContain(pair);
