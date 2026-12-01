@@ -15,7 +15,7 @@
  * normalized outcomes instead of the values that produced them.
  */
 
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import type { Transport } from "@browsercore/transport";
 import { crawl, type CrawlResult } from "../src/crawl.js";
 import { loopbackTransportFactory } from "./fixtures/fake-transport.js";
@@ -77,6 +77,19 @@ function gapsByConnection(arrivals: readonly Arrival[]): ConnectionGaps[] {
         out.push({ connectionId, gaps: consecutiveGaps(list) });
     }
     return out;
+}
+
+/**
+ * True when a recorded `process.emitWarning` call carries a Timeout warning.
+ *
+ * Node clamps an out-of-range timer duration and warns instead of throwing, so
+ * the absence of this warning is what distinguishes a normalized delay from a
+ * clamped one: the timing assertions alone pass under both.
+ */
+function carriesTimeoutWarning(calls: readonly unknown[][]): boolean {
+    return calls.some((call) =>
+        call.some((argument) => typeof argument === "string" && argument.includes("Timeout")),
+    );
 }
 
 /** Poll until `condition` holds or `limitMs` elapses (real time is the behavior). */
@@ -270,21 +283,35 @@ describe("delayMs", () => {
 
     it("delayMs -100 behaves as 0 and fetches every URL (#101)", async () => {
         // A negative delay normalizes to 0 instead of reaching setTimeout,
-        // which clamped it to 1ms and warned.
-        const urls = Array.from({ length: 3 }, (_, i) => waitUrl(5, i));
-        const results = await crawl(urls, { transportFactory: viaLoopback, delayMs: -100, concurrency: 1 });
-        expect(handle.arrivals()).toHaveLength(3);
-        expect(results.every((r) => r.ok)).toBe(true);
+        // which clamped it to 1ms and warned. The timing assertions alone pass
+        // under both, so the warning spy is what pins the normalization.
+        const emitWarning = vi.spyOn(process, "emitWarning").mockImplementation(() => {});
+        try {
+            const urls = Array.from({ length: 3 }, (_, i) => waitUrl(5, i));
+            const results = await crawl(urls, { transportFactory: viaLoopback, delayMs: -100, concurrency: 1 });
+            expect(handle.arrivals()).toHaveLength(3);
+            expect(results.every((r) => r.ok)).toBe(true);
+            expect(carriesTimeoutWarning(emitWarning.mock.calls)).toBe(false);
+        } finally {
+            emitWarning.mockRestore();
+        }
     });
 
     it("delayMs NaN behaves as 0 (#101)", async () => {
         // A non-finite delay normalizes to 0 instead of reaching setTimeout,
-        // which clamped NaN to 1ms; the gaps stay well under this 40ms ceiling.
-        const urls = Array.from({ length: 3 }, (_, i) => waitUrl(5, i));
-        const results = await crawl(urls, { transportFactory: viaLoopback, delayMs: Number.NaN, concurrency: 1 });
-        expect(results.every((r) => r.ok)).toBe(true);
-        for (const gap of consecutiveGaps(handle.arrivals())) {
-            expect(gap).toBeLessThan(40);
+        // which clamped NaN to 1ms and warned. The timing assertions alone pass
+        // under both, so the warning spy is what pins the normalization.
+        const emitWarning = vi.spyOn(process, "emitWarning").mockImplementation(() => {});
+        try {
+            const urls = Array.from({ length: 3 }, (_, i) => waitUrl(5, i));
+            const results = await crawl(urls, { transportFactory: viaLoopback, delayMs: Number.NaN, concurrency: 1 });
+            expect(results.every((r) => r.ok)).toBe(true);
+            for (const gap of consecutiveGaps(handle.arrivals())) {
+                expect(gap).toBeLessThan(40);
+            }
+            expect(carriesTimeoutWarning(emitWarning.mock.calls)).toBe(false);
+        } finally {
+            emitWarning.mockRestore();
         }
     });
 
