@@ -151,17 +151,6 @@ function requestAt(index: number): RecordedRequest {
     return request;
 }
 
-/** A loopback transport factory that waits before connecting — see the timeout describe. */
-function delayedLoopback(port: number, delayMs: number): NonNullable<FetchClientOptions["transportFactory"]> {
-    const factory = loopbackTransportFactory(port);
-    return async (host, p) => {
-        await new Promise((resolve) => {
-            setTimeout(resolve, delayMs);
-        });
-        return factory(host, p);
-    };
-}
-
 let ps: PlumbingServer;
 
 beforeEach(async () => {
@@ -181,7 +170,7 @@ afterEach(async () => {
 
 describe("crawl() → createClient call shape", () => {
     it("no options: exactly cookieJar, platform, profile; chrome-140; the wiring platform; a jar", async () => {
-        await crawl(["https://example.com/"]);
+        await crawl(["http://plumbing.test/"]);
         expect(mocks.stackCreateClient).toHaveBeenCalledTimes(1);
         const init = firstCaptured();
         expect(Object.keys(init).sort()).toEqual(["cookieJar", "platform", "profile"]);
@@ -194,14 +183,14 @@ describe("crawl() → createClient call shape", () => {
     });
 
     it("profile \"none\": no profile key reaches createClient", async () => {
-        await crawl(["https://example.com/"], { profile: "none" });
+        await crawl(["http://plumbing.test/"], { profile: "none" });
         const init = firstCaptured();
         expect("profile" in init).toBe(false);
         expect(Object.keys(init).sort()).toEqual(["cookieJar", "platform"]);
     });
 
     it("profile \"firefox-128\": that value reaches createClient", async () => {
-        await crawl(["https://example.com/"], { profile: "firefox-128" });
+        await crawl(["http://plumbing.test/"], { profile: "firefox-128" });
         expect(firstCaptured().profile).toBe("firefox-128");
     });
 });
@@ -209,7 +198,7 @@ describe("crawl() → createClient call shape", () => {
 describe("crawl() → cookieJar plumbing", () => {
     it("a provided jar reaches createClient by identity", async () => {
         const jar = createCookieJar();
-        await crawl(["https://example.com/"], { cookieJar: jar });
+        await crawl(["http://plumbing.test/"], { cookieJar: jar });
         expect(firstCaptured().cookieJar).toBe(jar);
     });
 
@@ -243,14 +232,14 @@ describe("crawl() → transportFactory and tls identity", () => {
     it("transportFactory and tls reach createClient by identity", async () => {
         const factory = loopbackTransportFactory(1);
         const policy = { certificateVerification: "chrome" } as const;
-        await crawl(["https://example.com/"], { transportFactory: factory, tls: policy });
+        await crawl(["http://plumbing.test/"], { transportFactory: factory, tls: policy });
         const init = firstCaptured();
         expect(init.transportFactory).toBe(factory);
         expect(init.tls).toBe(policy);
     });
 
     it("with neither option, neither key exists", async () => {
-        await crawl(["https://example.com/"]);
+        await crawl(["http://plumbing.test/"]);
         const init = firstCaptured();
         expect("transportFactory" in init).toBe(false);
         expect("tls" in init).toBe(false);
@@ -270,7 +259,7 @@ describe("crawl() → http3 left undefined", () => {
 
 describe("crawl() → client.fetch call shape", () => {
     it("no fetchOptions and no timeoutMs: every call is fetch(url, {})", async () => {
-        const urls = ["https://example.com/a", "https://example.com/b"];
+        const urls = ["http://plumbing.test/a", "http://plumbing.test/b"];
         await crawl(urls);
         expect(fetchCalls).toHaveLength(2);
         expect(fetchCalls.map((c) => c.input)).toEqual(urls);
@@ -281,19 +270,19 @@ describe("crawl() → client.fetch call shape", () => {
 
     it("fetchOptions.headers reaches fetch as that exact object", async () => {
         const headers = { a: "1" };
-        await crawl(["https://example.com/"], { fetchOptions: { headers } });
+        await crawl(["http://plumbing.test/"], { fetchOptions: { headers } });
         const merged = firstCall().options;
         expect(merged).toEqual({ headers: { a: "1" } });
         expect(merged?.headers).toBe(headers);
     });
 
     it("crawl timeoutMs reaches fetch as { timeoutMs: 111 }", async () => {
-        await crawl(["https://example.com/"], { timeoutMs: 111 });
+        await crawl(["http://plumbing.test/"], { timeoutMs: 111 });
         expect(firstCall().options).toEqual({ timeoutMs: 111 });
     });
 
     it("crawl timeoutMs wins over fetchOptions.timeoutMs (pin: the crawl-level value reaches fetch)", async () => {
-        await crawl(["https://example.com/"], { timeoutMs: 111, fetchOptions: { timeoutMs: 222 } });
+        await crawl(["http://plumbing.test/"], { timeoutMs: 111, fetchOptions: { timeoutMs: 222 } });
         expect(firstCall().options?.timeoutMs).toBe(111);
     });
 
@@ -301,7 +290,7 @@ describe("crawl() → client.fetch call shape", () => {
         const headers = { "x-all": "1" };
         const body = new Uint8Array([1, 2, 3]);
         const jar = createCookieJar();
-        const proxy = parseProxyUrl("http://proxy.example.com:8080");
+        const proxy = parseProxyUrl("http://proxy.test:8080");
         const signal = new AbortController().signal;
         const fetchOptions: FetchOptions = {
             method: "POST",
@@ -316,7 +305,7 @@ describe("crawl() → client.fetch call shape", () => {
             retryOnStaleConnection: false,
             signal,
         };
-        await crawl(["https://example.com/"], { fetchOptions });
+        await crawl(["http://plumbing.test/"], { fetchOptions });
         const merged = firstCall().options;
         expect(merged).toEqual(fetchOptions);
         expect(merged?.headers).toBe(headers);
@@ -561,8 +550,10 @@ describe("crawl() → duplicate URLs", () => {
 describe("crawl() → timeoutMs edge values", () => {
     // Node clamps every one of these to a <=1ms timer, so against a fast
     // /land the timeout races the loopback response (observed: both outcomes
-    // across runs). The behavior pin below delays the dial so the timeout
-    // deterministically fires first; the plumbing pin uses the fake client.
+    // across runs). The behavior pin holds the fixture's response 50ms so the
+    // timeout deterministically fires first; the plumbing pin uses the fake
+    // client. The 60ms drain waits past the hold so the handler finishes before
+    // the server closes — nothing is left pending.
     const EDGES: readonly { label: string; value: number }[] = [
         { label: "0", value: 0 },
         { label: "-1", value: -1 },
@@ -573,17 +564,25 @@ describe("crawl() → timeoutMs edge values", () => {
 
     for (const edge of EDGES) {
         it(`timeoutMs ${edge.label}: reaches client.fetch verbatim and the request times out`, async () => {
-            await crawl(["https://example.com/"], { timeoutMs: edge.value });
+            await crawl(["http://plumbing.test/"], { timeoutMs: edge.value });
             expect(Object.is(firstCall().options?.timeoutMs, edge.value)).toBe(true);
 
-            useRealClient();
-            const r = firstResult(await crawl([`${ps.baseUrl}/land`], {
-                transportFactory: delayedLoopback(ps.port, 50),
-                timeoutMs: edge.value,
-            }));
-            expect(r.ok).toBe(false);
-            expect(typeof r.error).toBe("string");
-            expect(r.error?.length).toBeGreaterThan(0);
+            const slow = await startPlumbingServer({ firstResponseDelayMs: 50 });
+            try {
+                useRealClient();
+                const r = firstResult(await crawl([`${slow.baseUrl}/land`], {
+                    transportFactory: loopbackTransportFactory(slow.port),
+                    timeoutMs: edge.value,
+                }));
+                expect(r.ok).toBe(false);
+                expect(typeof r.error).toBe("string");
+                expect(r.error?.length).toBeGreaterThan(0);
+            } finally {
+                await new Promise((resolve) => {
+                    setTimeout(resolve, 60);
+                });
+                await stopPlumbingServer(slow.server);
+            }
         });
     }
 });
