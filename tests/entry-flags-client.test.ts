@@ -290,9 +290,9 @@ describe("createClient(): injected clock", () => {
         try {
             // Bounded so a regression that never fires the timeout fails the
             // test instead of hanging it. `settled` records whether the request
-            // has already completed: it must still be PENDING before the advance,
-            // which is what proves the injected clock (not a real timer) is the
-            // one that fires the timeout.
+            // has already completed; it must still be pending before the advance.
+            // A real timer could also satisfy that, so the clock-armed assertion
+            // below is the one that actually pins the injected clock.
             let settled = false;
             const pending = bounded(client.fetch(`${server.url}/`), "fake-clock timeout fetch");
             void pending.then(
@@ -305,6 +305,10 @@ describe("createClient(): injected clock", () => {
             );
             await waitFor(() => server.requests.length > 0, "request arrival");
             expect(settled).toBe(false);
+            // The injected clock armed the 1000 ms attempt timer. If createClient
+            // drops the clock threading, the client falls back to the real clock,
+            // `arms` stays empty, and advancing the fake clock never fires.
+            expect(clock.arms).toContain(1_000);
             clock.advance(1_001);
             const rejection = await rejectionOf(pending);
             expect(rejection).toBeInstanceOf(FetchTimeoutError);
