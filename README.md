@@ -74,8 +74,15 @@ settles and awaiting `crawl()` always yields its results.
 | `timeoutMs` | stack default (30 s) | Per-URL request timeout in ms. Normalized silently: negative or non-finite values become 0 (fail fast); omitted leaves the stack's own default. |
 
 The numeric options normalize rather than throw, so one bad value read from an
-environment variable cannot crash or stall a run. Full guide:
-[docs/scraping.md](docs/scraping.md).
+environment variable cannot crash or stall a run.
+
+`crawl()` shares one cookie jar across its requests and leaves a caller-provided
+jar populated when it returns: closing the crawl's client drains the connection
+pool without clearing the jar, so a later `crawl()` with the same jar replays
+the session and `serializeJar()` captures it. With `concurrency` above 1, each
+in-flight request owns its connection to the origin (HTTP/1.1 connections are
+exclusive while busy), so every response is paired with its own request. Full
+guide: [docs/scraping.md](docs/scraping.md).
 
 
 ## Use with Crawlee
