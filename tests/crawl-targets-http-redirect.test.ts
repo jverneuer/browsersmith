@@ -175,7 +175,7 @@ describe("crawl() method across redirects", () => {
         }
     });
 
-    it("pins what 301 and 302 do to a POST", async () => {
+    it("301 and 302 rewrite a POST to a bodyless GET at the target (fetch #114 fixed in 0.4.0)", async () => {
         for (const code of [301, 302]) {
             h.handle.logs.length = 0;
             const body = `redirect-body-${code}`;
@@ -185,10 +185,11 @@ describe("crawl() method across redirects", () => {
             }));
             expect(r.ok).toBe(true);
             const hop = loggedRequest(h.handle.logs, "/echo");
-            // Pin: observed today — only 303 converts to GET; 301/302 keep POST
-            // and resend the body.
-            expect(hop.method).toBe("POST");
-            expect(hop.bodyHex).toBe(Buffer.from(body, "utf8").toString("hex"));
+            // Chromium's ComputeMethodForRedirect: 301/302 turn a POST into a
+            // bodyless GET exactly like 303; 307/308 keep the method and body
+            // (pinned by the adjacent tests).
+            expect(hop.method).toBe("GET");
+            expect(hop.bodyHex).toBe("");
         }
     });
 });

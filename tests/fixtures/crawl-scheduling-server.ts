@@ -126,11 +126,10 @@ export async function startSchedulingServer(): Promise<SchedulingServer> {
     };
 
     const server = createServer(handler);
-    // Node's default keep-alive timeout is 5s. A worker whose response was
-    // misread on a shared connection stalls until the server closes that idle
-    // socket, so the default would add ~6s to every concurrency test; 200ms
-    // keeps the pinned retry quick without closing a connection between the
-    // 60ms-spaced requests those tests rely on.
+    // Node's default keep-alive timeout is 5s. A short 200ms bound turns a
+    // stale reused socket into a quick redial instead of a long stall, and it
+    // stays above the 60ms request spacing the delay tests reuse a connection
+    // across.
     server.keepAliveTimeout = 200;
     server.on("connection", (socket: Socket) => {
         connections += 1;

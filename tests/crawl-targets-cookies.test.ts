@@ -10,9 +10,9 @@
  * overrides, concurrency, and the on-wire header shape.
  *
  * Every assertion here pins behavior that is observable today. Where the
- * observed behavior is surprising (a jar cleared by close(), cookies ignoring
- * port boundaries, a race in the concurrent-set case), the test says so in a
- * comment and the campaign report lists it under Findings.
+ * observed behavior is surprising (cookies ignoring port boundaries, a race in
+ * the concurrent-set case), the test says so in a comment and the campaign
+ * report lists it under Findings.
  */
 
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
@@ -138,21 +138,21 @@ describe("crawl() cookie flow: a caller-provided jar", () => {
         expect(observedCookie(a, "/whoami")).toBe("pre=seed; sid=abc");
     });
 
-    it("pins observed behavior: crawl() clears the caller's jar via client.close()", async () => {
+    it("keeps the caller's jar populated after crawl() resolves (fetch #110 fixed in 0.4.0)", async () => {
         const jar = createCookieJar();
         const viaLoopback = loopbackTransportFactory(a.port);
         await crawl([setUrl(a, ["sid=abc"]), whoamiUrl(a)], {
             transportFactory: viaLoopback,
             cookieJar: jar,
         });
-        // PINS observed behavior: crawl() closes its client at the end, and
-        // fetch's close() clears the default jar — including one the caller
-        // supplied. The cookie is on the wire but gone from the jar afterwards.
+        // crawl() closes its client at the end, and close() drains the pool
+        // without mutating the caller's jar (#110). The Set-Cookie rode the
+        // second request on the wire and the jar still holds it afterwards.
         expect(observedCookie(a, "/whoami")).toBe("sid=abc");
-        expect(jarNames(jar)).toEqual([]);
+        expect(jarNames(jar)).toEqual(["sid"]);
     });
 
-    it("pins observed behavior: a second crawl with the same jar sends no cookie", async () => {
+    it("a second crawl with the same jar sends the stored cookie (fetch #110 fixed in 0.4.0)", async () => {
         const jar = createCookieJar();
         const viaLoopback = loopbackTransportFactory(a.port);
         await crawl([setUrl(a, ["sid=abc"]), whoamiUrl(a)], {
@@ -161,10 +161,10 @@ describe("crawl() cookie flow: a caller-provided jar", () => {
         });
         a.clear();
         await crawl([whoamiUrl(a)], { transportFactory: viaLoopback, cookieJar: jar });
-        expect(observedCookie(a, "/whoami")).toBeUndefined();
+        expect(observedCookie(a, "/whoami")).toBe("sid=abc");
     });
 
-    it("pins observed behavior: serializeJar after a crawl captures an empty jar", async () => {
+    it("serializeJar after a crawl captures the session cookie (fetch #110 fixed in 0.4.0)", async () => {
         const jar = createCookieJar();
         const viaLoopback = loopbackTransportFactory(a.port);
         await crawl([setUrl(a, ["sid=abc"]), whoamiUrl(a)], {
@@ -172,9 +172,10 @@ describe("crawl() cookie flow: a caller-provided jar", () => {
             cookieJar: jar,
         });
         const restored = deserializeJar(serializeJar(jar));
+        expect(jarNames(restored)).toEqual(["sid"]);
         a.clear();
         await crawl([whoamiUrl(a)], { transportFactory: viaLoopback, cookieJar: restored });
-        expect(observedCookie(a, "/whoami")).toBeUndefined();
+        expect(observedCookie(a, "/whoami")).toBe("sid=abc");
     });
 });
 
@@ -356,10 +357,11 @@ describe("crawl() cookie flow: per-request jar override", () => {
         expect(results[1]?.ok).toBe(true);
         // Only jarB's cookie is on the wire; jarA's is not.
         expect(observedCookie(a, "/whoami")).toBe("b=2; sess=1");
-        // The new cookie landed in jarB. PINS observed behavior: jarA (the
-        // client default) is empty because close() cleared it.
+        // The new cookie landed in jarB, and jarA kept the value it was seeded
+        // with: closing the crawl's client drains the pool but leaves both
+        // caller jars alone (#110).
         expect(jarNames(jarB).sort()).toEqual(["b", "sess"]);
-        expect(jarNames(jarA)).toEqual([]);
+        expect(jarNames(jarA)).toEqual(["a"]);
     });
 });
 
@@ -370,9 +372,8 @@ describe("crawl() cookie flow: concurrency safety", () => {
         const results = await crawl([...setUrls, whoamiUrl(a)], {
             transportFactory: loopbackTransportFactory(a.port),
             concurrency: 8,
-            // A per-request jar is NOT cleared by client.close() (close clears
-            // the client's own default jar), so it can be inspected after the
-            // crawl to prove every concurrent Set-Cookie value was stored.
+            // Inspecting the per-request jar after the crawl proves every
+            // concurrent Set-Cookie value was stored.
             fetchOptions: { cookieJar: jar },
         });
         expect(results.every((r) => r.ok)).toBe(true);

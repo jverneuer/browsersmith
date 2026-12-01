@@ -8,10 +8,9 @@
  * through the `transportFactory` test seam (no TLS), matching the rest of the
  * suite.
  *
- * Several assertions pin surprising behavior found while writing these tests
- * (the trailing delay, and the fetch pool's shared HTTP/1.1 connection, which
- * makes `ok` status-only and returns wrong bodies under concurrency). Each
- * carries a comment saying so. The numeric edges from #101 are pinned at their
+ * The trailing delay is deliberate and pinned as such; the concurrency guards
+ * pin the pool's exclusivity fix (#109), which keeps `ok` results from carrying
+ * another URL's body. The numeric edges from #101 are pinned at their
  * normalized outcomes instead of the values that produced them.
  */
 
@@ -114,15 +113,10 @@ function pathOf(url: string): string {
  * Count results whose response body is not the one their own URL requested.
  *
  * `crawl()` sets `ok` from the status alone (`status >= 200 && status < 400`), so a
- * result can be `ok` and still carry another URL's body.
- *
- * WHY bodies go wrong: `@browsercore/fetch`'s pool `getConnection()` returns a live
- * connection to any taker with no in-use flag (pool.js:224-227 says so), while
- * `@browsercore/http1`'s `request()` is serial-only (one shared buffer, FIFO
- * waiters, no queue). Concurrent crawl workers therefore read each other's
- * responses. Review evidence: 85,293 wrong bodies in 240,000 results (35.5%) over
- * 2,400 crawls, 51,099 resends, stalls up to 10 s. Real Chrome does not pipeline
- * HTTP/1.1; it opens up to 6 connections per host.
+ * result can be `ok` and still carry another URL's body. The pool keeps an
+ * HTTP/1.1 connection exclusive while a request is in flight (#109); a
+ * regression that let concurrent workers share one socket shows up here as
+ * `ok:true` results whose body belongs to a different URL.
  */
 async function countBodyMismatches(results: readonly CrawlResult[], urls: readonly string[]): Promise<number> {
     let mismatches = 0;
@@ -158,14 +152,14 @@ describe("concurrency: 2", () => {
         expect(results.every((r) => r.ok)).toBe(true);
     });
 
-    it("returns another URL's body for at least one result at 300 URLs (pins observed behavior)", async () => {
-        // Pins observed behavior (see countBodyMismatches): the fetch pool shares one
-        // HTTP/1.1 connection across workers, so ok is status-only and bodies are
-        // wrong. Review: 85,293/240,000 wrong bodies (35.5%) over 2,400 crawls.
+    it("returns every body exact at 300 URLs with concurrency 2 (fetch #109 fixed in 0.4.0)", async () => {
+        // Each worker owns an exclusive HTTP/1.1 connection, so no response is
+        // paired with another URL's request (see countBodyMismatches).
         const urls = Array.from({ length: 300 }, (_, i) => `${handle.baseUrl}/body?i=${i}`);
         const results = await crawl(urls, { transportFactory: viaLoopback, concurrency: 2 });
+        expect(results).toHaveLength(300);
         expect(results.every((r) => r.ok)).toBe(true);
-        expect(await countBodyMismatches(results, urls)).toBeGreaterThan(0);
+        expect(await countBodyMismatches(results, urls)).toBe(0);
     });
 });
 
@@ -178,14 +172,14 @@ describe("concurrency: 4", () => {
         expect(results.every((r) => r.ok)).toBe(true);
     });
 
-    it("returns another URL's body for at least one result at 300 URLs (pins observed behavior)", async () => {
-        // Pins observed behavior (see countBodyMismatches): the fetch pool shares one
-        // HTTP/1.1 connection across workers, so ok is status-only and bodies are
-        // wrong. Review: 115-280 mismatches in 20 of 20 crawls at this size.
+    it("returns every body exact at 300 URLs with concurrency 4 (fetch #109 fixed in 0.4.0)", async () => {
+        // Four concurrent workers get four exclusive HTTP/1.1 connections;
+        // no response is paired with another URL's request.
         const urls = Array.from({ length: 300 }, (_, i) => `${handle.baseUrl}/body?i=${i}`);
         const results = await crawl(urls, { transportFactory: viaLoopback, concurrency: 4 });
+        expect(results).toHaveLength(300);
         expect(results.every((r) => r.ok)).toBe(true);
-        expect(await countBodyMismatches(results, urls)).toBeGreaterThan(0);
+        expect(await countBodyMismatches(results, urls)).toBe(0);
     });
 });
 
@@ -198,14 +192,14 @@ describe("concurrency: 8 over 4 URLs", () => {
         expect(results.every((r) => r.ok)).toBe(true);
     });
 
-    it("returns another URL's body for at least one result at 300 URLs (pins observed behavior)", async () => {
-        // Pins observed behavior (see countBodyMismatches): the fetch pool shares one
-        // HTTP/1.1 connection across workers, so ok is status-only and bodies are
-        // wrong. Measured 267-283 mismatches in 5 of 5 runs at this size.
+    it("returns every body exact at 300 URLs with concurrency 8 (fetch #109 fixed in 0.4.0)", async () => {
+        // Eight concurrent workers get eight exclusive HTTP/1.1 connections;
+        // no response is paired with another URL's request.
         const urls = Array.from({ length: 300 }, (_, i) => `${handle.baseUrl}/body?i=${i}`);
         const results = await crawl(urls, { transportFactory: viaLoopback, concurrency: 8 });
+        expect(results).toHaveLength(300);
         expect(results.every((r) => r.ok)).toBe(true);
-        expect(await countBodyMismatches(results, urls)).toBeGreaterThan(0);
+        expect(await countBodyMismatches(results, urls)).toBe(0);
     });
 });
 
@@ -315,17 +309,22 @@ describe("delayMs", () => {
         }
     });
 
-    it("can place two requests on one keep-alive connection back to back (pins observed behavior)", async () => {
-        // The fetch pool keys one HTTP/1.1 connection per origin and hands it
-        // to any worker that asks, so both workers can be on the same socket at
-        // once — the delay does not separate them.
+    it("never writes a second request onto a busy connection at concurrency 2 (fetch #109 fixed in 0.4.0)", async () => {
+        // An HTTP/1.1 connection is exclusive while its request is in flight,
+        // so the two workers never share a socket. The pool keeps one idle
+        // connection per origin: six paced requests occupy at least two sockets
+        // (four when the incumbent survives the 60 ms gap), and no socket ever
+        // carries two overlapping requests.
         const urls = Array.from({ length: 6 }, (_, i) => waitUrl(20, i));
         const results = await crawl(urls, { transportFactory: viaLoopback, delayMs: 60, concurrency: 2 });
         expect(results.every((r) => r.ok)).toBe(true);
+        expect(handle.connectionCount()).toBeGreaterThanOrEqual(2);
+        const connections = new Set(handle.arrivals().map((arrival) => arrival.connectionId));
+        expect(connections.size).toBeGreaterThanOrEqual(2);
         const tight = gapsByConnection(handle.arrivals()).filter(({ gaps }) =>
             gaps.some((gap) => gap < 50)
         );
-        expect(tight.length).toBeGreaterThan(0);
+        expect(tight).toHaveLength(0);
     });
 });
 
@@ -395,18 +394,17 @@ describe("the per-host concurrency claim", () => {
 });
 
 describe("many URLs", () => {
-    it("fetches 300 URLs with concurrency 4: ok is status-only and bodies are wrong at scale (pins observed behavior)", async () => {
-        // `ok` is `status >= 200 && status < 400`, so it says nothing about the body.
-        // At 300 URLs / concurrency 4 the shared-connection desync (see
-        // countBodyMismatches) gives 166-286 wrong bodies in 20 of 20 runs while
-        // every result stays ok.
+    it("fetches 300 URLs with concurrency 4: every result ok and every body exact (fetch #109 fixed in 0.4.0)", async () => {
+        // Exclusive connections keep each response paired with its own request,
+        // so even at this scale no `ok:true` result carries another URL's body
+        // (see countBodyMismatches).
         const urls = Array.from({ length: 300 }, (_, i) => `${handle.baseUrl}/body?i=${i}`);
         const results = await crawl(urls, { transportFactory: viaLoopback, concurrency: 4 });
         expect(results).toHaveLength(300);
         expect(results.every((r) => r.ok)).toBe(true);
-        expect(await countBodyMismatches(results, urls)).toBeGreaterThan(0);
-        // A desynchronized pooled connection can make a worker retry its last
-        // URL, so arrivals can exceed 300; every unique URL still arrives.
+        expect(await countBodyMismatches(results, urls)).toBe(0);
+        // A stale reused socket can still make a worker resend, so arrivals may
+        // exceed 300; every unique URL still arrives.
         expect(handle.arrivals().length).toBeGreaterThanOrEqual(300);
         expect(new Set(handle.arrivals().map((a) => a.path)).size).toBe(300);
     });

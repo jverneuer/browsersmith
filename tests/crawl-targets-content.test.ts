@@ -7,8 +7,8 @@
  * from the same seed the fixture used, so a body that comes back transformed
  * fails the comparison rather than matching a value the test arranged.
  *
- * Items that look surprising are pinned as observed behavior and listed in
- * the work-package report; product code is not changed here.
+ * Where a fixture outcome is intentional but surprising (an unsupported
+ * content encoding, profile header casing), the test says so inline.
  */
 
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
@@ -334,15 +334,24 @@ describe("crawl() content fidelity: no cross-talk under concurrency", () => {
     });
 
     for (const concurrency of [2, 4]) {
-        it(`pin: two requests are written on one HTTP/1.1 connection at concurrency ${concurrency} (fetch pool shares an in-flight connection)`, async () => {
-            // Pins observed behavior: the pool hands the incumbent HTTP/1.1
-            // connection to a second in-flight request, so the server sees a
-            // request arrive while a previous response on that socket is still
-            // in flight. Server-observed, so it does not depend on how the
-            // client mixes the response bodies.
+        it(`keeps every request on its own connection under concurrency ${concurrency} (fetch #109 fixed in 0.4.0)`, async () => {
+            // HTTP/1.1 is serial: the pool marks a connection exclusive while a
+            // request is in flight, so a concurrent worker dials its own socket
+            // instead of writing a second request onto an occupied one. The
+            // fixture counts a request that arrives while its socket still has
+            // an unfinished response, so zero means no connection was shared
+            // and every body still matches its own URL.
             const results = await crawlAll(concurrency);
             expect(results).toHaveLength(specs.length);
-            expect(f.fixture.overlap).toBeGreaterThan(0);
+            expect(f.fixture.overlap).toBe(0);
+            for (let i = 0; i < specs.length; i++) {
+                const spec = specs[i];
+                if (spec === undefined) {
+                    continue;
+                }
+                expect(results[i]?.ok).toBe(true);
+                expect(await bodyMatches(spec, results[i])).toBe(true);
+            }
         });
     }
 });

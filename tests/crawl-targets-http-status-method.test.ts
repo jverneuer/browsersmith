@@ -11,8 +11,10 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { createHash } from "node:crypto";
 import { crawl } from "../src/crawl.js";
+import { fetch as oneShotFetch } from "../src/index.js";
 import { firstResult } from "./fixtures/crawl-results.js";
 import { stopCrawlHttpTargetsServer, seededBytes } from "./fixtures/crawl-http-targets-server.js";
+import { expectFetchError, rejectionOf } from "./fixtures/entry-flags-errors.js";
 import {
     startCrawlHttpTargetHarness,
     atIndex,
@@ -173,18 +175,26 @@ describe("crawl() methods and bodies through fetchOptions", () => {
         }
     });
 
-    it("pins that a body on GET is sent, not dropped", async () => {
+    it("rejects a body on GET before any connection (fetch #113 fixed in 0.4.0)", async () => {
+        const arrivalsBefore = h.handle.logs.length;
         const r = firstResult(await crawl([`${h.baseUrl}/echo`], {
             transportFactory: h.viaLoopback,
             fetchOptions: { method: "GET", body: "get-body" },
         }));
-        expect(r.ok).toBe(true);
-        const log = atIndex(h.handle.logs, 0);
-        expect(log.method).toBe("GET");
-        // Pin: observed today — the client derives content-length from the GET
-        // body and sends the bytes.
-        expect(log.bodyHex).toBe(Buffer.from("get-body", "utf8").toString("hex"));
-        expect(rawHeader(log.rawHeaders, "content-length")).toBe("8");
+        // crawl() records the typed rejection as a failed result, and the
+        // request never reached a dial: the server observed no arrival.
+        expect(r.ok).toBe(false);
+        expect(r.error).toBeDefined();
+        expect(h.handle.logs.length).toBe(arrivalsBefore);
+
+        // The rejection is a typed FetchError raised at the request boundary,
+        // ahead of URL parsing and any I/O (#113).
+        const rejection = await rejectionOf(
+            oneShotFetch(`${h.baseUrl}/echo`, { method: "GET", body: "get-body" }),
+        );
+        const fetchError = expectFetchError(rejection);
+        expect(fetchError.kind).toBe("FetchError");
+        expect(h.handle.logs.length).toBe(arrivalsBefore);
     });
 });
 

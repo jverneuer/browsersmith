@@ -27,7 +27,6 @@ import {
     startConnectProxy,
     startRecordingHttpServer,
     startStaleServer,
-    waitFor,
     type HttpHandler,
     type RecordingHttpServer,
 } from "./fixtures/entry-flags-servers.js";
@@ -156,11 +155,10 @@ describe("one-shot fetch(): per-request method, headers, body, cookieJar", () =>
         }
     });
 
-    it("pins observed behavior: the one-shot client's close clears the caller-provided jar (known fact)", async () => {
-        // Known campaign fact, pinned here because this test drives a caller
-        // jar: the one-shot fetch() closes its client, and close() clears the
-        // jar the caller handed in. The close is fire-and-forget, so the clear
-        // lands a tick after the response resolves.
+    it("keeps a caller-provided jar after the one-shot fetch resolves (fetch #110 fixed in 0.4.0)", async () => {
+        // The one-shot fetch() closes its client internally; closing drains the
+        // pool but leaves the caller's jar alone (#110), so the cookie the jar
+        // carried survives both the resolve and the tick after it.
         const server = await bounded(startRecordingHttpServer(), "recording server start");
         try {
             const jar = createCookieJar();
@@ -168,8 +166,11 @@ describe("one-shot fetch(): per-request method, headers, body, cookieJar", () =>
             jar.setCookie("sid=abc123", cookieUrl);
             const response = await bounded(oneShotFetch(`${server.url}/`, { cookieJar: jar }), "jar fetch");
             expect(response.status).toBe(200);
-            await waitFor(() => jar.getCookies(cookieUrl).length === 0, "caller jar clear");
-            expect(jar.getCookies(cookieUrl)).toHaveLength(0);
+            expect(jar.getCookies(cookieUrl).map((cookie) => cookie.name)).toEqual(["sid"]);
+            await new Promise<void>((resolve) => {
+                setTimeout(resolve, 0);
+            });
+            expect(jar.getCookies(cookieUrl).map((cookie) => cookie.name)).toEqual(["sid"]);
         } finally {
             await bounded(server.close(), "server close");
         }
