@@ -6,6 +6,7 @@
  * Endpoints:
  *   GET /wait?ms=N → waits N ms, then 200 JSON `{ path }`
  *   GET /land       → 200 JSON `{ path }` at once
+ *   GET /body?i=N   → 200 `body:<path>` at once, unique per URL
  *
  * Timestamps come from `performance.now()` (monotonic), so deltas are stable
  * regardless of wall-clock adjustments.
@@ -103,6 +104,15 @@ export async function startSchedulingServer(): Promise<SchedulingServer> {
 
         if (parsed.pathname === "/land") {
             sendJson(res, 200, { path: url });
+            return;
+        }
+        if (parsed.pathname === "/body") {
+            const text = `body:${url}`;
+            res.writeHead(200, {
+                "content-type": "text/plain",
+                "content-length": Buffer.byteLength(text),
+            });
+            res.end(text);
             return;
         }
         if (parsed.pathname === "/wait") {

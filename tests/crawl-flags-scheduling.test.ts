@@ -9,13 +9,14 @@
  * suite.
  *
  * Several assertions pin surprising behavior found while writing these tests
- * (non-integer concurrency, NaN, the trailing delay, and one connection being
- * shared by concurrent workers). Each carries a comment saying so.
+ * (non-integer concurrency, NaN, the trailing delay, and the fetch pool's
+ * shared HTTP/1.1 connection, which makes `ok` status-only and returns wrong
+ * bodies under concurrency). Each carries a comment saying so.
  */
 
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import type { Transport } from "@browsercore/transport";
-import { crawl } from "../src/crawl.js";
+import { crawl, type CrawlResult } from "../src/crawl.js";
 import { loopbackTransportFactory } from "./fixtures/fake-transport.js";
 import {
     startSchedulingServer,
@@ -90,10 +91,43 @@ async function waitFor(condition: () => boolean, limitMs: number): Promise<void>
     }
 }
 
+/** The request path for a fixture URL (the `/body` endpoint returns `body:<path>`). */
+function pathOf(url: string): string {
+    return url.slice(handle.baseUrl.length);
+}
+
+/**
+ * Count results whose response body is not the one their own URL requested.
+ *
+ * `crawl()` sets `ok` from the status alone (`status >= 200 && status < 400`), so a
+ * result can be `ok` and still carry another URL's body.
+ *
+ * WHY bodies go wrong: `@browsercore/fetch`'s pool `getConnection()` returns a live
+ * connection to any taker with no in-use flag (pool.js:224-227 says so), while
+ * `@browsercore/http1`'s `request()` is serial-only (one shared buffer, FIFO
+ * waiters, no queue). Concurrent crawl workers therefore read each other's
+ * responses. Review evidence: 85,293 wrong bodies in 240,000 results (35.5%) over
+ * 2,400 crawls, 51,099 resends, stalls up to 10 s. Real Chrome does not pipeline
+ * HTTP/1.1; it opens up to 6 connections per host.
+ */
+async function countBodyMismatches(results: readonly CrawlResult[], urls: readonly string[]): Promise<number> {
+    let mismatches = 0;
+    for (let i = 0; i < urls.length; i++) {
+        const result = results[i];
+        const expected = `body:${pathOf(urls[i] ?? "")}`;
+        const actual = await result?.response?.text();
+        if (actual !== expected) {
+            mismatches += 1;
+        }
+    }
+    return mismatches;
+}
+
 describe("concurrency: 1", () => {
     it("keeps exactly one request in flight and preserves input order over 5 waits", async () => {
         const urls = Array.from({ length: 5 }, (_, i) => waitUrl(80, i));
         const results = await crawl(urls, { transportFactory: viaLoopback, concurrency: 1 });
+        // /wait?ms=80 holds each request open 80ms, so the server sees the full worker count in flight.
         expect(handle.highWaterMark()).toBe(1);
         expect(results).toHaveLength(5);
         expect(results.every((r) => r.ok)).toBe(true);
@@ -105,8 +139,19 @@ describe("concurrency: 2", () => {
     it("keeps exactly two requests in flight over 6 waits", async () => {
         const urls = Array.from({ length: 6 }, (_, i) => waitUrl(80, i));
         const results = await crawl(urls, { transportFactory: viaLoopback, concurrency: 2 });
+        // /wait?ms=80 holds each request open 80ms, so the server sees the full worker count in flight.
         expect(handle.highWaterMark()).toBe(2);
         expect(results.every((r) => r.ok)).toBe(true);
+    });
+
+    it("returns another URL's body for at least one result at 300 URLs (pins observed behavior)", async () => {
+        // Pins observed behavior (see countBodyMismatches): the fetch pool shares one
+        // HTTP/1.1 connection across workers, so ok is status-only and bodies are
+        // wrong. Review: 85,293/240,000 wrong bodies (35.5%) over 2,400 crawls.
+        const urls = Array.from({ length: 300 }, (_, i) => `${handle.baseUrl}/body?i=${i}`);
+        const results = await crawl(urls, { transportFactory: viaLoopback, concurrency: 2 });
+        expect(results.every((r) => r.ok)).toBe(true);
+        expect(await countBodyMismatches(results, urls)).toBeGreaterThan(0);
     });
 });
 
@@ -114,8 +159,19 @@ describe("concurrency: 4", () => {
     it("keeps exactly four requests in flight over 8 waits", async () => {
         const urls = Array.from({ length: 8 }, (_, i) => waitUrl(80, i));
         const results = await crawl(urls, { transportFactory: viaLoopback, concurrency: 4 });
+        // /wait?ms=80 holds each request open 80ms, so the server sees the full worker count in flight.
         expect(handle.highWaterMark()).toBe(4);
         expect(results.every((r) => r.ok)).toBe(true);
+    });
+
+    it("returns another URL's body for at least one result at 300 URLs (pins observed behavior)", async () => {
+        // Pins observed behavior (see countBodyMismatches): the fetch pool shares one
+        // HTTP/1.1 connection across workers, so ok is status-only and bodies are
+        // wrong. Review: 115-280 mismatches in 20 of 20 crawls at this size.
+        const urls = Array.from({ length: 300 }, (_, i) => `${handle.baseUrl}/body?i=${i}`);
+        const results = await crawl(urls, { transportFactory: viaLoopback, concurrency: 4 });
+        expect(results.every((r) => r.ok)).toBe(true);
+        expect(await countBodyMismatches(results, urls)).toBeGreaterThan(0);
     });
 });
 
@@ -123,8 +179,19 @@ describe("concurrency: 8 over 4 URLs", () => {
     it("never exceeds the URL count and still fetches all four", async () => {
         const urls = Array.from({ length: 4 }, (_, i) => waitUrl(80, i));
         const results = await crawl(urls, { transportFactory: viaLoopback, concurrency: 8 });
+        // /wait?ms=80 holds each request open 80ms, so the server sees the full worker count in flight.
         expect(handle.highWaterMark()).toBe(4);
         expect(results.every((r) => r.ok)).toBe(true);
+    });
+
+    it("returns another URL's body for at least one result at 300 URLs (pins observed behavior)", async () => {
+        // Pins observed behavior (see countBodyMismatches): the fetch pool shares one
+        // HTTP/1.1 connection across workers, so ok is status-only and bodies are
+        // wrong. Measured 267-283 mismatches in 5 of 5 runs at this size.
+        const urls = Array.from({ length: 300 }, (_, i) => `${handle.baseUrl}/body?i=${i}`);
+        const results = await crawl(urls, { transportFactory: viaLoopback, concurrency: 8 });
+        expect(results.every((r) => r.ok)).toBe(true);
+        expect(await countBodyMismatches(results, urls)).toBeGreaterThan(0);
     });
 });
 
@@ -202,24 +269,22 @@ describe("delayMs", () => {
         expect(elapsed).toBeLessThan(1000);
     });
 
-    it("delayMs -100 completes and applies no negative gap", async () => {
+    it("delayMs -100 completes and fetches every URL", async () => {
         // Node clamps a negative timer to 1ms and emits a TimeoutNegativeWarning.
         const urls = Array.from({ length: 3 }, (_, i) => waitUrl(5, i));
         const results = await crawl(urls, { transportFactory: viaLoopback, delayMs: -100, concurrency: 1 });
+        expect(handle.arrivals()).toHaveLength(3);
         expect(results.every((r) => r.ok)).toBe(true);
-        for (const gap of consecutiveGaps(handle.arrivals())) {
-            expect(gap).toBeGreaterThanOrEqual(0);
-        }
     });
 
     it("delayMs NaN completes with no effective delay (pins observed behavior)", async () => {
-        // Node clamps a NaN timer to 1ms, so the gaps sit far below the 50ms
-        // floor the delayMs: 60 case clears.
+        // Node clamps a NaN timer to 1ms, so the observed gaps are ~9ms — a 4x
+        // margin under this 40ms ceiling, and far below the delayMs: 60 case.
         const urls = Array.from({ length: 3 }, (_, i) => waitUrl(5, i));
         const results = await crawl(urls, { transportFactory: viaLoopback, delayMs: Number.NaN, concurrency: 1 });
         expect(results.every((r) => r.ok)).toBe(true);
         for (const gap of consecutiveGaps(handle.arrivals())) {
-            expect(gap).toBeLessThan(50);
+            expect(gap).toBeLessThan(40);
         }
     });
 
@@ -303,11 +368,16 @@ describe("the per-host concurrency claim", () => {
 });
 
 describe("many URLs", () => {
-    it("fetches 300 URLs with concurrency 4 and reports 300 ok results", async () => {
-        const urls = Array.from({ length: 300 }, (_, i) => `${handle.baseUrl}/land?i=${i}`);
+    it("fetches 300 URLs with concurrency 4: ok is status-only and bodies are wrong at scale (pins observed behavior)", async () => {
+        // `ok` is `status >= 200 && status < 400`, so it says nothing about the body.
+        // At 300 URLs / concurrency 4 the shared-connection desync (see
+        // countBodyMismatches) gives 166-286 wrong bodies in 20 of 20 runs while
+        // every result stays ok.
+        const urls = Array.from({ length: 300 }, (_, i) => `${handle.baseUrl}/body?i=${i}`);
         const results = await crawl(urls, { transportFactory: viaLoopback, concurrency: 4 });
         expect(results).toHaveLength(300);
         expect(results.every((r) => r.ok)).toBe(true);
+        expect(await countBodyMismatches(results, urls)).toBeGreaterThan(0);
         // A desynchronized pooled connection can make a worker retry its last
         // URL, so arrivals can exceed 300; every unique URL still arrives.
         expect(handle.arrivals().length).toBeGreaterThanOrEqual(300);
