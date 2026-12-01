@@ -21,10 +21,7 @@ export interface RecordedRequest {
     /** Raw request target (path + query, exactly as it arrived on the wire). */
     readonly url: string;
     readonly headers: IncomingMessage["headers"];
-    readonly rawHeaders: readonly string[];
     readonly body: string;
-    /** Monotonic ms at arrival — for timing-between-arrivals assertions. */
-    readonly at: number;
 }
 
 export interface PlumbingServerOptions {
@@ -82,9 +79,7 @@ export async function startPlumbingServer(
                 method: req.method ?? "GET",
                 url: req.url ?? "/",
                 headers: req.headers,
-                rawHeaders: req.rawHeaders,
                 body,
-                at: Number(process.hrtime.bigint() / 1_000_000n),
             };
             requests.push(record);
             options.onRequest?.(record);
