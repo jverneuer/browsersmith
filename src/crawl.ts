@@ -53,11 +53,21 @@ export interface CrawlOptions {
     readonly cookieJar?: CookieJar;
     /** Per-request fetch options merged into every call (headers, etc.). */
     readonly fetchOptions?: FetchOptions;
-    /** Delay between requests in ms (anti-rate-limit courtesy). Default 0. */
+    /**
+     * Delay between requests in ms (anti-rate-limit courtesy). Default 0.
+     * Normalized silently: non-finite or negative values behave as 0.
+     */
     readonly delayMs?: number;
-    /** Max concurrent in-flight requests per host. Default 1 (serial). */
+    /**
+     * Max concurrent in-flight requests per host. Default 1 (serial).
+     * Normalized silently: non-finite or below 1 falls back to 1, fractional
+     * values floor toward zero (`2.5` starts two workers).
+     */
     readonly concurrency?: number;
-    /** Request timeout in ms per URL. Default 30_000. */
+    /**
+     * Request timeout in ms per URL. Default 30_000. Normalized silently:
+     * negative or non-finite values become 0 (fail fast, deterministic).
+     */
     readonly timeoutMs?: number;
     /**
      * Test seam: override how the transport for an origin is established.
@@ -126,6 +136,43 @@ export interface CrawlResult {
 
 /** Default per-host concurrency — serial by default to be polite. */
 const DEFAULT_CONCURRENCY = 1;
+
+/**
+ * Resolve the worker count from the caller's `concurrency`.
+ *
+ * A crawler configured from an environment variable must not crash or stall on
+ * one bad number, so invalid values normalize instead of throwing: non-finite
+ * or below one falls back to {@link DEFAULT_CONCURRENCY}, and fractional
+ * values floor toward zero (`2.5` starts two workers).
+ */
+function resolveConcurrency(value: number | undefined): number {
+    const requested = value ?? DEFAULT_CONCURRENCY;
+    if (!Number.isFinite(requested)) {
+        return DEFAULT_CONCURRENCY;
+    }
+    return Math.max(DEFAULT_CONCURRENCY, Math.floor(requested));
+}
+
+/**
+ * Resolve the inter-request delay: non-finite or negative values become 0 so
+ * the normalized delay always reaches the injected clock unclamped.
+ */
+function resolveDelayMs(value: number | undefined): number {
+    const requested = value ?? 0;
+    return Number.isFinite(requested) && requested > 0 ? requested : 0;
+}
+
+/**
+ * Resolve the per-URL timeout. Absent keeps the stack's own default (the key
+ * stays absent downstream); a negative or non-finite value becomes 0, which
+ * fails fast instead of racing a sub-millisecond timer.
+ */
+function resolveTimeoutMs(value: number | undefined): number | undefined {
+    if (value === undefined) {
+        return undefined;
+    }
+    return Number.isFinite(value) && value >= 0 ? value : 0;
+}
 
 /**
  * Default QUIC connection-id length (bytes) we generate for the HTTP/3 path.
@@ -263,9 +310,12 @@ export async function crawl(
 ): Promise<CrawlResult[]> {
     const profile = resolveProfile(options?.profile);
     const jar = options?.cookieJar ?? createCookieJar();
-    const delayMs = options?.delayMs ?? 0;
-    const concurrency = options?.concurrency ?? DEFAULT_CONCURRENCY;
-    const timeoutMs = options?.timeoutMs;
+    // Numeric options resolve once, here: each normalizer documents its rule
+    // on the CrawlOptions field and returns a value safe to hand to the clock,
+    // the fetch layer and the worker loop.
+    const delayMs = resolveDelayMs(options?.delayMs);
+    const concurrency = resolveConcurrency(options?.concurrency);
+    const timeoutMs = resolveTimeoutMs(options?.timeoutMs);
     // Assemble client options so absent optionals stay absent — under
     // exactOptionalPropertyTypes, `{ transportFactory: undefined }` is rejected
     // because the field's type is `(host, port) => ...` (no `undefined`).

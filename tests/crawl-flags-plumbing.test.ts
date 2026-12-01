@@ -547,36 +547,40 @@ describe("crawl() → duplicate URLs", () => {
     });
 });
 
-describe("crawl() → timeoutMs edge values", () => {
-    // Node clamps every one of these to a <=1ms timer, so against a fast
-    // /land the timeout races the loopback response (observed: both outcomes
-    // across runs). The behavior pin holds the fixture's response 50ms so the
-    // timeout deterministically fires first; the plumbing pin uses the fake
-    // client. The 60ms drain waits past the hold so the handler finishes before
-    // the server closes — nothing is left pending.
-    const EDGES: readonly { label: string; value: number }[] = [
-        { label: "0", value: 0 },
-        { label: "-1", value: -1 },
-        { label: "NaN", value: Number.NaN },
-        { label: "Infinity", value: Number.POSITIVE_INFINITY },
-        { label: "1.5", value: 1.5 },
+describe("crawl() → timeoutMs edge values (#101)", () => {
+    // Negative and non-finite timeouts normalize to 0, so they reach
+    // client.fetch as 0 and fail with "Request timed out after 0ms". 0 and a
+    // fractional positive pass through unchanged. The behavior pin holds the
+    // fixture's response 50ms so the timeout deterministically fires first;
+    // the plumbing pin uses the fake client. The 60ms drain waits past the
+    // hold so the handler finishes before the server closes — nothing is left
+    // pending.
+    const EDGES: readonly { label: string; input: number; expected: number }[] = [
+        { label: "0", input: 0, expected: 0 },
+        { label: "-1", input: -1, expected: 0 },
+        { label: "NaN", input: Number.NaN, expected: 0 },
+        { label: "Infinity", input: Number.POSITIVE_INFINITY, expected: 0 },
+        { label: "1.5", input: 1.5, expected: 1.5 },
     ];
 
     for (const edge of EDGES) {
-        it(`timeoutMs ${edge.label}: reaches client.fetch verbatim and the request times out`, async () => {
-            await crawl(["http://plumbing.test/"], { timeoutMs: edge.value });
-            expect(Object.is(firstCall().options?.timeoutMs, edge.value)).toBe(true);
+        it(`timeoutMs ${edge.label}: normalizes to ${edge.expected} and the request times out`, async () => {
+            await crawl(["http://plumbing.test/"], { timeoutMs: edge.input });
+            expect(Object.is(firstCall().options?.timeoutMs, edge.expected)).toBe(true);
 
             const slow = await startPlumbingServer({ firstResponseDelayMs: 50 });
             try {
                 useRealClient();
                 const r = firstResult(await crawl([`${slow.baseUrl}/land`], {
                     transportFactory: loopbackTransportFactory(slow.port),
-                    timeoutMs: edge.value,
+                    timeoutMs: edge.input,
                 }));
                 expect(r.ok).toBe(false);
                 expect(typeof r.error).toBe("string");
                 expect(r.error?.length).toBeGreaterThan(0);
+                if (edge.expected === 0) {
+                    expect(r.error).toContain("Request timed out after 0ms");
+                }
             } finally {
                 await new Promise((resolve) => {
                     setTimeout(resolve, 60);

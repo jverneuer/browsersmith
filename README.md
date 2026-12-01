@@ -58,6 +58,21 @@ const ff = createClient({ profile: "firefox-128" });
 const plain = createClient({ profile: "none" });
 ```
 
+## Crawling a list of URLs
+
+`crawl(urls, options?)` walks a list with one pooled client + cookie jar and
+resolves to `CrawlResult[]` in input order; a failed fetch becomes
+`{ ok: false, error }` without aborting the batch.
+
+| Option | Default | Meaning |
+|---|---|---|
+| `concurrency` | `1` | In-flight request cap for the crawl. Normalized silently: non-finite or below 1 falls back to 1, fractional values floor toward zero (`2.5` starts two workers). |
+| `delayMs` | `0` | Delay between requests in ms. Normalized silently: non-finite or negative values behave as 0. |
+| `timeoutMs` | stack default (30 s) | Per-URL request timeout in ms. Normalized silently: negative or non-finite values become 0 (fail fast); omitted leaves the stack's own default. |
+
+The numeric options normalize rather than throw, so one bad value read from an
+environment variable cannot crash or stall a run.
+
 
 ## Use with Crawlee
 

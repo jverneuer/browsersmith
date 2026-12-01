@@ -9,9 +9,10 @@
  * suite.
  *
  * Several assertions pin surprising behavior found while writing these tests
- * (non-integer concurrency, NaN, the trailing delay, and the fetch pool's
- * shared HTTP/1.1 connection, which makes `ok` status-only and returns wrong
- * bodies under concurrency). Each carries a comment saying so.
+ * (the trailing delay, and the fetch pool's shared HTTP/1.1 connection, which
+ * makes `ok` status-only and returns wrong bodies under concurrency). Each
+ * carries a comment saying so. The numeric edges from #101 are pinned at their
+ * normalized outcomes instead of the values that produced them.
  */
 
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
@@ -212,26 +213,24 @@ describe("concurrency: 0, -3 and NaN", () => {
         expect(results.every((r) => r.ok)).toBe(true);
     });
 
-    it("concurrency NaN starts no worker and fetches nothing (pins observed behavior)", async () => {
-        // Math.max(1, NaN) is NaN, so the worker loop runs zero iterations and
-        // every result slot stays empty — the URLs are silently dropped.
+    it("concurrency NaN falls back to one worker and fetches every URL (#101)", async () => {
+        // A non-finite concurrency normalizes to 1 instead of leaving the
+        // worker-loop bound NaN, which started no worker and dropped every URL.
         const urls = Array.from({ length: 3 }, (_, i) => waitUrl(20, i));
         const results = await crawl(urls, { transportFactory: viaLoopback, concurrency: Number.NaN });
-        expect(handle.arrivals()).toHaveLength(0);
-        expect(results).toHaveLength(3);
-        expect(results[0]).toBeUndefined();
-        expect(results[1]).toBeUndefined();
-        expect(results[2]).toBeUndefined();
+        expect(handle.arrivals()).toHaveLength(3);
+        expect(handle.highWaterMark()).toBe(1);
+        expect(results.every((r) => r.ok)).toBe(true);
     });
 });
 
 describe("concurrency: 2.5", () => {
-    it("runs three workers (pins observed behavior: the worker count is not floored)", async () => {
-        // The loop bound is Math.max(1, 2.5) === 2.5, so `i < 2.5` admits
-        // i = 0, 1, 2 — three workers, not two.
+    it("floors to two workers (#101)", async () => {
+        // Fractional concurrency floors toward zero: 2.5 runs two workers,
+        // not the three an unfloored loop bound would admit.
         const urls = Array.from({ length: 6 }, (_, i) => waitUrl(80, i));
         const results = await crawl(urls, { transportFactory: viaLoopback, concurrency: 2.5 });
-        expect(handle.highWaterMark()).toBe(3);
+        expect(handle.highWaterMark()).toBe(2);
         expect(results.every((r) => r.ok)).toBe(true);
     });
 });
@@ -269,17 +268,18 @@ describe("delayMs", () => {
         expect(elapsed).toBeLessThan(1000);
     });
 
-    it("delayMs -100 completes and fetches every URL", async () => {
-        // Node clamps a negative timer to 1ms and emits a TimeoutNegativeWarning.
+    it("delayMs -100 behaves as 0 and fetches every URL (#101)", async () => {
+        // A negative delay normalizes to 0 instead of reaching setTimeout,
+        // which clamped it to 1ms and warned.
         const urls = Array.from({ length: 3 }, (_, i) => waitUrl(5, i));
         const results = await crawl(urls, { transportFactory: viaLoopback, delayMs: -100, concurrency: 1 });
         expect(handle.arrivals()).toHaveLength(3);
         expect(results.every((r) => r.ok)).toBe(true);
     });
 
-    it("delayMs NaN completes with no effective delay (pins observed behavior)", async () => {
-        // Node clamps a NaN timer to 1ms, so the observed gaps are ~9ms — a 4x
-        // margin under this 40ms ceiling, and far below the delayMs: 60 case.
+    it("delayMs NaN behaves as 0 (#101)", async () => {
+        // A non-finite delay normalizes to 0 instead of reaching setTimeout,
+        // which clamped NaN to 1ms; the gaps stay well under this 40ms ceiling.
         const urls = Array.from({ length: 3 }, (_, i) => waitUrl(5, i));
         const results = await crawl(urls, { transportFactory: viaLoopback, delayMs: Number.NaN, concurrency: 1 });
         expect(results.every((r) => r.ok)).toBe(true);
