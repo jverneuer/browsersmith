@@ -10,7 +10,7 @@ The three AEAD (authenticated encryption with associated data) cipher families b
 
 ### AES-CBC / HMAC-SHA1 (TLS 1.2 fallback suites)
 
-The record protection of the two TLS 1.2 fallback suites Chrome advertises besides its AEAD suites, `TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA` and `TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA` (RFC 4492 section 6). Encryption and integrity are separate steps here: an HMAC-SHA1 of the record is appended to the plaintext, the result is padded to a multiple of 16 bytes and encrypted with AES-CBC behind a fresh random IV (RFC 5246 section 6.2.3.2). Servers of the Windows Server 2012 R2 generation offer nothing else, so these two suites are what makes them reachable. The four static-RSA suites Chrome also advertises are not implemented: a server that picks one of them fails the handshake.
+The record protection of the two ECDHE_RSA AES-CBC TLS 1.2 fallback suites Chrome advertises besides its AEAD suites, `TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA` and `TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA` (RFC 4492 section 6). Encryption and integrity are separate steps here: an HMAC-SHA1 of the record is appended to the plaintext, the result is padded to a multiple of 16 bytes and encrypted with AES-CBC behind a fresh random IV (RFC 5246 section 6.2.3.2). Servers of the Windows Server 2012 R2 generation offer nothing else, so these two suites are what makes them reachable. The four static-RSA suites Chrome also advertises are implemented since `@browsercore/tls` 0.6.2, so a server pinned to one of them completes the handshake too (jverneuer/browsercore-tls#54).
 
 ### ALPN
 
@@ -18,7 +18,7 @@ Application-Layer Protocol Negotiation (RFC 7301): a TLS extension where the cli
 
 ### Cipher suite
 
-A named bundle of key exchange, authentication, encryption, and MAC algorithms (e.g. `TLS_AES_128_GCM_SHA256`) that TLS negotiates. TLS 1.3 (RFC 8446) defines five standard suites; the order of the client's offered list is part of the fingerprint. For the TLS 1.2 fallback (RFC 5246) the profiles copy Chrome's list: the six ECDHE AEAD suites and the two ECDHE_RSA AES-CBC suites are spoken, the four static-RSA entries are advertised but rejected. See [architecture.md](./architecture.md#where-the-fingerprint-lives).
+A named bundle of key exchange, authentication, encryption, and MAC algorithms (e.g. `TLS_AES_128_GCM_SHA256`) that TLS negotiates. TLS 1.3 (RFC 8446) defines five standard suites; the order of the client's offered list is part of the fingerprint. For the TLS 1.2 fallback (RFC 5246) the profiles copy Chrome's list and all twelve entries are spoken: the six ECDHE AEAD suites, the two ECDHE_RSA AES-CBC suites and the four static-RSA suites (jverneuer/browsercore-tls#54). See [architecture.md](./architecture.md#where-the-fingerprint-lives).
 
 ### ClientHello
 

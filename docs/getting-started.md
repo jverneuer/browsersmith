@@ -26,7 +26,7 @@ npm install browsersmith
 
 ## Your first request
 
-Pass a profile to `fetch()` and the bytes on the wire (TLS ClientHello, HTTP/2 SETTINGS frame, header order, GREASE) mirror the Chrome 140 (or Firefox 128) profile: fingerprint hashes are pinned against values captured from a real Chrome 146 (JA4 `t13d1516h2_8daaf6152771_d8a2da3f94cd`), and HTTP/2 SETTINGS byte-compare exactly against the real chrome-140 SETTINGS capture in the `@browsercore/testing` package; the extension order is Chrome's canonical pre-permutation order, while Chrome itself shuffles per handshake. That's why a site that 403s the stock Node `fetch` will respond 200 here.
+Pass a profile to `fetch()` and the bytes on the wire (TLS ClientHello, HTTP/2 SETTINGS frame, header order, GREASE) mirror the Chrome 140 / Chrome 158 (or Firefox 128) profile: fingerprint hashes are pinned against real captures — JA4 `t13d1516h2_8daaf6152771_d8a2da3f94cd` for the Chrome 146 capture behind `chrome-140`, JA4 `t13d1517h2_8daaf6152771_cb7bf5808d99` for the Chrome 158.0.8127.91 capture behind `chrome-158` — and HTTP/2 SETTINGS byte-compare exactly against the real chrome-140 SETTINGS capture in the `@browsercore/testing` package; the extension order is Chrome's canonical pre-permutation order, while Chrome itself shuffles per handshake. That's why a site that 403s the stock Node `fetch` will respond 200 here.
 
 ```typescript
 import { fetch, PROFILES, platform } from "browsersmith";

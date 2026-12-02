@@ -3,9 +3,12 @@
 browsercore's TLS layer (`@browsercore/tls`) constructs a ClientHello that
 matches the target browser profile's capture parity, pinned from two
 complementary sources of truth. (1) **Hash-level, from a real browser**:
-`tests/fingerprint-computation.test.ts` pins the JA4 (`t13d1516h2_8daaf6152771_d8a2da3f94cd`)
-and the JA3 normalized extension set, and `tests/impersonation-config.test.ts`
-pins the Akamai HTTP/2 fingerprint components: the SETTINGS order
+`tests/fingerprint-computation.test.ts` pins the JA4 of the Chrome 146 capture
+behind `chrome-140` (`t13d1516h2_8daaf6152771_d8a2da3f94cd`) and its JA3
+normalized extension set, `tests/crawl-targets-tls-h2-profiles.test.ts` pins
+the JA4 measured for the Chrome 158.0.8127.91 capture behind `chrome-158`
+(`t13d1517h2_8daaf6152771_cb7bf5808d99`) on the wire, and
+`tests/impersonation-config.test.ts` pins the Akamai HTTP/2 fingerprint components: the SETTINGS order
 (`[1, 2, 4, 6]`), the connection WINDOW_UPDATE (15663105), and the pseudo-header
 order (`m,a,s,p`), against values captured from a real Chrome 146
 (2026-10-31, via browserleaks); the full Akamai string reads
@@ -35,7 +38,7 @@ The signals that drive the fingerprint come from a `BrowserProfile`'s
 | --- | --- | --- |
 | `cipherSuites` | `readonly string[]` | Order matters. Chrome starts with a GREASE placeholder (`TLS_GREASE_RESERVED_0`), Firefox does not. |
 | `extensionOrder` | `readonly number[]` | IANA extension type ids in the canonical pre-permutation order they are emitted in. The chrome-140 profile stores `[13, 65037, 17613, 45, 18, 35, 27, 0, 5, 11, 23, 51, 43, 65281, 10, 16]` (17613 = application_settings; the extension SET matches the real-Chrome JA3n gold); firefox-128 stores `[0, 23, 65281, 10, 11, 35, 16, 5, 34, 51, 43, 13, 45, 28, 27, 65037]`. |
-| `supportedVersions` | `readonly string[]` | Advertised TLS versions. `["TLS 1.3", "TLS 1.2"]` for all built-ins, but TLS 1.2 is advertisement only: the client speaks TLS 1.3 and aborts if a server negotiates TLS 1.2. |
+| `supportedVersions` | `readonly string[]` | Advertised TLS versions. `["TLS 1.3", "TLS 1.2"]` for all built-ins; when a server negotiates TLS 1.2 the handshake completes with the twelve fallback suites Chrome advertises (jverneuer/browsercore-tls#54). |
 | `keyShareGroups` | `readonly string[]` | `(EC)DHE` groups in the key_share extension. Chrome 131+ shares `["X25519MLKEM768", "x25519"]` only (the profile's `keyShareAdvertisedGroups` superset still advertises secp256r1/secp384r1); firefox-128 shares `["x25519", "secp256r1", "secp384r1", "secp521r1", "ffdhe2048", "ffdhe3072"]`. |
 | `signatureAlgorithms` | `readonly string[]` | CertificateVerify algorithms. |
 | `grease` | `boolean` | Whether to emit RFC 8701 GREASE values. Chrome/Edge/Safari: `true`. Firefox: `false`. |
@@ -118,7 +121,7 @@ export type TlsState =
     | { readonly state: "handshaking" }
     | { readonly state: "open";
         readonly sessionId: TlsSessionId;
-        readonly protocolVersion: ProtocolVersion;  // always TLS 1.3 in practice: a server negotiating TLS 1.2 is rejected
+        readonly protocolVersion: ProtocolVersion;  // TLS 1.3 when the server offers it, else TLS 1.2 via the twelve fallback suites (browsercore-tls#54)
         readonly cipherSuite: CipherSuite;
         readonly alpnProtocol?: string; }           // "h2" | "http/1.1"
     | { readonly state: "closed"; readonly reason: CloseReason };

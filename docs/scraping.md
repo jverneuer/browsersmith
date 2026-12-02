@@ -101,12 +101,12 @@ Pick one profile per target and stick with it for the session. Rotating profiles
 
 ## When to reach for a real browser
 
-If the target serves a Cloudflare JS challenge, a DataDome captcha, or any client-side fingerprint collection script (`navigator.webdriver`, WebGL vendor, canvas fingerprint, reCAPTCHA), browsersmith alone won't get past it. It doesn't execute JavaScript. Two escape hatches:
+If the target serves a Cloudflare JS challenge, a DataDome captcha, or any client-side fingerprint collection script (`navigator.webdriver`, WebGL vendor, canvas fingerprint, reCAPTCHA), browsersmith alone won't get past it. It doesn't execute JavaScript. Cloudflare's managed challenge is served to every new visitor, real Chrome included; a browser passes it with JavaScript, and browsersmith can then reuse the resulting `cf_clearance` — obtain it in a browser that sends the profile's exact User-Agent string (same IP, within the cookie's lifetime) and pass it via `cookieJar`. The clearance is bound to the User-Agent (a UA mismatch was measured as `403`), and both `chrome-140` and `chrome-158` measured `200` with a matched one on stackoverflow.com (jverneuer/browsersmith#88; one site measured). Two escape hatches:
 
 - **Pair browsersmith with a headless browser.** Use `puppeteer-extra` + `puppeteer-extra-plugin-stealth` (or Playwright) for the JS-challenge endpoints, browsersmith for everything else. The two are complementary: stealth patches the JS layer, browsersmith patches the network layer.
 - **Use a captcha-solving service** for the rare request that genuinely needs one.
 
-Be honest about limits: no fingerprint beats every detector. Some targets also do IP reputation, behavioral analysis, or TLS-1.2-only JA3 matching that browsersmith does not cover (TLS 1.2 is tracked upstream in browsercore-tls #59). See [bot-detection.md](./bot-detection.md) and [comparison.md#when-to-combine](./comparison.md#when-to-combine).
+Be honest about limits: no fingerprint beats every detector. Some targets also do IP reputation or behavioral analysis that browsersmith does not cover. TLS 1.2-only servers are reachable: the twelve fallback suites Chrome advertises complete the handshake (jverneuer/browsercore-tls#54). See [bot-detection.md](./bot-detection.md) and [comparison.md#when-to-combine](./comparison.md#when-to-combine).
 
 ## Composing with scraping frameworks
 

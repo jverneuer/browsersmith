@@ -41,6 +41,7 @@ Registered at module evaluation in `profiles/src/registry.ts` from
 | `chrome-120` | chrome | 120.0.6099.71 | yes | 6291456 | not sent |
 | `chrome-128` | chrome | 128.0.6613.137 | yes | 6291456 | not sent |
 | `chrome-140` | chrome | 140.0.7339.18 | yes | 6291456 | not sent |
+| `chrome-158` | chrome | 158.0.8127.91 | yes | 6291456 | not sent |
 | `firefox-120` | firefox | 120.0 | no | 12582912 | 100 |
 | `firefox-128` | firefox | 128.0 | no | 131072 | not sent |
 | `firefox-135` | firefox | 135.0 | no | 131072 | not sent |
@@ -57,6 +58,10 @@ diverge from the real SETTINGS frame).
 
 - **Default / headline**: `chrome-140` (`CHROME_140`). Most widely tested against
   bot detectors. Use unless you have a reason to mimic a different browser.
+- **Current Chrome**: `chrome-158` (`CHROME_158`). Generated from a real
+  Chrome 158.0.8127.91 capture (ML-DSA signature schemes first, the
+  `trust_anchors` extension). Use when a target match-fingerprints current
+  Chrome; the default stays `chrome-140`.
 - **Firefox**: `firefox-128` (`FIREFOX_128`). Use when a target specifically
   fingerprint-matches Firefox, or when you want a non-GREASE TLS signature.
 - **Safari**: `safari-17`. Distinct cipher order (prioritizes AES-GCM over
@@ -69,8 +74,9 @@ The curated starter constants live in `browsercore/src/profiles.ts`:
 
 ```ts
 export const CHROME_140: ProfileId = profile("chrome-140");
+export const CHROME_158: ProfileId = profile("chrome-158");
 export const FIREFOX_128: ProfileId = profile("firefox-128");
-export const PROFILES = { "chrome-140": CHROME_140, "firefox-128": FIREFOX_128 } as const;
+export const PROFILES = { "chrome-140": CHROME_140, "chrome-158": CHROME_158, "firefox-128": FIREFOX_128 } as const;
 ```
 
 ## Using profiles

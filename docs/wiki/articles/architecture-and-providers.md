@@ -14,7 +14,7 @@ browsercore (entrypoint — re-exports + crawl helper + PROFILES)
   └─ @browsercore/fetch — fetch() + createClient() + connection pool + ALPN dispatch
        ├─ @browsercore/http2 — HTTP/2 framing, HPACK, stream multiplexing
        ├─ @browsercore/http1 — HTTP/1.1 client
-       ├─ @browsercore/tls — TLS 1.3 client (server-negotiated TLS 1.2 is rejected), JA3/JA4 source
+       ├─ @browsercore/tls — TLS 1.3 client (negotiates the twelve TLS 1.2 fallback suites when the server picks TLS 1.2, jverneuer/browsercore-tls#54), JA3/JA4 source
        │    ├─ @browsercore/crypto — AEAD, HKDF, X25519, hashing
        │    └─ @browsercore/transport — TCP + DNS byte stream
        ├─ @browsercore/profiles — Browser fingerprint definitions (pure data)

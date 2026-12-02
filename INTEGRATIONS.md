@@ -332,7 +332,7 @@ These aren't integrations: they're the adversaries. Documenting them because und
 
 **Where browsercore passes:** JA3/JA4 TLS fingerprint (browsercore's ClientHello mirrors the chosen Chrome/Firefox profile, verified byte-for-byte outside the randomised fields against curl-impersonate-profile captures), HTTP/2 SETTINGS frame layout, and HTTP/1.1 header ordering. These are the passive network-layer checks, the ones computed from the first packets.
 
-**Where browsercore does NOT pass:** JS challenges (Turnstile, managed challenges), behavioral analysis, and CAPTCHAs. browsercore doesn't execute JS. Against Cloudflare Enterprise with JS challenges enabled, browsercore gets the challenge just like any non-browser client.
+**Where browsercore does NOT pass:** JS challenges (Turnstile, managed challenges), behavioral analysis, and CAPTCHAs. browsercore doesn't execute JS. Against Cloudflare Enterprise with JS challenges enabled, browsercore gets the challenge just like any non-browser client. Cloudflare's managed challenge is served to every new visitor, real Chrome included; browsersmith gets the homepage once a `cf_clearance` cookie obtained in a real browser under the same User-Agent is passed with `cookieJar`. The clearance is bound to the User-Agent (a UA mismatch was measured as `403`), and both `chrome-140` and `chrome-158` measured `200` on stackoverflow.com with a matched one (jverneuer/browsersmith#88; one site measured).
 
 **Verdict:** browsercore clears the network-layer bar for Cloudflare's *free/pro* bot fight mode and lowers bot scores in Enterprise. It does not bypass JS challenges.
 

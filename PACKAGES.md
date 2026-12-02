@@ -19,7 +19,7 @@ published independently under the `@browsercore/*` scope and composed by the
 
 | package | role |
 | --- | --- |
-| [`@browsercore/tls`](https://github.com/jverneuer/browsercore-tls) | TLS 1.3 client in pure TypeScript with an RFC 5246 TLS 1.2 fallback when the server negotiates it (six ECDHE AEAD suites); browser-profile-driven fingerprints. |
+| [`@browsercore/tls`](https://github.com/jverneuer/browsercore-tls) | TLS 1.3 client in pure TypeScript with an RFC 5246 TLS 1.2 fallback when the server negotiates it (the twelve suites Chrome advertises: six ECDHE AEAD, two ECDHE_RSA AES-CBC-SHA, four static-RSA — jverneuer/browsercore-tls#54); browser-profile-driven fingerprints. |
 | [`@browsercore/proxy`](https://github.com/jverneuer/browsercore-proxy) | HTTP CONNECT + SOCKS5/5h tunnels over any byte stream: what fetch()'s `proxy` option drives. |
 | [`@browsercore/quic`](https://github.com/jverneuer/browsercore-quic) | QUIC transport (RFC 9000): packet framing, streams, congestion; it is HTTP/3's base. |
 | [`@browsercore/http1`](https://github.com/jverneuer/browsercore-http1) | HTTP/1.1 client over any byte stream. |

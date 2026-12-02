@@ -28,7 +28,15 @@ JS engine.
 Sites that challenge visitors with Cloudflare Turnstile, reCAPTCHA,
 proof-of-work puzzles, or any behavior computed in JavaScript require a JS
 runtime to solve. browsercore has none. It can pass a network fingerprint
-check; it cannot pass a computation check.
+check; it cannot pass a computation check. Cloudflare's managed challenge is
+served to every new visitor, real Chrome included; a real browser passes it
+with JavaScript, and browsercore can reuse the `cf_clearance` it earns — obtain
+it in a browser that sends the profile's exact User-Agent string (same IP,
+within the cookie's lifetime) and pass it via `cookieJar`. The clearance is
+bound to the User-Agent: a mismatch was measured as `403`, while both
+`chrome-140` and `chrome-158` measured `200` with a matched one on
+stackoverflow.com (jverneuer/browsersmith#88; one site, not a general
+guarantee).
 
 **What to use instead:** A real browser, or a dedicated CAPTCHA-solving service
 in front of browsercore (though most challenge the network fingerprint *and*
@@ -117,9 +125,10 @@ with `deserializeJar` (or `setCookie` per cookie). browsercore then replays them
 
 ## TLS 1.2-only targets
 
-The TLS layer rejects TLS 1.2-only handshakes up front with a typed error
-rather than falling back silently. If your target only accepts TLS 1.2 and
-you cannot get it to negotiate TLS 1.3, browsercore will not connect.
+Not a limitation. The TLS layer negotiates TLS 1.2 when the server picks it and
+speaks the twelve fallback suites Chrome advertises — six ECDHE AEAD, two
+ECDHE_RSA AES-CBC-SHA and four static-RSA — so a target that only accepts
+TLS 1.2 stays reachable (jverneuer/browsercore-tls#54).
 
 ## Node >= 26 only, ESM only
 

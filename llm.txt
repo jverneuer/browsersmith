@@ -76,9 +76,10 @@ Await the result array (NOT an async generator, no `for await`). Each `CrawlResu
 ### PROFILES: built-in browser fingerprints
 ```ts
 PROFILES["chrome-140"]   // Chrome 140: the recommended default
+PROFILES["chrome-158"]   // Chrome 158.0.8127.91 (real capture)
 PROFILES["firefox-128"]  // Firefox 128
 ```
-Keys are kebab-case strings; dotted access (`PROFILES.CHROME_140`) is a syntax error; use brackets. These two are the curated starters; the full registry (chrome-120/128, edge-120/128, firefox-120/135, safari-17/18) is reachable via `getProfile(id)` / `listProfiles()`.
+Keys are kebab-case strings; dotted access (`PROFILES.CHROME_140`) is a syntax error; use brackets. These three are the curated starters; the full registry (chrome-120/128, edge-120/128, firefox-120/135, safari-17/18) is reachable via `getProfile(id)` / `listProfiles()`.
 
 Each profile produces the full fingerprint triple: TLS ClientHello + HTTP/2 SETTINGS + HTTP/1.1 header name order and casing.
 

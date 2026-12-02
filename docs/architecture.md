@@ -43,7 +43,7 @@ Three reasons, in order of how much they matter.
 | Layer | Interface | Default impl | Swap-in example |
 |---|---|---|---|
 | Transport | `Transport` (read / write / close) | `@browsercore/transport` (TCP via `node:net`) | In-memory `FakeTransport` for tests; a WebRTC datachannel or TUN device |
-| Crypto | AEAD, AES-CBC + HMAC-SHA1 (TLS 1.2 fallback suites) / X25519 / ECDH / HKDF / signatures | `@browsercore/crypto` (`node:crypto`) | WebCrypto backend, Rust-native via `napi-rs`, HSM via PKCS#11 |
+| Crypto | AEAD, AES-CBC + HMAC-SHA1/SHA-384 and RSA PKCS#1 v1.5 encryption (TLS 1.2 fallback suites, jverneuer/browsercore-tls#54) / X25519 / ECDH / HKDF / signatures | `@browsercore/crypto` (`node:crypto`) | WebCrypto backend, Rust-native via `napi-rs`, HSM via PKCS#11 |
 | Compression | `CompressionProvider` (8 methods) | `@browsercore/compression` (`node:zlib` sync APIs) | `WebCompressionStream`, wasm brotli, test double |
 | Datagram | `DatagramTransport` (send / receive datagrams) | caller-supplied UDP socket | in-memory loopback for tests |
 | Profile | `StarterProfile` data | `@browsercore/profiles` (Chrome 140, Firefox 128) | your own via `registerProfile()` |

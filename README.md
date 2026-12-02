@@ -9,10 +9,13 @@ A TypeScript networking stack that impersonates real browsers at the wire level.
 Composes independently published `@browsercore/*` packages into a single `fetch()`
 whose TLS ClientHello (JA3/JA4), HTTP/2 SETTINGS, and header naming and
 ordering are driven by browser profiles. Fingerprints are pinned at hash level
-against values captured from a real Chrome 146 (`t13d1516h2_8daaf6152771_d8a2da3f94cd`;
-tests/fingerprint-computation.test.ts pins the JA4 and the JA3 normalized
-extension set; tests/impersonation-config.test.ts pins the Akamai HTTP/2
-fingerprint components: SETTINGS order, connection WINDOW_UPDATE,
+against real captures: `chrome-140` carries the JA4 of the Chrome 146 capture
+(`t13d1516h2_8daaf6152771_d8a2da3f94cd`; tests/fingerprint-computation.test.ts
+pins the JA4 and the JA3 normalized extension set), and `chrome-158` the JA4
+measured for the Chrome 158.0.8127.91 capture
+(`t13d1517h2_8daaf6152771_cb7bf5808d99`; tests/crawl-targets-tls-h2-profiles.test.ts
+pins it on the wire). tests/impersonation-config.test.ts pins the Akamai HTTP/2
+fingerprint components (SETTINGS order, connection WINDOW_UPDATE,
 pseudo-header order), and HTTP/2 SETTINGS byte-compare
 exactly against the real chrome-140 SETTINGS capture shipped in the published
 `@browsercore/testing` package (SETTINGS have no randomised fields). The
@@ -114,9 +117,11 @@ bot detector inspects is reproduced from a browser profile:
 - **TLS fingerprinting**: Chrome, Firefox, Safari, Edge profiles with correct
   cipher-suite ordering, extension ordering, GREASE (RFC 8701), post-quantum key
   shares (X25519MLKEM768), and signature algorithms. The ClientHello JA3/JA4
-  matches the pinned goldens (real Chrome 146 capture), in Chrome's canonical
-  pre-permutation extension order (Chrome itself shuffles extension order on
-  every handshake).
+  matches the pinned goldens — `t13d1516h2_8daaf6152771_d8a2da3f94cd` for the
+  Chrome 146 capture behind `chrome-140`, `t13d1517h2_8daaf6152771_cb7bf5808d99`
+  for the Chrome 158.0.8127.91 capture behind `chrome-158` — in Chrome's
+  canonical pre-permutation extension order (Chrome itself shuffles extension
+  order on every handshake).
 - **HTTP/2 fingerprinting**: Browser-specific SETTINGS values, window sizes,
   and priority semantics. The Akamai HTTP/2 fingerprint (SETTINGS order +
   WINDOW_UPDATE + PRIORITY frames) matches the target browser.
@@ -156,6 +161,7 @@ Pinned in the `PROFILES` const:
 | Profile | Browser | Post-quantum key share |
 |---------|---------|----------------------|
 | `chrome-140` | Chrome 140+ | X25519MLKEM768 |
+| `chrome-158` | Chrome 158.0.8127.91 | X25519MLKEM768 |
 | `firefox-128` | Firefox 128+ | n/a |
 
 In the registry via `getProfile()` (see [docs/profiles.md](docs/profiles.md)):
@@ -477,7 +483,7 @@ the bundle entirely.
 ### Layer 1 (protocol primitives)
 | Package | Depends on | Purpose |
 |---------|------------|---------|
-| **@browsercore/tls** [![npm version](https://img.shields.io/npm/v/@browsercore/tls)](https://www.npmjs.com/package/@browsercore/tls) [![CI](https://img.shields.io/github/actions/workflow/status/jverneuer/browsercore-tls/ci.yml?label=ci)](https://github.com/jverneuer/browsercore-tls/actions/workflows/ci.yml) | crypto, transport, contracts | TLS 1.3 client (RFC 8446) with an RFC 5246 TLS 1.2 fallback the server may select: six ECDHE AEAD suites (ECDHE_RSA / ECDHE_ECDSA × AES-128-GCM / AES-256-GCM / ChaCha20-Poly1305); JA3/JA4 |
+| **@browsercore/tls** [![npm version](https://img.shields.io/npm/v/@browsercore/tls)](https://www.npmjs.com/package/@browsercore/tls) [![CI](https://img.shields.io/github/actions/workflow/status/jverneuer/browsercore-tls/ci.yml?label=ci)](https://github.com/jverneuer/browsercore-tls/actions/workflows/ci.yml) | crypto, transport, contracts | TLS 1.3 client (RFC 8446) with an RFC 5246 TLS 1.2 fallback the server may select: the twelve suites Chrome advertises — six ECDHE AEAD (ECDHE_RSA / ECDHE_ECDSA × AES-128-GCM / AES-256-GCM / ChaCha20-Poly1305), two ECDHE_RSA AES-CBC-SHA and four static-RSA suites (jverneuer/browsercore-tls#54); JA3/JA4 |
 | **@browsercore/http1** [![npm version](https://img.shields.io/npm/v/@browsercore/http1)](https://www.npmjs.com/package/@browsercore/http1) [![CI](https://img.shields.io/github/actions/workflow/status/jverneuer/browsercore-http1/ci.yml?label=ci)](https://github.com/jverneuer/browsercore-http1/actions/workflows/ci.yml) | transport, contracts | HTTP/1.1 client |
 | **@browsercore/http2** [![npm version](https://img.shields.io/npm/v/@browsercore/http2)](https://www.npmjs.com/package/@browsercore/http2) [![CI](https://img.shields.io/github/actions/workflow/status/jverneuer/browsercore-http2/ci.yml?label=ci)](https://github.com/jverneuer/browsercore-http2/actions/workflows/ci.yml) | crypto, transport, contracts, zod | HTTP/2 framing, HPACK, stream multiplexing |
 | **@browsercore/proxy** [![npm version](https://img.shields.io/npm/v/@browsercore/proxy)](https://www.npmjs.com/package/@browsercore/proxy) [![CI](https://img.shields.io/github/actions/workflow/status/jverneuer/browsercore-proxy/ci.yml?label=ci)](https://github.com/jverneuer/browsercore-proxy/actions/workflows/ci.yml) | zod, contracts | HTTP CONNECT + SOCKS5/5h proxy tunnels |

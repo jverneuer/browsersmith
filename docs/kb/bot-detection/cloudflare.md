@@ -56,6 +56,15 @@ For suspicious clients, Cloudflare serves JavaScript challenges that check:
 **HIGH** for Layers 1-3 (wire-level signals browsercore should address).
 **OUT OF SCOPE** for Layers 4-6 (browser automation / JavaScript territory).
 
+Cloudflare's managed challenge is served to every new visitor, real Chrome
+included, and a browser passes it with JavaScript; browsercore does not
+execute JavaScript. The way through is a `cf_clearance` cookie obtained in a
+real browser that sends the profile's exact User-Agent string (same IP, within
+the cookie's lifetime), passed with `cookieJar` — the clearance is bound to the
+User-Agent (a UA mismatch was measured as `403`), and both `chrome-140` and
+`chrome-158` measured `200` with a matched one on stackoverflow.com
+(jverneuer/browsersmith#88; one site measured).
+
 ## What browsercore Must Fix
 
 1. **TLS fingerprint consistency**: JA4 must match the claimed browser
