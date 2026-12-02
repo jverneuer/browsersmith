@@ -15,7 +15,7 @@
 import type { ProfileId } from "@browsercore/profiles";
 
 /** Cast a string literal to the branded ProfileId (the registry guarantees it). */
-function profile(s: "chrome-140" | "firefox-128"): ProfileId {
+function profile(s: "chrome-140" | "chrome-158" | "firefox-128"): ProfileId {
     return s as ProfileId;
 }
 
@@ -27,6 +27,16 @@ function profile(s: "chrome-140" | "firefox-128"): ProfileId {
 export const CHROME_140: ProfileId = profile("chrome-140");
 
 /**
+ * The Chrome 158 profile, generated from a real Chrome 158.0.8127.91 capture
+ * (`@browsercore/profiles` 0.2.10; jverneuer/browsercore-profiles#70):
+ * ML-DSA signature schemes first, the `trust_anchors` extension, and Chrome
+ * 158's HTTP/1.1 headers (`accept-encoding: gzip, deflate, br, zstd`). Pin it
+ * when a target match-fingerprints current Chrome; the default stays
+ * {@link CHROME_140}.
+ */
+export const CHROME_158: ProfileId = profile("chrome-158");
+
+/**
  * The Firefox profile. Matches Firefox's TLS fingerprint and HTTP/2 frame
  * layout. Use when a target specifically fingerprint-matches Firefox.
  */
@@ -35,6 +45,7 @@ export const FIREFOX_128: ProfileId = profile("firefox-128");
 /** All documented, supported starter profile ids. */
 export const PROFILES = {
     "chrome-140": CHROME_140,
+    "chrome-158": CHROME_158,
     "firefox-128": FIREFOX_128,
 } as const;
 

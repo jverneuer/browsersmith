@@ -1,15 +1,18 @@
 /**
- * TLS 1.2 servers that speak only the CBC fallback suites Chrome advertises
- * must be reachable, because they are reachable for Chrome: the profiles
- * offer TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA and ..._AES_256_CBC_SHA, so a server
- * of the Windows Server 2012 R2 generation, which has no ECDHE AEAD suite,
- * picks one of them for us exactly as it does for Chrome (browsersmith#96).
+ * TLS 1.2 servers that speak only the fallback suites Chrome advertises must
+ * be reachable, because they are reachable for Chrome: the profiles offer the
+ * two CBC fallbacks TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA / ..._AES_256_CBC_SHA
+ * (a Windows Server 2012 R2-generation server picks one of them, browsersmith#96)
+ * and the four static-RSA suites TLS_RSA_WITH_AES_128_GCM_SHA256 /
+ * AES_256_GCM_SHA384 / AES_128_CBC_SHA / AES_256_CBC_SHA
+ * (jverneuer/browsercore-tls#54).
  *
  * The loopback server is node:tls pinned to TLS 1.2 and restricted to ONE
- * cipher per test, with an RSA leaf (the ECDHE_RSA suites need one). The
- * response is 60 KB so it spans several CBC records in both directions of
- * the exchange. Assertions read what the server observed: protocol and
- * negotiated cipher from the server's own socket.
+ * cipher per test, with an RSA leaf (the ECDHE_RSA and static-RSA suites need
+ * one; the leaf carries keyEncipherment for the static-RSA key exchange). The
+ * response is 60 KB so it spans several records in both directions of the
+ * exchange. Assertions read what the server observed: protocol and negotiated
+ * cipher from the server's own socket.
  */
 
 import { afterEach, describe, expect, it } from "vitest";
@@ -76,4 +79,39 @@ describe("crawl() against a TLS 1.2 server restricted to a CBC fallback suite", 
         expect(result.ok).toBe(false);
         expect(result.error).toMatch(/cipher suite|handshake/i);
     });
+});
+
+describe("crawl() against a TLS 1.2 server restricted to a static-RSA suite", () => {
+    // Chrome advertises four static-RSA suites (jverneuer/browsercore-tls#54);
+    // @browsercore/tls 0.6.2+ implements them, so the rows are positive.
+    // Names are OpenSSL's, as node:tls' `ciphers` option takes them.
+    const STATIC_RSA_SUITES = [
+        ["AES128-GCM-SHA256", "TLS_RSA_WITH_AES_128_GCM_SHA256"],
+        ["AES256-GCM-SHA384", "TLS_RSA_WITH_AES_256_GCM_SHA384"],
+        ["AES128-SHA", "TLS_RSA_WITH_AES_128_CBC_SHA"],
+        ["AES256-SHA", "TLS_RSA_WITH_AES_256_CBC_SHA"],
+    ] as const;
+
+    for (const [cipher, tlsName] of STATIC_RSA_SUITES) {
+        it(`completes the handshake over ${tlsName} (${cipher}) and reads a multi-record response`, async () => {
+            const server = track(
+                await startHttpsTarget({
+                    certificates: [RSA_LEAF],
+                    privateKey: RSA_LEAF_KEY,
+                    alpnProtocols: ["http/1.1"],
+                    minVersion: "TLSv1.2",
+                    maxVersion: "TLSv1.2",
+                    ciphers: cipher,
+                    responseBody: BODY,
+                }),
+            );
+            const result = firstResult(await bounded(crawl([loopbackUrl(server.port)], { tls: RSA_ANCHORED }), `${cipher} crawl`));
+            expect(result.ok).toBe(true);
+            expect(result.status).toBe(200);
+            expect(await result.response?.text()).toBe(BODY);
+            expect(server.log[0]?.protocol).toBe("TLSv1.2");
+            // The server names the suite from its own side of the handshake.
+            expect(server.log[0]?.cipher).toBe(cipher);
+        });
+    }
 });

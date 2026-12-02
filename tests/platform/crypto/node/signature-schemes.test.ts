@@ -219,6 +219,25 @@ describe("unknown signature scheme", () => {
     });
 });
 
+describe("ML-DSA schemes fail closed (no provider verifies them yet)", () => {
+    // Chrome 158 advertises mldsa44/65/87 ahead of the classic schemes
+    // (jverneuer/browsercore-profiles#70); node:crypto has no ML-DSA, so an
+    // ML-DSA-signed handshake must surface as the typed error, never as a
+    // silent pass (jverneuer/browsercore-tls#133, jverneuer/browsercore-crypto#74).
+    const ML_DSA_SCHEMES: readonly SignatureScheme[] = ["mldsa44", "mldsa65", "mldsa87"];
+
+    for (const scheme of ML_DSA_SCHEMES) {
+        it(`throws UnsupportedAlgorithmError for ${scheme}`, () => {
+            const verifyMlDsa = () =>
+                provider.verifySignature(scheme, rsa2048.spkiDer, new Uint8Array(0), MESSAGE);
+            expect(verifyMlDsa).toThrow(UnsupportedAlgorithmError);
+            expect(verifyMlDsa).toThrow(
+                `Unsupported crypto algorithm: unsupported signature scheme: ${scheme}`,
+            );
+        });
+    }
+});
+
 describe("prototype-member and empty scheme names still throw the typed error", () => {
     // "__proto__", "constructor", "toString" and "hasOwnProperty" resolve to
     // Object.prototype members on a plain object-literal table, so the lookup

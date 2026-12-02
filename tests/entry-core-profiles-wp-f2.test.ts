@@ -226,12 +226,13 @@ describe("WP-F2.2 the two entries disagree on purpose", () => {
 });
 
 describe("WP-F2.3 profiles: curated ids, registry, and crawl", () => {
-    it("PROFILES keys are exactly chrome-140 and firefox-128", () => {
-        expect(Object.keys(PROFILES).sort()).toEqual(["chrome-140", "firefox-128"]);
+    it("PROFILES keys are exactly chrome-140, chrome-158 and firefox-128", () => {
+        expect(Object.keys(PROFILES).sort()).toEqual(["chrome-140", "chrome-158", "firefox-128"]);
     });
 
-    it("listProfiles() contains both starter ids", () => {
+    it("listProfiles() contains every starter id", () => {
         expect(listProfiles()).toContain("chrome-140");
+        expect(listProfiles()).toContain("chrome-158");
         expect(listProfiles()).toContain("firefox-128");
     });
 

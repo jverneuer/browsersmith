@@ -29,6 +29,16 @@ import { firstResult } from "./fixtures/crawl-results.js";
 const GOLDEN_CHROME_JA4 = "t13d1516h2_8daaf6152771_d8a2da3f94cd";
 /** Pinned observed firefox-128 ClientHello JA4 (stable across handshakes: GREASE is stripped). */
 const FIREFOX_128_JA4 = "t13d1714h2_5b57614c22b0_6feedaa227c1";
+/**
+ * The measured chrome-158 ClientHello JA4: identical for all 39 captured
+ * ClientHellos of the Chrome 158.0.8127.91 capture this profile was generated
+ * from (jverneuer/browsercore-profiles#70; evidence
+ * /tmp/bs-verify-2026-12-01/tls12/live-evidence-chrome158-ja4.md).
+ */
+const CHROME_158_JA4 = "t13d1517h2_8daaf6152771_cb7bf5808d99";
+/** The trust_anchors extension Chrome 158 adds (jverneuer/browsercore-profiles#70). */
+const TRUST_ANCHORS_EXTENSION_TYPE = 0xca34;
+const TRUST_ANCHORS_EXTENSION_LENGTH = 186;
 
 const ROOT_DER = tlsAnchorDer("root.pem");
 const CHAIN = [readTlsChainPem("leaf.pem"), readTlsChainPem("intermediate.pem")];
@@ -77,6 +87,20 @@ describe("crawl() ClientHello on the wire per profile", () => {
         expect(computeJa3(raw)).toMatch(/^[0-9a-f]{32}$/);
         expect(computeJa4(raw)).toBe(GOLDEN_CHROME_JA4);
         expect(parseSniHostname(parseClientHelloWire(raw))).toBe("localhost");
+    });
+
+    it("chrome-158 hashes to the measured Chrome 158 JA4 and carries the trust_anchors extension", async () => {
+        const raw = await captureClientHello("chrome-158", "localhost");
+        expect(computeJa3(raw)).toMatch(/^[0-9a-f]{32}$/);
+        expect(computeJa4(raw)).toBe(CHROME_158_JA4);
+        // The sink captured the ClientHello the server received; the parser
+        // exposes its extension types (no fixture change needed).
+        const hello = parseClientHelloWire(raw);
+        const trustAnchors = hello.extensions.find(
+            (extension) => extension.type === TRUST_ANCHORS_EXTENSION_TYPE,
+        );
+        expect(trustAnchors, "chrome-158 must send trust_anchors (0xca34)").toBeDefined();
+        expect(trustAnchors?.length).toBe(TRUST_ANCHORS_EXTENSION_LENGTH);
     });
 
     it("firefox-128 JA4 is the pinned observed value and is stable across two handshakes", async () => {
@@ -147,6 +171,25 @@ describe("crawl() profile to request headers over real TLS", () => {
             expect(promised, `profile ${id} promises a user-agent`).toBeDefined();
             expect(headerValue(lastRequest(server), "user-agent")).toBe(promised);
         }
+    });
+
+    it("chrome-158 sends accept-encoding: gzip, deflate, br on HTTP/1.1 (the zstd gap)", async () => {
+        const server = track(
+            await startHttpsTarget({
+                certificates: CHAIN,
+                privateKey: LEAF_KEY,
+                alpnProtocols: ["http/1.1"],
+            }),
+        );
+        const result = firstResult(
+            await bounded(crawl([loopbackUrl(server.port)], { profile: "chrome-158", tls: ANCHORED }), "crawl chrome-158"),
+        );
+        expect(result.ok).toBe(true);
+        // The profile's http1.acceptEncoding is "gzip, deflate, br, zstd";
+        // @browsercore/fetch intersects it with what @browsercore/compression
+        // can decode (gzip, deflate, br, identity — no zstd), so zstd stays out
+        // of the header. Tracked in jverneuer/browsercore-compression#33.
+        expect(headerValue(lastRequest(server), "accept-encoding")).toBe("gzip, deflate, br");
     });
 
     it('"none" sends no user-agent (pinned)', async () => {
