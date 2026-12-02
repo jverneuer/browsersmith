@@ -20,7 +20,7 @@ Eight protocol-level building blocks. None depend on `fetch` or `browsersmith`; 
 
 ### `@browsercore/tls` [![npm](https://img.shields.io/npm/v/@browsercore/tls)](https://www.npmjs.com/package/@browsercore/tls)
 
-**Responsibility:** Pure-TypeScript TLS 1.3 client: handshake, record layer, RFC 8446 §7.1 key schedule, X.509 validation. Key shares: X25519, secp256r1, secp384r1. No `node:crypto`, no native bindings. The server-negotiated TLS 1.2 fallback runs the full RFC 5246 flight (six ECDHE AEAD suites); not implemented are 0-RTT early data and mTLS. Received NewSessionTickets ARE parsed, the resumption PSK is derived and tickets are cached per server name (`TlsConnection.getResumptionTicket()`); supplying one via `resumptionTicket` makes the ClientHello offer it as the single `pre_shared_key` identity, while `early_data` (0-RTT) is never sent. HelloRetryRequest and cert compression (`compress_certificate`, RFC 8879, brotli) ARE implemented.
+**Responsibility:** Pure-TypeScript TLS 1.3 client: handshake, record layer, RFC 8446 §7.1 key schedule, X.509 validation. Key shares: X25519, secp256r1, secp384r1. No `node:crypto`, no native bindings. The server-negotiated TLS 1.2 fallback runs the full RFC 5246 flight (six ECDHE AEAD suites and, from 0.6.1, the two ECDHE_RSA AES-CBC fallback suites; the static-RSA suites are not implemented); not implemented are 0-RTT early data and mTLS. Received NewSessionTickets ARE parsed, the resumption PSK is derived and tickets are cached per server name (`TlsConnection.getResumptionTicket()`); supplying one via `resumptionTicket` makes the ClientHello offer it as the single `pre_shared_key` identity, while `early_data` (0-RTT) is never sent. HelloRetryRequest and cert compression (`compress_certificate`, RFC 8879, brotli) ARE implemented.
 
 **Depends on:** `contracts`, `crypto`, `transport`.
 
@@ -32,7 +32,7 @@ Eight protocol-level building blocks. None depend on `fetch` or `browsersmith`; 
 
 ### `@browsercore/crypto` [![npm](https://img.shields.io/npm/v/@browsercore/crypto)](https://www.npmjs.com/package/@browsercore/crypto)
 
-**Responsibility:** The `CryptoProvider` surface plus pure crypto primitives: AEAD cipher ids, HKDF/hash ids, an X25519 backend (`NobleX25519Backend`), and PKCS#8/SPKI key helpers, with typed errors included. The Node implementation of the provider lives in browsersmith (`nodeCryptoProvider`, backed by `node:crypto`); no backend is wired in here.
+**Responsibility:** The `CryptoProvider` surface plus pure crypto primitives: AEAD cipher ids, HKDF/hash ids, an X25519 backend (`NobleX25519Backend`), and PKCS#8/SPKI key helpers, with typed errors included. The Node implementation of the provider lives in browsersmith (`nodeCryptoProvider`, backed by `node:crypto`); no backend is wired in here. The provider's optional methods for the TLS 1.2 fallback suites — AES-CBC encrypt/decrypt, HMAC-SHA1 and RSA PKCS#1 v1.5 encryption, added to the `CryptoProvider` contract in `@browsercore/contracts` 0.2.12 — are implemented only in browsersmith's provider; a provider without them gets `handshake_failure` at the ServerHello when a server selects one of those suites.
 
 **Depends on:** `contracts` (shared types only).
 

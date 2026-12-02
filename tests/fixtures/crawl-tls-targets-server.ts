@@ -35,7 +35,9 @@ export type TlsChainFile =
     | "wrong-host-leaf.pem"
     | "wrong-host-leaf-key.pem"
     | "self-signed.pem"
-    | "self-signed-key.pem";
+    | "self-signed-key.pem"
+    | "rsa-leaf.pem"
+    | "rsa-leaf-key.pem";
 
 const CHAIN_DIR = new URL("./tls-chains/", import.meta.url);
 
@@ -68,6 +70,8 @@ export interface ObservedConnection {
     alpnProtocol: string | null;
     /** Negotiated TLS version from socket.getProtocol(); null when unknown. */
     protocol: string | null;
+    /** OpenSSL name of the negotiated cipher suite from socket.getCipher(); null when unknown. */
+    cipher: string | null;
     /** Requests carried over this connection, in arrival order. */
     requests: ObservedRequest[];
     /** HTTP/2 only: the client's initial SETTINGS frame. */
@@ -99,6 +103,10 @@ export interface TlsTargetOptions {
     readonly alpnProtocols?: readonly string[];
     readonly minVersion?: "TLSv1.2" | "TLSv1.3";
     readonly maxVersion?: "TLSv1.2" | "TLSv1.3";
+    /** OpenSSL cipher list restricting what the server accepts (node:tls `ciphers`). */
+    readonly ciphers?: string;
+    /** Body of the 200 response; long bodies span several TLS records. Defaults to "ok". */
+    readonly responseBody?: string;
     /** Bind host. Defaults to 127.0.0.1; use "::1" for the IPv6 case. */
     readonly host?: string;
 }
@@ -119,9 +127,9 @@ export interface ClientHelloSink {
 }
 
 /** The fixed 200 response every target sends (explicit length keeps h1 alive). */
-function sendOk(res: { writeHead: (status: number, headers: Record<string, string>) => void; end: (body: string) => void }): void {
-    res.writeHead(200, { "content-type": "text/plain", "content-length": "2" });
-    res.end("ok");
+function sendOk(res: { writeHead: (status: number, headers: Record<string, string>) => void; end: (body: string) => void }, body: string = "ok"): void {
+    res.writeHead(200, { "content-type": "text/plain", "content-length": String(body.length) });
+    res.end(body);
 }
 
 function emptyConnection(): ObservedConnection {
@@ -129,6 +137,7 @@ function emptyConnection(): ObservedConnection {
         servername: null,
         alpnProtocol: null,
         protocol: null,
+        cipher: null,
         requests: [],
         remoteSettings: null,
         pseudoHeaderOrder: null,
@@ -141,6 +150,7 @@ function tlsConnection(socket: TLSSocket): ObservedConnection {
         servername: typeof socket.servername === "string" ? socket.servername : null,
         alpnProtocol: typeof socket.alpnProtocol === "string" ? socket.alpnProtocol : null,
         protocol: socket.getProtocol() ?? null,
+        cipher: socket.getCipher()?.name ?? null,
         requests: [],
         remoteSettings: null,
         pseudoHeaderOrder: null,
@@ -228,9 +238,10 @@ export async function startHttpsTarget(options: TlsTargetOptions): Promise<Crawl
                 : { ALPNProtocols: [...options.alpnProtocols] }),
             ...(options.minVersion === undefined ? {} : { minVersion: options.minVersion }),
             ...(options.maxVersion === undefined ? {} : { maxVersion: options.maxVersion }),
+            ...(options.ciphers === undefined ? {} : { ciphers: options.ciphers }),
         },
         (req, res) => {
-            sendOk(res);
+            sendOk(res, options.responseBody);
             const connection = bySocket.get(req.socket);
             if (connection !== undefined) {
                 connection.requests.push(toObservedRequest(req));
@@ -290,6 +301,7 @@ export async function startHttp2Target(options: Http2TargetOptions): Promise<Cra
             ...(options.allowHttp1 === undefined ? {} : { allowHTTP1: options.allowHttp1 }),
             ...(options.minVersion === undefined ? {} : { minVersion: options.minVersion }),
             ...(options.maxVersion === undefined ? {} : { maxVersion: options.maxVersion }),
+            ...(options.ciphers === undefined ? {} : { ciphers: options.ciphers }),
         },
         (req, res) => {
             sendOk(res);

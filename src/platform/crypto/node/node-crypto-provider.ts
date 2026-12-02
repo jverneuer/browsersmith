@@ -16,8 +16,12 @@ import {
     createVerify,
     createECDH,
     createCipheriv,
+    createDecipheriv,
+    publicEncrypt,
     verify,
     constants,
+    type Cipheriv,
+    type Decipheriv,
 } from "node:crypto";
 
 import {
@@ -345,16 +349,55 @@ export class NodeCryptoProvider implements CryptoProvider {
         // QUIC header protection (RFC 9001 §5.4.1) requires AES-ECB on a
         // single 16-byte block. ECB mode takes no IV. Only AES-128 (16-byte
         // key) and AES-256 (32-byte key) are used by QUIC.
-        const algorithm = key.length === 16 ? "aes-128-ecb" : "aes-256-ecb";
-        const cipher = createCipheriv(algorithm, key, new Uint8Array(0));
+        const cipher = createCipheriv(key.length === 16 ? "aes-128-ecb" : "aes-256-ecb", key, new Uint8Array(0));
         cipher.setAutoPadding(false);
-        const out = new Uint8Array(cipher.update(block));
-        const final = new Uint8Array(cipher.final());
-        const result = new Uint8Array(out.length + final.length);
-        result.set(out, 0);
-        result.set(final, out.length);
-        return result;
+        return runBlockCipher(cipher, block);
     }
+
+    public aesCbcEncrypt(key: Uint8Array, iv: Uint8Array, plaintext: Uint8Array): Uint8Array {
+        // Raw AES-CBC with no padding of its own: TLS 1.2 pads the plaintext
+        // before it gets here (RFC 5246 §6.2.3.2), so the cipher must not add
+        // PKCS#7 on top. The key length selects the AES variant, as for ECB.
+        const cipher = createCipheriv(key.length === 16 ? "aes-128-cbc" : "aes-256-cbc", key, iv);
+        cipher.setAutoPadding(false);
+        return runBlockCipher(cipher, plaintext);
+    }
+
+    public aesCbcDecrypt(key: Uint8Array, iv: Uint8Array, ciphertext: Uint8Array): Uint8Array {
+        const decipher = createDecipheriv(key.length === 16 ? "aes-128-cbc" : "aes-256-cbc", key, iv);
+        decipher.setAutoPadding(false);
+        return runBlockCipher(decipher, ciphertext);
+    }
+
+    public hmacSha1(key: Uint8Array, data: Uint8Array): Uint8Array {
+        // The MAC of the TLS 1.2 CBC suites (RFC 5246 §6.2.3.1). Not routed
+        // through hmac(): that method takes a HashId, and SHA-1 stays out of
+        // HashId, which selects the HKDF and PRF hash everywhere else.
+        return new Uint8Array(createHmac("sha1", key).update(data).digest());
+    }
+
+    public rsaEncryptPkcs1(publicKey: Uint8Array, plaintext: Uint8Array): Uint8Array {
+        // RSAES-PKCS1-v1_5 (RFC 8017 §7.2): a TLS 1.2 client encrypts the
+        // 48-byte pre-master secret with the server's RSA key for the
+        // static-RSA suites (RFC 5246 §7.4.7.1). node:crypto adds the random
+        // padding; the key is the certificate's DER SubjectPublicKeyInfo.
+        const key = createPublicKey({ key: publicKey, format: "der", type: "spki" });
+        return new Uint8Array(publicEncrypt({ key, padding: constants.RSA_PKCS1_PADDING }, plaintext));
+    }
+}
+
+/**
+ * Run a block cipher over whole blocks with node:crypto's padding switched off,
+ * returning update() and final() as one array. node:crypto rejects a key or IV
+ * of the wrong length and a length that is not a multiple of the block size.
+ */
+function runBlockCipher(cipher: Cipheriv | Decipheriv, data: Uint8Array): Uint8Array {
+    const out = new Uint8Array(cipher.update(data));
+    const final = new Uint8Array(cipher.final());
+    const result = new Uint8Array(out.length + final.length);
+    result.set(out, 0);
+    result.set(final, out.length);
+    return result;
 }
 
 /** Map a branded {@link EcdhCurve} to the node:crypto curve name. */

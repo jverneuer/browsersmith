@@ -27,6 +27,10 @@
 #                          (SAN DNS:localhost,IP:127.0.0.1) — the default-mode
 #                          fixture: hostname-only verification must accept it
 #   self-signed-key.pem    its private key
+#   rsa-leaf.pem           SELF-SIGNED RSA-2048 server certificate for localhost
+#                          (same shape as self-signed.pem) — the ECDHE_RSA
+#                          TLS 1.2 suites need an RSA leaf (browsersmith#96)
+#   rsa-leaf-key.pem       its private key
 #
 # The root and intermediate private keys are transient signing material and
 # are deleted after signing — the tests never need them (a server presents
@@ -83,6 +87,15 @@ subjectAltName = DNS:localhost, IP:127.0.0.1
 "
 
 # The hostname-mismatch leaf: valid chain, wrong names.
+# The RSA leaf needs keyEncipherment beside digitalSignature: it also serves
+# the static-RSA key exchange, where the client encrypts with this key.
+RSA_LEAF_EXT="[ v3_leaf ]
+basicConstraints = CA:FALSE
+keyUsage = critical, digitalSignature, keyEncipherment
+extendedKeyUsage = serverAuth
+subjectAltName = DNS:localhost, IP:127.0.0.1
+"
+
 WRONG_HOST_LEAF_EXT="[ v3_leaf_wrong_host ]
 basicConstraints = CA:FALSE
 keyUsage = critical, digitalSignature
@@ -95,11 +108,12 @@ write_ext_files() {
     printf '%s' "$INTERMEDIATE_EXT" > "$DIR/.intermediate-ext.cnf"
     printf '%s' "$LEAF_EXT" > "$DIR/.leaf-ext.cnf"
     printf '%s' "$WRONG_HOST_LEAF_EXT" > "$DIR/.leaf-wrong-host-ext.cnf"
+    printf '%s' "$RSA_LEAF_EXT" > "$DIR/.rsa-leaf-ext.cnf"
 }
 
 cleanup() {
     rm -f "$DIR/.root-ext.cnf" "$DIR/.intermediate-ext.cnf" "$DIR/.leaf-ext.cnf" \
-        "$DIR/.leaf-wrong-host-ext.cnf" "$DIR/.root-key.pem" \
+        "$DIR/.leaf-wrong-host-ext.cnf" "$DIR/.rsa-leaf-ext.cnf" "$DIR/.root-key.pem" \
         "$DIR/.intermediate-key.pem" "$DIR/.other-root-key.pem" \
         "$DIR"/*.csr
 }
@@ -163,6 +177,15 @@ main() {
         -subj "$LEAF_SUBJ" -days "$DAYS" -set_serial 1005 \
         -config "$DIR/.leaf-ext.cnf" -extensions v3_leaf -sha256 >/dev/null 2>&1
 
+    # 6b. The self-signed RSA server certificate: the ECDHE_RSA suites of TLS 1.2
+    #     require an RSA leaf (RFC 4492 section 2.1 semantics), which the
+    #     P-256 fixtures cannot serve. keyEncipherment is set because the same
+    #     leaf serves the static-RSA suites later.
+    "$OPENSSL" req -x509 -newkey rsa:2048 -nodes \
+        -keyout "$DIR/rsa-leaf-key.pem" -out "$DIR/rsa-leaf.pem" \
+        -subj "$LEAF_SUBJ" -days "$DAYS" -set_serial 1007 \
+        -config "$DIR/.rsa-leaf-ext.cnf" -extensions v3_leaf -sha256 >/dev/null 2>&1
+
     # 7. The unrelated root (wrong-anchor fixture).
     "$OPENSSL" req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes \
         -keyout "$DIR/.other-root-key.pem" -out "$DIR/other-root.pem" \
@@ -184,6 +207,8 @@ main() {
     echo "verified self-signed certificate as its own anchor"
     "$OPENSSL" verify -CAfile "$DIR/other-root.pem" "$DIR/other-root.pem" >/dev/null
     echo "verified other-root as its own anchor"
+    "$OPENSSL" verify -CAfile "$DIR/rsa-leaf.pem" "$DIR/rsa-leaf.pem" >/dev/null
+    echo "verified rsa-leaf as its own anchor"
     if "$OPENSSL" verify -CAfile "$DIR/root.pem" -untrusted "$DIR/intermediate.pem" \
         "$DIR/expired-leaf.pem" >/dev/null 2>&1; then
         echo "error: expired-leaf fixture verifies but must NOT (validity 2020..2021)" >&2
