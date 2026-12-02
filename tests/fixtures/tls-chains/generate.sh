@@ -178,7 +178,7 @@ main() {
         -config "$DIR/.leaf-ext.cnf" -extensions v3_leaf -sha256 >/dev/null 2>&1
 
     # 6b. The self-signed RSA server certificate: the ECDHE_RSA suites of TLS 1.2
-    #     require an RSA leaf (RFC 4492 section 2.1 semantics), which the
+    #     require an RSA leaf (RFC 4492 section 2.4, ECDHE_RSA), which the
     #     P-256 fixtures cannot serve. keyEncipherment is set because the same
     #     leaf serves the static-RSA suites later.
     "$OPENSSL" req -x509 -newkey rsa:2048 -nodes \
