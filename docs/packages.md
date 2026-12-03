@@ -120,13 +120,13 @@ Three packages that compose the leaf layers into a higher-level API: the surface
 
 ### `@browsercore/profiles` [![npm](https://img.shields.io/npm/v/@browsercore/profiles)](https://www.npmjs.com/package/@browsercore/profiles)
 
-**Responsibility:** Profile registry: single source of truth for browser fingerprint bundles. Each `BrowserProfile` is a `{ id, name, version, tls, http1, http2 }` bundle. Ships ten profiles (`chrome-140`, `firefox-128` pinned in browsersmith's `PROFILES`, plus `chrome-120/128`, `firefox-120/135`, `safari-17/18`, `edge-120/128`); `registerProfile(profile)` takes a full `BrowserProfile` and adds or overwrites by id. See [profiles](./profiles.md).
+**Responsibility:** Profile registry: single source of truth for browser fingerprint bundles. Each `BrowserProfile` is a `{ id, name, version, tls, http1, http2 }` bundle. Ships eleven profiles (`chrome-140`, `chrome-158`, `firefox-128` pinned in browsersmith's `PROFILES`, plus `chrome-120/128`, `firefox-120/135`, `safari-17/18`, `edge-120/128`); `registerProfile(profile)` takes a full `BrowserProfile` and adds or overwrites by id. See [profiles](./profiles.md).
 
 **Depends on:** `contracts` (shared types only).
 
 **Public API highlights:** `getProfile(id)`, `listProfiles()`, `registerProfile(profile)`, `ProfileId` branded type, `BrowserProfile` / `TlsProfile` / `Http1Profile` / `Http2Profile` interfaces, `buildExpectedClientHello()` / `validateProfileAgainstCapture()` golden-validation helpers.
 
-**Install standalone when:** you're using `@browsercore/fetch` directly (not browsersmith) and want the full registry instead of just the two starter ids.
+**Install standalone when:** you're using `@browsercore/fetch` directly (not browsersmith) and want the full registry instead of just the three starter ids.
 
 **Repo:** [github.com/jverneuer/browsercore-profiles](https://github.com/jverneuer/browsercore-profiles)
 

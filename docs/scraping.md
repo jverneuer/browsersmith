@@ -4,7 +4,7 @@ The networking layer of a scraper that doesn't get 403'd. Sessions, concurrency,
 
 ## Why scraping needs fingerprint matching
 
-Most bot-protected targets (Cloudflare, Akamai, DataDome, PerimeterX) fingerprint the TLS `ClientHello` and HTTP/2 `SETTINGS` frame, then 403 anything that doesn't match a known browser, before your code sees a response. Stock `fetch`, `undici`, `got`, and `axios` all fail this check. browsersmith ships wire-identical Chrome 140 / Firefox 128 fingerprints, so the request reaches your handler instead of the bot wall. See [bot-detection.md](./bot-detection.md) for the mechanism, [profiles.md](./profiles.md) for what's in a profile.
+Most bot-protected targets (Cloudflare, Akamai, DataDome, PerimeterX) fingerprint the TLS `ClientHello` and HTTP/2 `SETTINGS` frame, then 403 anything that doesn't match a known browser, before your code sees a response. Stock `fetch`, `undici`, `got`, and `axios` all fail this check. browsersmith ships wire-identical Chrome 140 / Chrome 158 / Firefox 128 fingerprints, so the request reaches your handler instead of the bot wall. See [bot-detection.md](./bot-detection.md) for the mechanism, [profiles.md](./profiles.md) for what's in a profile.
 
 ## The basic scraping loop
 

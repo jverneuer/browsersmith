@@ -65,13 +65,16 @@ list (which includes "Microsoft Edge") and a slightly different extension
 order.
 
 The entrypoint `browsercore` also exports a curated `PROFILES` constant that
-documents the two starter profiles the examples use:
+documents the three starter profiles the examples use:
 
 ```ts
 import { PROFILES } from "browsersmith";
 
 // The headline Chrome profile: matches Chrome 140 on the wire.
 const chrome: ProfileId = PROFILES["chrome-140"];
+
+// Chrome 158 profile: matches Chrome 158 on the wire.
+const chrome158: ProfileId = PROFILES["chrome-158"];
 
 // The Firefox profile: use when a target specifically matches Firefox.
 const firefox: ProfileId = PROFILES["firefox-128"];

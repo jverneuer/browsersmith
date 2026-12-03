@@ -140,8 +140,9 @@ interface CrawlResult {
 
 ```ts
 const CHROME_140: ProfileId;    // "chrome-140": headline Chrome
+const CHROME_158: ProfileId;    // "chrome-158": Chrome 158
 const FIREFOX_128: ProfileId;   // "firefox-128": Firefox
-const PROFILES: { "chrome-140": ProfileId; "firefox-128": ProfileId };
+const PROFILES: { "chrome-140": ProfileId; "chrome-158": ProfileId; "firefox-128": ProfileId };
 
 function getProfile(id: ProfileId): BrowserProfile;   // throws UnknownProfileError
 function listProfiles(): ReadonlyArray<ProfileId>;    // insertion order
