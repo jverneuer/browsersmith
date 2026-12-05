@@ -38,7 +38,7 @@ async function main(): Promise<void> {
         profile: PROFILES["chrome-140"],
         cookieJar: jar,
         delayMs: 200, // be polite between requests
-        concurrency: 2, // two in-flight per host
+        concurrency: 2, // up to two in flight across all hosts
         timeoutMs: 10_000,
         fetchOptions: {
             headers: {
