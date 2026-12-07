@@ -2,8 +2,8 @@
  * Tiny crawling helper built on {@link createClient}.
  *
  * Not a framework — just enough to walk a list of URLs (or a sitemap) with a
- * shared connection pool + cookie jar, respecting robots-style per-host
- * concurrency and an optional delay. Real scraping frameworks add retries,
+ * shared connection pool + cookie jar, a global concurrency cap,
+ * and an optional delay. Real scraping frameworks add retries,
  * dedupe, and queues; this gives you the browsercore primitives in one call.
  */
 
@@ -61,7 +61,7 @@ export interface CrawlOptions {
      */
     readonly delayMs?: number;
     /**
-     * Max concurrent in-flight requests per host. Default 1 (serial).
+     * Max concurrent in-flight requests across all hosts. Default 1 (serial).
      * Normalized silently: non-finite or below 1 falls back to 1, fractional
      * values floor toward zero (`2.5` starts two workers).
      */
@@ -136,7 +136,7 @@ export interface CrawlResult {
     readonly error?: string;
 }
 
-/** Default per-host concurrency — serial by default to be polite. */
+/** Default global concurrency: one request at a time. */
 const DEFAULT_CONCURRENCY = 1;
 
 /**
@@ -365,7 +365,7 @@ export async function crawl(
     const client = createClient(clientOptions);
 
     const results: CrawlResult[] = Array.from({ length: urls.length });
-    // Process in batches of `concurrency` per host. Simple and polite.
+    // All workers share one cursor, so the cap applies across the URL list.
     let cursor = 0;
     const http3Factory = options?.http3;
     // Positive guard computed once, outside the loop: a non-negated name keeps
@@ -385,7 +385,7 @@ export async function crawl(
                     ...options?.fetchOptions,
                     ...(timeoutMs === undefined ? {} : { timeoutMs }),
                 };
-                // oxlint-disable-next-line no-await-in-loop — sequential fetch within each worker is intentional for per-host politeness
+                // oxlint-disable-next-line no-await-in-loop — each worker handles one request at a time
                 results[index] = await fetchHttp3(url, http3Factory, merged, timeoutMs);
             } else {
                 try {
@@ -393,7 +393,7 @@ export async function crawl(
                         ...options?.fetchOptions,
                         ...(timeoutMs === undefined ? {} : { timeoutMs }),
                     };
-                    // oxlint-disable-next-line no-await-in-loop — sequential fetch within each worker is intentional for per-host politeness
+                    // oxlint-disable-next-line no-await-in-loop — each worker handles one request at a time
                     const response = await client.fetch(url, merged);
                     results[index] = {
                         url,

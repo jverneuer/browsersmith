@@ -89,7 +89,7 @@ fingerprinting alone, no CAPTCHA, no JavaScript challenge, no proof-of-work.
 
 **Why browsercore fits:** Pick a profile and the request is indistinguishable
 from that browser at the network layer. The `crawl()` helper walks URL lists
-with per-host concurrency, delays, and cookie persistence. Each failure is
+with a concurrency cap across all hosts, delays, and cookie persistence. Each failure is
 recorded per-URL without aborting the crawl.
 
 **Why a full browser is overkill:** If the site does not challenge with

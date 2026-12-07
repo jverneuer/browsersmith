@@ -101,7 +101,7 @@ The option is `cookieJar` (not `cookies`). `serializeJar(jar)` and `deserializeJ
 
 ## Walking a sitemap with `crawl()`
 
-`crawl()` walks a URL list with a shared client + cookie jar, per-host concurrency cap, and an optional delay between requests. It returns `Promise<CrawlResult[]>` (not an async generator), so iterate the resolved array.
+`crawl()` walks a URL list with a shared client + cookie jar, global concurrency cap, and an optional delay between requests. It returns `Promise<CrawlResult[]>` (not an async generator), so iterate the resolved array.
 
 ```typescript
 import { crawl, createCookieJar, PROFILES } from "browsersmith";
